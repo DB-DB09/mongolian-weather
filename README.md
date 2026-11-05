@@ -1,51 +1,79 @@
 # Mongolian Weather
 
-Kotlin + androidx Jetpack Compose weather app for Mongolian audiences.
-Provider layer adapted from [Breezy-Weather](../Breezy-Weather) (its `sources/`
-package: endpoints, request flow, and preferences modeled after it).
+An Android weather app for Mongolia, in Kotlin and Jetpack Compose. The design is
+inspired by Pixel Weather, and the data sources were informed by
+[Breezy Weather](../breezy-weather).
 
-> Breezy-Weather is **LGPL-3**; this project keeps that attribution requirement.
-> If this app ships, keep the LGPL attribution in the About screen.
+- **Three languages:** Mongolian Cyrillic (default), traditional Mongolian script and English.
+- **True vertical layout:** traditional script runs top to bottom in left-to-right columns,
+  and the whole app scrolls sideways to match.
+- **Weather pictures:** a steppe and ger scene, drawn in code, that changes with the
+  temperature, the condition and day or night.
+- **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
+- **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
+- **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
-## Localization design
+## Build
 
-| Script | Code | Role |
-|---|---|---|
-| English | `en` | fallback |
-| Mongolian (Cyrillic) | `mn-Cyrl` | **default** — normal localization |
-| Traditional Mongolian (ᠮᠣᠨᠦᠪᠧ) | `mn-Mong` | **optional**, chosen in first-launch onboarding; enables vertical rendering |
+Needs JDK 17 or newer and the Android SDK with API 37.
 
-First-launch onboarding (`OnboardingViewModel`) asks: language (en / mn-Cyrl)
-and whether traditional vertical script is desired.
+```sh
+./gradlew testDebugUnitTest   # unit tests
+./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
+```
 
-## Feature map
+Debug builds also include a gallery of every weather picture:
 
-| Feature | File (`app/src/main/kotlin/org/mnweather/`) |
+```sh
+adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
+```
+
+The pages are `bands`, `night` and `conditions`.
+
+## Where things are
+
+Under `app/src/main/kotlin/org/mnweather/`:
+
+| Area | File |
 |---|---|
-| Entry point | `main/MainActivity.kt` |
-| Home screen | `ui/HomeViewModel.kt` |
-| Vertical Mongolian text | `vertical/VerticalMongolianText.kt` |
-| Providers: Open-Meteo / AccuWeather | `sources/OpenMeteoService.kt`, `sources/AccuWeatherService.kt`, `sources/SourceManager.kt` |
-| Unified model (UV, air quality, …) | `model/WeatherModel.kt` |
-| Widgets (current, UV, AQ, wind…) | `ui/Widgets.kt` |
-| Settings (provider, API key, theme, language) | `ui/SettingsViewModel.kt` |
-| OLED pure-black theme | `theme/OledTheme.kt` |
-| Strings per locale | `locale/MnStrings.kt` |
-| JSON parser / HTTP GET | `util/Json.kt`, `util/Http.kt` |
+| Screens and navigation | `MainActivity.kt` |
+| App state, refresh, search | `ui/MainViewModel.kt` |
+| Home, in both layouts | `ui/home/HomeScreen.kt` |
+| Onboarding, settings, city search | `ui/settings/SettingsScreens.kt` |
+| Vertical text | `ui/text/VerticalText.kt` |
+| Weather pictures and icons | `ui/scene/WeatherScene.kt` |
+| Themes | `ui/theme/Theme.kt` |
+| All text, in all three languages | `i18n/Strings.kt` |
+| Open-Meteo and AccuWeather | `source/` |
+| Data models, built-in cities, saved settings | `data/` |
 
-## Assets
+## Temperature bands
 
-- `app/src/main/assets/fonts/NotoSansMongolian-Regular.ttf` — downloaded from
-  google/fonts repo (OFL license), covers traditional Mongolian script.
-  Cyrillic Mongolian renders with any Cyrillic font; Noto also covers it.
+| Band | Range | Picture |
+|---|---|---|
+| Extreme cold | below -25° | Snow, sun halo, sparkling ice crystals, stove smoke |
+| Freezing | -25° to -10° | Snow, stove smoke |
+| Cold | -10° to 0° | Frost, stove smoke |
+| Cool | 0° to 10° | Dry autumn steppe, stove smoke |
+| Mild | 10° to 20° | Light green steppe |
+| Warm | 20° to 30° | Rich green steppe, sun rays |
+| Hot | 30° and above | Golden, dry steppe, larger sun |
 
-## To build
+## Before releasing
 
-Open this folder as an Android Studio Kotlin project (androidx Compose
-template). Files marked `TODO(api-drift)` touch APIs that moved between
-compose stdlib versions — IDE will guide exact signatures.
+- **Traditional Mongolian text:** the spellings in `i18n/Strings.kt` and `data/Places.kt`
+  are drafts and need review by a fluent reader. The tests check that nothing is missing,
+  not that the spelling is right.
+- **AccuWeather:** successful responses are only tested against sample data based on
+  Breezy Weather's field names. Try it with a real key. The app uses 5-day and 12-hour
+  forecasts on the assumption that free keys allow them.
+- **Open-Meteo:** the free API is for non-commercial use. A commercial release needs a paid plan.
+- **Signing:** release builds need your own signing key.
 
-## AccuWeather key
+## Credits
 
-Entered in Settings (`SettingsViewModel`), persisted to the properties file,
-never hardcoded (unlike Breezy's optional BuildConfig fallback).
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and AccuWeather.
+- API endpoints and field names were informed by Breezy Weather (LGPL-3.0). This project
+  doesn't copy its code. If you do reuse any, keep its license terms.
+- Font: Noto Sans Mongolian, under the SIL Open Font License. The license text is in
+  `app/src/main/assets/licenses/`.

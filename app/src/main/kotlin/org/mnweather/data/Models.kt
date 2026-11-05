@@ -1,0 +1,104 @@
+package org.mnweather.data
+
+import kotlinx.serialization.Serializable
+
+/** Weather every source maps into. A null value hides that part of the UI. */
+@Serializable
+data class WeatherData(
+    val timeZone: String,
+    val current: Current,
+    val hourly: List<Hour>,
+    val daily: List<Day>,
+    val air: AirQuality? = null,
+    val fetchedAtMillis: Long,
+    val sourceId: String,
+)
+
+@Serializable
+data class Current(
+    val tempC: Double,
+    val feelsLikeC: Double? = null,
+    val humidityPct: Double? = null,
+    val pressureHpa: Double? = null,
+    val windMs: Double? = null,
+    val windFromDeg: Double? = null,
+    val uvIndex: Double? = null,
+    val visibilityKm: Double? = null,
+    val condition: Condition,
+    val isDay: Boolean,
+)
+
+@Serializable
+data class Hour(
+    val epochSec: Long,
+    val tempC: Double,
+    val condition: Condition,
+    val isDay: Boolean,
+    val precipPct: Int? = null,
+)
+
+@Serializable
+data class Day(
+    val epochSec: Long,
+    val minC: Double,
+    val maxC: Double,
+    val condition: Condition,
+    val precipPct: Int? = null,
+    val uvMax: Double? = null,
+    val sunriseSec: Long? = null,
+    val sunsetSec: Long? = null,
+)
+
+@Serializable
+data class AirQuality(val usAqi: Int, val pm25: Double? = null, val pm10: Double? = null)
+
+@Serializable
+enum class Condition {
+    CLEAR, PARTLY_CLOUDY, CLOUDY, FOG, HAZE, WIND, DRIZZLE, RAIN, HEAVY_RAIN,
+    SLEET, SNOW, HEAVY_SNOW, HAIL, THUNDERSTORM,
+}
+
+/** Temperature bands that choose the landscape, tuned for Mongolia's range. */
+enum class TempBand {
+    EXTREME_COLD, FREEZING, COLD, COOL, MILD, WARM, HOT;
+
+    companion object {
+        fun of(tempC: Double): TempBand = when {
+            tempC < -25 -> EXTREME_COLD
+            tempC < -10 -> FREEZING
+            tempC < 0 -> COLD
+            tempC < 10 -> COOL
+            tempC < 20 -> MILD
+            tempC < 30 -> WARM
+            else -> HOT
+        }
+    }
+}
+
+@Serializable
+data class Place(
+    val nameEn: String,
+    val nameCyrl: String? = null,
+    val nameMong: String? = null,
+    val lat: Double,
+    val lon: Double,
+    val region: String? = null,
+) {
+    /** Stable key for the cache and for AccuWeather's location key lookup. */
+    val id: String get() = "%.3f,%.3f".format(java.util.Locale.ROOT, lat, lon)
+}
+
+enum class AppLang { CYRILLIC, TRADITIONAL, ENGLISH }
+
+enum class AppTheme { OLED, DARK, LIGHT }
+
+enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu") }
+
+data class AppSettings(
+    val onboarded: Boolean = false,
+    val lang: AppLang = AppLang.CYRILLIC,
+    val theme: AppTheme = AppTheme.OLED,
+    val source: SourceId = SourceId.OPEN_METEO,
+    val accuKey: String = "",
+    val place: Place = Places.ULAANBAATAR,
+)

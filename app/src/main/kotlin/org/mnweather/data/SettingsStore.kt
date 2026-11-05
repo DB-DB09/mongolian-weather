@@ -1,0 +1,63 @@
+package org.mnweather.data
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.mnweather.source.LocationKeyCache
+import java.io.File
+
+class SettingsStore(context: Context) : LocationKeyCache {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val cacheFile = File(context.filesDir, "last-weather.json")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun load() = AppSettings(
+        onboarded = prefs.getBoolean(KEY_ONBOARDED, false),
+        lang = enumOr(prefs.getString(KEY_LANG, null), AppLang.CYRILLIC),
+        theme = enumOr(prefs.getString(KEY_THEME, null), AppTheme.OLED),
+        source = enumOr(prefs.getString(KEY_SOURCE, null), SourceId.OPEN_METEO),
+        accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
+        place = prefs.getString(KEY_PLACE, null)
+            ?.let { runCatching { json.decodeFromString<Place>(it) }.getOrNull() }
+            ?: Places.ULAANBAATAR,
+    )
+
+    fun save(s: AppSettings) = prefs.edit {
+        putBoolean(KEY_ONBOARDED, s.onboarded)
+        putString(KEY_LANG, s.lang.name)
+        putString(KEY_THEME, s.theme.name)
+        putString(KEY_SOURCE, s.source.name)
+        putString(KEY_ACCU, s.accuKey)
+        putString(KEY_PLACE, json.encodeToString(s.place))
+    }
+
+    fun loadWeather(placeId: String, source: SourceId): WeatherData? =
+        runCatching {
+            val cached = json.decodeFromString<CachedWeather>(cacheFile.readText())
+            cached.weather.takeIf { cached.placeId == placeId && it.sourceId == source.id }
+        }.getOrNull()
+
+    fun saveWeather(placeId: String, weather: WeatherData) {
+        runCatching { cacheFile.writeText(json.encodeToString(CachedWeather(placeId, weather))) }
+    }
+
+    override fun get(placeId: String): String? = prefs.getString("accu_location_$placeId", null)
+
+    override fun put(placeId: String, key: String) = prefs.edit { putString("accu_location_$placeId", key) }
+
+    @kotlinx.serialization.Serializable
+    private data class CachedWeather(val placeId: String, val weather: WeatherData)
+
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: fallback
+
+    private companion object {
+        const val KEY_ONBOARDED = "onboarded"
+        const val KEY_LANG = "lang"
+        const val KEY_THEME = "theme"
+        const val KEY_SOURCE = "source"
+        const val KEY_ACCU = "accu_key"
+        const val KEY_PLACE = "place"
+    }
+}

@@ -1,0 +1,201 @@
+package org.mnweather.source
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.mnweather.data.AirQuality
+import org.mnweather.data.Condition
+import org.mnweather.data.Current
+import org.mnweather.data.Day
+import org.mnweather.data.Hour
+import org.mnweather.data.Place
+import org.mnweather.data.SourceId
+import org.mnweather.data.WeatherData
+import kotlin.math.roundToInt
+
+/** Open-Meteo: free and needs no key. */
+class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
+
+    override suspend fun fetch(place: Place): WeatherData = parseForecast(
+        http.get(
+            "https://api.open-meteo.com/v1/forecast?timezone=auto&timeformat=unixtime&wind_speed_unit=ms" +
+                "&latitude=${place.lat}&longitude=${place.lon}" +
+                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,pressure_msl," +
+                "weather_code,wind_speed_10m,wind_direction_10m,uv_index,visibility,is_day" +
+                "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=25" +
+                "&daily=temperature_2m_max,temperature_2m_min,weather_code,uv_index_max," +
+                "precipitation_probability_max,sunrise,sunset&forecast_days=10",
+        ),
+        System.currentTimeMillis(),
+    )
+
+    /** Keyless, so it also supplies air quality when AccuWeather is the source. */
+    suspend fun fetchAir(place: Place): AirQuality? = parseAir(
+        http.get(
+            "https://air-quality-api.open-meteo.com/v1/air-quality?timezone=auto&timeformat=unixtime" +
+                "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10",
+        ),
+    )
+
+    suspend fun search(query: String): List<Place> {
+        val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
+            .addQueryParameter("name", query)
+            .addQueryParameter("count", "15")
+            .addQueryParameter("language", "en")
+            .addQueryParameter("format", "json")
+            .build()
+        return parseSearch(http.get(url.toString()))
+    }
+
+    companion object {
+        fun parseForecast(body: String, nowMillis: Long): WeatherData {
+            val r = decode<ForecastDto>(body)
+            val c = r.current
+            val temp = c.temperature ?: throw FetchException(FetchError.BAD_DATA)
+            return WeatherData(
+                timeZone = r.timezone,
+                current = Current(
+                    tempC = temp,
+                    feelsLikeC = c.apparent,
+                    humidityPct = c.humidity,
+                    pressureHpa = c.pressure,
+                    windMs = c.windSpeed,
+                    windFromDeg = c.windDirection,
+                    uvIndex = c.uvIndex,
+                    visibilityKm = c.visibility?.div(1000),
+                    condition = wmoToCondition(c.weatherCode),
+                    isDay = c.isDay != 0,
+                ),
+                hourly = r.hourly.time.indices.mapNotNull { i ->
+                    val t = r.hourly.temperature.getOrNull(i) ?: return@mapNotNull null
+                    Hour(
+                        epochSec = r.hourly.time[i],
+                        tempC = t,
+                        condition = wmoToCondition(r.hourly.weatherCode.getOrNull(i)),
+                        isDay = r.hourly.isDay.getOrNull(i) != 0,
+                        precipPct = r.hourly.precipitation.getOrNull(i),
+                    )
+                },
+                daily = r.daily.time.indices.mapNotNull { i ->
+                    val min = r.daily.min.getOrNull(i) ?: return@mapNotNull null
+                    val max = r.daily.max.getOrNull(i) ?: return@mapNotNull null
+                    Day(
+                        epochSec = r.daily.time[i],
+                        minC = min,
+                        maxC = max,
+                        condition = wmoToCondition(r.daily.weatherCode.getOrNull(i)),
+                        precipPct = r.daily.precipitation.getOrNull(i),
+                        uvMax = r.daily.uvMax.getOrNull(i),
+                        sunriseSec = r.daily.sunrise.getOrNull(i),
+                        sunsetSec = r.daily.sunset.getOrNull(i),
+                    )
+                },
+                fetchedAtMillis = nowMillis,
+                sourceId = SourceId.OPEN_METEO.id,
+            )
+        }
+
+        fun parseAir(body: String): AirQuality? {
+            val c = decode<AirDto>(body).current
+            val aqi = c.usAqi ?: return null
+            return AirQuality(aqi.roundToInt(), c.pm25, c.pm10)
+        }
+
+        fun parseSearch(body: String): List<Place> = decode<SearchDto>(body).results.map {
+            Place(
+                nameEn = it.name,
+                lat = it.latitude,
+                lon = it.longitude,
+                region = listOfNotNull(it.admin1, it.country).joinToString(", ").ifEmpty { null },
+            )
+        }
+
+        /** https://open-meteo.com/en/docs — "WMO Weather interpretation codes". */
+        fun wmoToCondition(code: Int?): Condition = when (code) {
+            0, 1 -> Condition.CLEAR
+            2 -> Condition.PARTLY_CLOUDY
+            3 -> Condition.CLOUDY
+            45, 48 -> Condition.FOG
+            51, 53, 55 -> Condition.DRIZZLE
+            56, 57, 66, 67 -> Condition.SLEET
+            61, 63, 80, 81 -> Condition.RAIN
+            65, 82 -> Condition.HEAVY_RAIN
+            71, 73, 77, 85 -> Condition.SNOW
+            75, 86 -> Condition.HEAVY_SNOW
+            95 -> Condition.THUNDERSTORM
+            96, 99 -> Condition.HAIL
+            else -> Condition.CLOUDY
+        }
+
+        private inline fun <reified T> decode(body: String): T = try {
+            sourceJson.decodeFromString<T>(body)
+        } catch (_: kotlinx.serialization.SerializationException) {
+            throw FetchException(FetchError.BAD_DATA)
+        }
+    }
+}
+
+@Serializable
+private data class ForecastDto(
+    val timezone: String,
+    val current: CurrentDto,
+    val hourly: HourlyDto = HourlyDto(),
+    val daily: DailyDto = DailyDto(),
+)
+
+@Serializable
+private data class CurrentDto(
+    @SerialName("temperature_2m") val temperature: Double? = null,
+    @SerialName("apparent_temperature") val apparent: Double? = null,
+    @SerialName("relative_humidity_2m") val humidity: Double? = null,
+    @SerialName("pressure_msl") val pressure: Double? = null,
+    @SerialName("weather_code") val weatherCode: Int? = null,
+    @SerialName("wind_speed_10m") val windSpeed: Double? = null,
+    @SerialName("wind_direction_10m") val windDirection: Double? = null,
+    @SerialName("uv_index") val uvIndex: Double? = null,
+    val visibility: Double? = null,
+    @SerialName("is_day") val isDay: Int? = null,
+)
+
+@Serializable
+private data class HourlyDto(
+    val time: List<Long> = emptyList(),
+    @SerialName("temperature_2m") val temperature: List<Double?> = emptyList(),
+    @SerialName("weather_code") val weatherCode: List<Int?> = emptyList(),
+    @SerialName("precipitation_probability") val precipitation: List<Int?> = emptyList(),
+    @SerialName("is_day") val isDay: List<Int?> = emptyList(),
+)
+
+@Serializable
+private data class DailyDto(
+    val time: List<Long> = emptyList(),
+    @SerialName("temperature_2m_max") val max: List<Double?> = emptyList(),
+    @SerialName("temperature_2m_min") val min: List<Double?> = emptyList(),
+    @SerialName("weather_code") val weatherCode: List<Int?> = emptyList(),
+    @SerialName("uv_index_max") val uvMax: List<Double?> = emptyList(),
+    @SerialName("precipitation_probability_max") val precipitation: List<Int?> = emptyList(),
+    val sunrise: List<Long?> = emptyList(),
+    val sunset: List<Long?> = emptyList(),
+)
+
+@Serializable
+private data class AirDto(val current: AirCurrentDto)
+
+@Serializable
+private data class AirCurrentDto(
+    @SerialName("us_aqi") val usAqi: Double? = null,
+    @SerialName("pm2_5") val pm25: Double? = null,
+    val pm10: Double? = null,
+)
+
+@Serializable
+private data class SearchDto(val results: List<SearchResultDto> = emptyList())
+
+@Serializable
+private data class SearchResultDto(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val country: String? = null,
+    val admin1: String? = null,
+)

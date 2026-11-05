@@ -1,0 +1,755 @@
+package org.mnweather.ui.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.mnweather.data.Day
+import org.mnweather.data.Hour
+import org.mnweather.data.TempBand
+import org.mnweather.data.WeatherData
+import org.mnweather.data.displayName
+import org.mnweather.i18n.LocalStrings
+import org.mnweather.i18n.Strings
+import org.mnweather.i18n.aqiLevel
+import org.mnweather.i18n.compassIndex
+import org.mnweather.i18n.uvLevel
+import org.mnweather.source.FetchError
+import org.mnweather.ui.UiState
+import org.mnweather.ui.scene.ConditionIcon
+import org.mnweather.ui.scene.SceneSpec
+import org.mnweather.ui.scene.WeatherScene
+import org.mnweather.ui.text.ScriptText
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private val CardShape = RoundedCornerShape(28.dp)
+private val HeroShape = RoundedCornerShape(36.dp)
+
+@Composable
+fun HomeScreen(
+    state: UiState,
+    onRefresh: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val s = LocalStrings.current
+    val weather = state.weather
+    val placeName = state.settings.place.displayName(state.settings.lang)
+
+    if (s.vertical) {
+        Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            VerticalRail(placeName, state.loading, onRefresh, onOpenSearch, onOpenSettings)
+            Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
+                when {
+                    weather != null -> VerticalContent(weather, state.error)
+                    state.error != null -> ErrorBlock(state.error, onRefresh)
+                    else -> LoadingBlock()
+                }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            TopRow(placeName, onRefresh, onOpenSearch, onOpenSettings)
+            PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    weather != null -> HorizontalContent(weather, state.error)
+                    state.error != null -> ErrorBlock(state.error, onRefresh)
+                    else -> LoadingBlock()
+                }
+            }
+        }
+    }
+}
+
+// ---- Shared pieces ----
+
+@Composable
+private fun TopRow(
+    placeName: String,
+    onRefresh: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val s = LocalStrings.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onOpenSearch)
+                .padding(vertical = 10.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                placeName,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onRefresh) { Icon(Icons.Filled.Refresh, s.refresh) }
+        IconButton(onOpenSettings) { Icon(Icons.Filled.Settings, s.settings) }
+    }
+}
+
+@Composable
+private fun VerticalRail(
+    placeName: String,
+    loading: Boolean,
+    onRefresh: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val s = LocalStrings.current
+    Column(Modifier.fillMaxHeight().width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onOpenSettings) { Icon(Icons.Filled.Settings, s.settings) }
+        if (loading) {
+            CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+        } else {
+            IconButton(onRefresh) { Icon(Icons.Filled.Refresh, s.refresh) }
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onOpenSearch)
+                .padding(vertical = 8.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
+            Spacer(Modifier.height(6.dp))
+            ScriptText(placeName, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun LoadingBlock() {
+    val s = LocalStrings.current
+    if (s.vertical) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircularProgressIndicator()
+            ScriptText(s.loading)
+        }
+    } else {
+        // Inside PullToRefreshBox, which draws its own spinner; this adds the words.
+        Text(s.loading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun errorText(s: Strings, error: FetchError) = when (error) {
+    FetchError.NETWORK -> s.errNetwork
+    FetchError.NO_KEY -> s.errNoKey
+    FetchError.BAD_KEY -> s.errBadKey
+    FetchError.QUOTA -> s.errQuota
+    FetchError.SERVER, FetchError.BAD_DATA -> s.errServer
+}
+
+@Composable
+private fun ErrorBlock(error: FetchError, onRetry: () -> Unit) {
+    val s = LocalStrings.current
+    val message = errorText(s, error)
+    val body: @Composable () -> Unit = {
+        ScriptText(message, style = MaterialTheme.typography.bodyLarge)
+        Button(onRetry) { ScriptText(s.retry) }
+    }
+    if (s.vertical) {
+        Row(
+            Modifier.fillMaxHeight().padding(vertical = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) { body() }
+    } else {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) { body() }
+    }
+}
+
+/** Shown above older data, so a failed refresh doesn't hide what's still useful. */
+@Composable
+private fun StaleBanner(error: FetchError, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(12.dp),
+    ) {
+        ScriptText(
+            errorText(LocalStrings.current, error),
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+private fun temp(c: Double): String = "${c.roundToInt()}°"
+
+private val onSceneShadow = Shadow(Color(0x66000000), Offset(0f, 2f), 8f)
+
+private fun sceneFor(w: WeatherData) = SceneSpec(w.current.condition, TempBand.of(w.current.tempC), w.current.isDay)
+
+private fun Hour.label(zone: ZoneId, s: Strings, index: Int): String =
+    if (index == 0) s.now else DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(epochSec).atZone(zone))
+
+private fun Day.label(zone: ZoneId, s: Strings): String {
+    val date = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
+    return if (date == LocalDate.now(zone)) s.today else s.weekdays[date.dayOfWeek.value - 1]
+}
+
+private fun WeatherData.zone(): ZoneId = runCatching { ZoneId.of(timeZone) }.getOrDefault(ZoneId.systemDefault())
+
+private fun clock(sec: Long, zone: ZoneId) =
+    DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(sec).atZone(zone))
+
+private fun updatedText(w: WeatherData, zone: ZoneId) = clock(w.fetchedAtMillis / 1000, zone)
+
+// ---- Horizontal layout (Cyrillic and English) ----
+
+@Composable
+private fun HorizontalContent(w: WeatherData, error: FetchError?) {
+    val s = LocalStrings.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        error?.let { StaleBanner(it, Modifier.fillMaxWidth()) }
+        Hero(w)
+        Card {
+            Text(s.hourly, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+        }
+        if (w.daily.isNotEmpty()) {
+            Card {
+                Text(s.daily, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                val zone = w.zone()
+                val lo = w.daily.minOf { it.minC }
+                val hi = w.daily.maxOf { it.maxC }
+                w.daily.forEach { DayRow(it, zone, lo, hi) }
+            }
+        }
+        val tiles = metricTiles(w)
+        tiles.chunked(2).forEach { pair ->
+            // Paired tiles share a height; an unpaired last tile takes the whole row.
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { tile -> MetricTile(tile, Modifier.weight(1f).fillMaxHeight().heightIn(min = 156.dp)) }
+            }
+        }
+        Text(
+            "${s.updated} ${updatedText(w, w.zone())}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+@Composable
+private fun Hero(w: WeatherData) {
+    val s = LocalStrings.current
+    val today = w.daily.firstOrNull()
+    Box(Modifier.fillMaxWidth().height(420.dp).clip(HeroShape)) {
+        WeatherScene(sceneFor(w), Modifier.fillMaxSize())
+        Column(Modifier.padding(24.dp)) {
+            Text(
+                temp(w.current.tempC),
+                color = Color.White,
+                style = TextStyle(fontSize = 92.sp, fontWeight = FontWeight.Light, shadow = onSceneShadow),
+            )
+            Text(
+                s.conditions.getValue(w.current.condition),
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = onSceneShadow),
+            )
+            w.current.feelsLikeC?.let {
+                Text(
+                    "${s.feelsLike} ${temp(it)}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge.copy(shadow = onSceneShadow),
+                )
+            }
+            today?.let {
+                Text(
+                    "${s.high} ${temp(it.maxC)} · ${s.low} ${temp(it.minC)}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge.copy(shadow = onSceneShadow),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp),
+        content = content,
+    )
+}
+
+/** One column per hour, joined by a temperature line drawn across the cells. */
+@Composable
+private fun HourCells(w: WeatherData) {
+    val s = LocalStrings.current
+    val zone = w.zone()
+    val lo = w.hourly.minOfOrNull { it.tempC } ?: return
+    val hi = w.hourly.maxOf { it.tempC }
+    val lineColor = MaterialTheme.colorScheme.primary
+    fun norm(t: Double) = if (hi == lo) 0.5f else ((t - lo) / (hi - lo)).toFloat()
+
+    w.hourly.forEachIndexed { i, h ->
+        Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                h.label(zone, s, i),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(8.dp))
+            ConditionIcon(h.condition, h.isDay, Modifier.size(32.dp).semantics {
+                contentDescription = s.conditions.getValue(h.condition)
+            })
+            Spacer(Modifier.height(8.dp))
+            Text(temp(h.tempC), style = MaterialTheme.typography.titleSmall)
+            Canvas(Modifier.fillMaxWidth().height(36.dp).padding(vertical = 4.dp)) {
+                fun y(n: Float) = size.height * (1 - n)
+                val here = norm(h.tempC)
+                val mid = Offset(size.width / 2, y(here))
+                w.hourly.getOrNull(i - 1)?.let {
+                    drawLine(lineColor, Offset(0f, y((here + norm(it.tempC)) / 2)), mid, 3f, StrokeCap.Round)
+                }
+                w.hourly.getOrNull(i + 1)?.let {
+                    drawLine(lineColor, mid, Offset(size.width, y((here + norm(it.tempC)) / 2)), 3f, StrokeCap.Round)
+                }
+                drawCircle(lineColor, 4.5f, mid)
+            }
+            Text(
+                h.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF6FB3F2),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double) {
+    val s = LocalStrings.current
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            d.label(zone, s),
+            Modifier.width(78.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        ConditionIcon(d.condition, true, Modifier.size(28.dp).semantics {
+            contentDescription = s.conditions.getValue(d.condition)
+        })
+        Text(
+            d.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+            Modifier.width(42.dp).padding(start = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color(0xFF6FB3F2),
+            maxLines = 1,
+        )
+        Text(
+            temp(d.minC),
+            Modifier.width(40.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        RangeBar(d, lo, hi, Modifier.weight(1f).height(6.dp), horizontal = true)
+        Text(temp(d.maxC), Modifier.width(44.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** A day's range, positioned within the coldest and warmest of the whole forecast. */
+@Composable
+private fun RangeBar(d: Day, lo: Double, hi: Double, modifier: Modifier, horizontal: Boolean) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val fill = MaterialTheme.colorScheme.primary
+    Canvas(modifier) {
+        val span = (hi - lo).takeIf { it > 0 } ?: 1.0
+        val a = ((d.minC - lo) / span).toFloat()
+        val b = ((d.maxC - lo) / span).toFloat()
+        if (horizontal) {
+            val y = size.height / 2
+            drawLine(track, Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+            drawLine(fill, Offset(size.width * a, y), Offset(size.width * b, y), size.height, StrokeCap.Round)
+        } else {
+            val x = size.width / 2
+            drawLine(track, Offset(x, 0f), Offset(x, size.height), size.width, StrokeCap.Round)
+            drawLine(fill, Offset(x, size.height * (1 - a)), Offset(x, size.height * (1 - b)), size.width, StrokeCap.Round)
+        }
+    }
+}
+
+// ---- Metric tiles ----
+
+private data class Metric(
+    val title: String,
+    val value: String,
+    val detail: String?,
+    val graphic: @Composable (Modifier) -> Unit,
+)
+
+private val UvStops = listOf(Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFEE8F3A), Color(0xFFD9453A), Color(0xFF9B4BC4))
+private val AqiStops = listOf(
+    Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFEE8F3A), Color(0xFFD9453A), Color(0xFF9B4BC4), Color(0xFF7A2233),
+)
+
+@Composable
+private fun metricTiles(w: WeatherData): List<Metric> {
+    val s = LocalStrings.current
+    val zone = w.zone()
+    val c = w.current
+    val tiles = mutableListOf<Metric>()
+    w.air?.let { a ->
+        val level = aqiLevel(a.usAqi)
+        tiles += Metric(
+            s.airQuality,
+            a.usAqi.toString(),
+            s.aqiLevels[level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: ""),
+        ) { ScaleBar(a.usAqi / 350f, AqiStops, it) }
+    }
+    c.uvIndex?.let { uv ->
+        tiles += Metric(s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {
+            ScaleBar((uv / 12).toFloat(), UvStops, it)
+        }
+    }
+    c.windMs?.let { wind ->
+        val direction = c.windFromDeg
+        tiles += Metric(
+            s.wind,
+            "${wind.roundToInt()} ${s.windUnit}",
+            direction?.let { s.compass[compassIndex(it)] },
+        ) { m -> direction?.let { WindCompass(it, m) } }
+    }
+    c.humidityPct?.let {
+        tiles += Metric(s.humidity, "${it.roundToInt()}%", null) { m -> ScaleBar((it / 100).toFloat(), listOf(MaterialTheme.colorScheme.primary), m) }
+    }
+    val today = w.daily.firstOrNull()
+    val rise = today?.sunriseSec
+    val set = today?.sunsetSec
+    if (rise != null && set != null) {
+        tiles += Metric(s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
+            SunArc(rise, set, w.fetchedAtMillis / 1000, it)
+        }
+    }
+    c.pressureHpa?.let { tiles += Metric(s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
+    c.visibilityKm?.let { tiles += Metric(s.visibility, "${it.roundToInt()} ${s.kmUnit}", null) {} }
+    return tiles
+}
+
+@Composable
+private fun MetricTile(m: Metric, modifier: Modifier) {
+    val s = LocalStrings.current
+    Box(
+        modifier
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp),
+    ) {
+        if (s.vertical) {
+            Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ScriptText(
+                    m.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.fillMaxHeight().width(104.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(m.value, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                    m.graphic(Modifier.fillMaxWidth().height(44.dp))
+                    m.detail?.let { ScriptText(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    m.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(m.value, style = MaterialTheme.typography.headlineMedium)
+                m.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                m.graphic(Modifier.fillMaxWidth().heightIn(max = 56.dp).height(40.dp))
+            }
+        }
+    }
+}
+
+/** A colored scale with a marker. */
+@Composable
+private fun ScaleBar(fraction: Float, stops: List<Color>, modifier: Modifier) {
+    val marker = MaterialTheme.colorScheme.onSurface
+    val outline = MaterialTheme.colorScheme.surfaceContainer
+    Canvas(modifier) {
+        val f = fraction.coerceIn(0f, 1f)
+        val thickness = 8.dp.toPx()
+        val start = Offset(thickness, size.height / 2)
+        val end = Offset(size.width - thickness, size.height / 2)
+        val brush = if (stops.size > 1) {
+            androidx.compose.ui.graphics.Brush.linearGradient(stops, start, end)
+        } else {
+            androidx.compose.ui.graphics.SolidColor(stops[0])
+        }
+        drawLine(brush, start, end, thickness, StrokeCap.Round)
+        val p = Offset(start.x + (end.x - start.x) * f, start.y + (end.y - start.y) * f)
+        drawCircle(outline, thickness * 0.95f, p)
+        drawCircle(marker, thickness * 0.65f, p)
+    }
+}
+
+/** The arrow points where the wind is blowing to, opposite to the direction it comes from. */
+@Composable
+private fun WindCompass(fromDeg: Double, modifier: Modifier) {
+    val ring = MaterialTheme.colorScheme.surfaceContainerHighest
+    val arrow = MaterialTheme.colorScheme.primary
+    Canvas(modifier) {
+        val r = size.minDimension / 2 - 2.dp.toPx()
+        val c = Offset(size.width / 2, size.height / 2)
+        drawCircle(ring, r, c, style = Stroke(2.dp.toPx()))
+        val a = Math.toRadians(fromDeg + 90).toFloat()
+        val d = Offset(cos(a), sin(a))
+        val tip = c + Offset(d.x * r * 0.75f, d.y * r * 0.75f)
+        val tail = c - Offset(d.x * r * 0.75f, d.y * r * 0.75f)
+        drawLine(arrow, tail, tip, 3.dp.toPx(), StrokeCap.Round)
+        val side = Offset(-d.y, d.x)
+        val head = r * 0.3f
+        drawLine(arrow, tip, tip - Offset(d.x * head, d.y * head) + Offset(side.x * head * 0.7f, side.y * head * 0.7f), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(arrow, tip, tip - Offset(d.x * head, d.y * head) - Offset(side.x * head * 0.7f, side.y * head * 0.7f), 3.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier) {
+        val inset = 8.dp.toPx()
+        val w = size.width - inset * 2
+        val h = size.height - inset * 2
+        val f = ((now - rise).toFloat() / (set - rise).coerceAtLeast(1)).coerceIn(0f, 1f)
+        val steps = 32
+        var last: Offset? = null
+        for (i in 0..steps) {
+            val u = i / steps.toFloat()
+            val p = Offset(inset + w * u, inset + h * (1 - sin(PI.toFloat() * u)))
+            last?.let { drawLine(track, it, p, 3.dp.toPx(), StrokeCap.Round) }
+            last = p
+        }
+        if (now in rise..set) {
+            drawCircle(Color(0xFFFFC94D), 7.dp.toPx(), Offset(inset + w * f, inset + h * (1 - sin(PI.toFloat() * f))))
+        }
+    }
+}
+
+// ---- Vertical layout (traditional Mongolian): columns advance left to right ----
+
+@Composable
+private fun VerticalContent(w: WeatherData, error: FetchError?) {
+    val s = LocalStrings.current
+    val zone = w.zone()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val heroWidth = (maxWidth * 0.86f).coerceAtMost(360.dp)
+        val forecastWidth = maxWidth * 0.94f
+        Row(
+            Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            error?.let { StaleBanner(it, Modifier.fillMaxHeight()) }
+            VerticalHero(w, Modifier.width(heroWidth).fillMaxHeight())
+            // Forecasts stack to fill the tall screen; each scrolls sideways on its own.
+            Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+                }
+                if (w.daily.isNotEmpty()) {
+                    VerticalSection(s.daily, Modifier.fillMaxWidth().weight(1f)) {
+                        Row(Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+                            val lo = w.daily.minOf { it.minC }
+                            val hi = w.daily.maxOf { it.maxC }
+                            w.daily.forEach { DayColumn(it, zone, lo, hi) }
+                        }
+                    }
+                }
+            }
+            metricTiles(w).chunked(3).forEach { group ->
+                Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }
+                    repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Box(Modifier.fillMaxHeight().padding(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ScriptText(
+                        s.updated,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        updatedText(w, zone),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerticalHero(w: WeatherData, modifier: Modifier) {
+    val s = LocalStrings.current
+    val today = w.daily.firstOrNull()
+    Box(modifier.clip(HeroShape)) {
+        WeatherScene(sceneFor(w), Modifier.fillMaxSize())
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                temp(w.current.tempC),
+                color = Color.White,
+                style = TextStyle(fontSize = 76.sp, fontWeight = FontWeight.Light, shadow = onSceneShadow),
+            )
+            Row(
+                Modifier.heightIn(max = 300.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ScriptText(
+                    s.conditions.getValue(w.current.condition),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = onSceneShadow),
+                )
+                w.current.feelsLikeC?.let {
+                    HeroPair(s.feelsLike, temp(it))
+                }
+                today?.let {
+                    HeroPair(s.high, temp(it.maxC))
+                    HeroPair(s.low, temp(it.minC))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroPair(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(value, color = Color.White, style = MaterialTheme.typography.bodyMedium.copy(shadow = onSceneShadow))
+        ScriptText(label, color = Color.White, style = MaterialTheme.typography.bodyLarge.copy(shadow = onSceneShadow))
+    }
+}
+
+@Composable
+private fun VerticalSection(title: String, modifier: Modifier, content: @Composable () -> Unit) {
+    Row(
+        modifier
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ScriptText(title, style = MaterialTheme.typography.titleSmall)
+        content()
+    }
+}
+
+@Composable
+private fun DayColumn(d: Day, zone: ZoneId, lo: Double, hi: Double) {
+    val s = LocalStrings.current
+    Column(
+        Modifier.fillMaxHeight().width(58.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ConditionIcon(d.condition, true, Modifier.size(30.dp).semantics {
+            contentDescription = s.conditions.getValue(d.condition)
+        })
+        Text(temp(d.maxC), style = MaterialTheme.typography.bodyMedium)
+        RangeBar(d, lo, hi, Modifier.width(6.dp).weight(1f), horizontal = false)
+        Text(
+            temp(d.minC),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // A fixed height keeps every day's bar the same length, whatever the name's length.
+        Box(Modifier.height(104.dp)) {
+            ScriptText(d.label(zone, s), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
