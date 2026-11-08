@@ -92,8 +92,15 @@ enum class AppLang { CYRILLIC, TRADITIONAL, ENGLISH }
 
 enum class AppTheme { OLED, DARK, LIGHT }
 
-/** The look of the app. */
-enum class DesignStyle { MATERIAL3 }
+/** The look of the app. Some designs only make sense with one theme. */
+enum class DesignStyle {
+    MATERIAL3, LINEAR;
+
+    fun availableWith(theme: AppTheme): Boolean = when (this) {
+        LINEAR -> theme == AppTheme.OLED
+        MATERIAL3 -> true
+    }
+}
 
 enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu") }
 
@@ -107,3 +114,10 @@ data class AppSettings(
     val place: Place = Places.ULAANBAATAR,
 )
 
+/** Changing the theme drops a design that doesn't support it, falling back to Material 3. */
+fun AppSettings.withTheme(theme: AppTheme): AppSettings =
+    copy(theme = theme, design = if (design.availableWith(theme)) design else DesignStyle.MATERIAL3)
+
+/** A design the current theme doesn't support is ignored. */
+fun AppSettings.withDesign(design: DesignStyle): AppSettings =
+    if (design.availableWith(theme)) copy(design = design) else this

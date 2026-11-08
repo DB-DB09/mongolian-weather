@@ -284,8 +284,16 @@ private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit
     val s = LocalStrings.current
     listOf(
         Triple(DesignStyle.MATERIAL3, "Material 3", s.designMaterial3Desc),
+        Triple(DesignStyle.LINEAR, "Linear", s.designLinearDesc),
     ).forEach { (value, name, description) ->
-        Option(settings.design == value, { onDesign(value) }, OptionModifier()) { Titled(name, description) }
+        val available = value.availableWith(settings.theme)
+        val need = when (value) {
+            DesignStyle.LINEAR -> s.onlyOled
+            else -> null
+        }
+        Option(settings.design == value, { onDesign(value) }, OptionModifier(), enabled = available) {
+            Titled(name, listOfNotNull(description, need).joinToString(if (s.vertical) " · " else "\n"))
+        }
     }
 }
 
