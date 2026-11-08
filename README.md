@@ -10,7 +10,7 @@ inspired by Pixel Weather, and the data sources were informed by
 - **Weather pictures:** a steppe and ger scene, drawn in code, that changes with the
   temperature, the condition and day or night.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
-- **Theme and design step:** setup's theme step has a live preview and a Design section, with the designs still to come.
+- **Designs:** Material 3, with more to come. Chosen in setup with a live preview.
 - **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
 - **First-launch setup:** language, then theme with a live preview, then weather source with each
   option's stability, accuracy and forecast length. It can be run again from Settings.

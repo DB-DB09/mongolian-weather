@@ -39,9 +39,7 @@ private fun ColorScheme.toOled() = copy(
 )
 
 @Composable
-fun MnWeatherTheme(theme: AppTheme, content: @Composable () -> Unit) {
-    // Material 3 is the only look so far; choosing a design comes later.
-    val design = DesignStyle.MATERIAL3
+fun MnWeatherTheme(theme: AppTheme, design: DesignStyle, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val scheme = when (design) {

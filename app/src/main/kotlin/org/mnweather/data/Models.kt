@@ -101,6 +101,7 @@ data class AppSettings(
     val onboarded: Boolean = false,
     val lang: AppLang = AppLang.CYRILLIC,
     val theme: AppTheme = AppTheme.OLED,
+    val design: DesignStyle = DesignStyle.MATERIAL3,
     val source: SourceId = SourceId.OPEN_METEO,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,

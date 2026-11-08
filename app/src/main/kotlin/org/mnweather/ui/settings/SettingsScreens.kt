@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.mnweather.data.Condition
+import org.mnweather.data.DesignStyle
 import org.mnweather.ui.theme.ButtonText
 import org.mnweather.ui.theme.DesignButton
 import org.mnweather.ui.theme.DesignOutlinedButton
@@ -279,11 +280,12 @@ private fun ThemePreview(modifier: Modifier) {
 }
 
 @Composable
-private fun DesignPlaceholder() {
+private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit) {
     val s = LocalStrings.current
-    // A placeholder until the first designs are ready; the step's layout and preview are final.
-    Option(selected = false, onClick = {}, modifier = OptionModifier(), enabled = false) {
-        Titled(s.design, s.designsComing)
+    listOf(
+        Triple(DesignStyle.MATERIAL3, "Material 3", s.designMaterial3Desc),
+    ).forEach { (value, name, description) ->
+        Option(settings.design == value, { onDesign(value) }, OptionModifier()) { Titled(name, description) }
     }
 }
 
@@ -442,6 +444,7 @@ fun OnboardingScreen(
     settings: AppSettings,
     onLang: (AppLang) -> Unit,
     onTheme: (AppTheme) -> Unit,
+    onDesign: (DesignStyle) -> Unit,
     onSource: (SourceId) -> Unit,
     onAccuKey: (String) -> Unit,
     onDone: () -> Unit,
@@ -463,7 +466,7 @@ fun OnboardingScreen(
             1 -> {
                 ThemeChoices(settings.theme, onTheme)
                 Titled(s.design, null, MaterialTheme.typography.titleSmall)
-                DesignPlaceholder()
+                DesignChoices(settings, onDesign)
             }
             else -> {
                 SourceChoices(settings, onSource, onAccuKey)
@@ -587,6 +590,7 @@ fun SettingsScreen(
     settings: AppSettings,
     onLang: (AppLang) -> Unit,
     onTheme: (AppTheme) -> Unit,
+    onDesign: (DesignStyle) -> Unit,
     onSource: (SourceId) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
@@ -597,7 +601,7 @@ fun SettingsScreen(
         SectionFlow {
             Section(s.language) { LanguageChoices(settings.lang, onLang) }
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
-            Section(s.design) { DesignPlaceholder() }
+            Section(s.design) { DesignChoices(settings, onDesign) }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.

@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import org.mnweather.data.AppLang
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
+import org.mnweather.data.DesignStyle
 import org.mnweather.data.Place
 import org.mnweather.data.Places
 import org.mnweather.data.SettingsStore
@@ -103,6 +104,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setLang(lang: AppLang) = edit { it.copy(lang = lang) }
 
     fun setTheme(theme: AppTheme) = edit { it.copy(theme = theme) }
+
+    fun setDesign(design: DesignStyle) = edit { it.copy(design = design) }
 
     fun setAccuKey(key: String) {
         edit { it.copy(accuKey = key) }

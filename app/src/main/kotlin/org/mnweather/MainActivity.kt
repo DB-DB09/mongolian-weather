@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
             enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         }
 
-        MnWeatherTheme(theme) {
+        MnWeatherTheme(theme, state.settings.design) {
             CompositionLocalProvider(
                 LocalStrings provides stringsFor(state.settings.lang),
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
                             settings = state.settings,
                             onLang = vm::setLang,
                             onTheme = vm::setTheme,
+                            onDesign = vm::setDesign,
                             onSource = vm::setSource,
                             onAccuKey = vm::setAccuKey,
                             onDone = vm::finishOnboarding,
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
                             settings = state.settings,
                             onLang = vm::setLang,
                             onTheme = vm::setTheme,
+                            onDesign = vm::setDesign,
                             onSource = vm::setSource,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
