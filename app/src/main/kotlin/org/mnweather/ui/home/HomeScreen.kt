@@ -62,6 +62,7 @@ import org.mnweather.i18n.aqiLevel
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
+import org.mnweather.ui.MyLocationIcon
 import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
@@ -95,7 +96,7 @@ fun HomeScreen(
 
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VerticalRail(placeName, state.loading, onRefresh, onOpenSearch, onOpenSettings)
+            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
                     weather != null -> VerticalContent(weather, state.error)
@@ -106,7 +107,7 @@ fun HomeScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopBarSurface { TopRow(placeName, onRefresh, onOpenSearch, onOpenSettings) }
+            TopBarSurface { TopRow(placeName, state.settings.followLocation, onRefresh, onOpenSearch, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
@@ -128,6 +129,7 @@ fun HomeScreen(
 @Composable
 private fun TopRow(
     placeName: String,
+    following: Boolean,
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -145,7 +147,7 @@ private fun TopRow(
                 .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
+            Icon(if (following) MyLocationIcon else Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 placeName,
@@ -162,6 +164,7 @@ private fun TopRow(
 @Composable
 private fun VerticalRail(
     placeName: String,
+    following: Boolean,
     loading: Boolean,
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -183,7 +186,7 @@ private fun VerticalRail(
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
+            Icon(if (following) MyLocationIcon else Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
             Spacer(Modifier.height(6.dp))
             ScriptText(placeName, style = MaterialTheme.typography.titleMedium)
         }

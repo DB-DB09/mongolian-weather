@@ -19,7 +19,9 @@ import org.mnweather.data.AppTheme
 import org.mnweather.data.DesignStyle
 import org.mnweather.data.withDesign
 import org.mnweather.data.withTheme
+import org.mnweather.data.LocationFinder
 import org.mnweather.data.Place
+import org.mnweather.data.distanceKm
 import org.mnweather.data.Places
 import org.mnweather.data.SettingsStore
 import org.mnweather.data.SourceId
@@ -36,13 +38,18 @@ data class UiState(
     val loading: Boolean = false,
     val error: FetchError? = null,
     val query: String = "",
-    val results: List<Place> = Places.mongolia,
+    val results: List<Place> = Places.all,
+    val locating: Boolean = false,
+    val locationProblem: LocationProblem? = null,
 )
+
+enum class LocationProblem { DENIED, UNAVAILABLE }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
     private val openMeteo = OpenMeteoSource()
     private val accu = AccuWeatherSource(apiKey = { state.value.settings.accuKey }, locationKeys = store)
+    private val locator = LocationFinder(app)
 
     private val _state = MutableStateFlow(
         store.load().let { UiState(settings = it, weather = store.loadWeather(it.place.id, it.source)) },
@@ -66,6 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
+                if (state.value.settings.followLocation) followCurrentLocation()
                 val settings = state.value.settings
                 val weather = fetch(settings.place, sourceFor(settings.source))
                 store.saveWeather(settings.place.id, weather)
@@ -77,6 +85,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** Moves the followed place when the device has moved more than a couple of kilometres. */
+    private suspend fun followCurrentLocation() {
+        val location = locator.locate() ?: return
+        val current = state.value.settings.place
+        if (distanceKm(current.lat, current.lon, location.latitude, location.longitude) < FOLLOW_MOVE_KM) return
+        val place = locator.placeFor(location.latitude, location.longitude)
+        edit { it.copy(place = place) }
+    }
+
+    /** Finds the device, switches to following it, and calls [onFound] so the screen can close. */
+    fun useMyLocation(onFound: () -> Unit) {
+        viewModelScope.launch {
+            _state.update { it.copy(locating = true, locationProblem = null) }
+            val location = locator.locate()
+            if (location == null) {
+                val problem = if (locator.hasPermission()) LocationProblem.UNAVAILABLE else LocationProblem.DENIED
+                _state.update { it.copy(locating = false, locationProblem = problem) }
+                return@launch
+            }
+            val place = locator.placeFor(location.latitude, location.longitude)
+            edit { it.copy(place = place, followLocation = true) }
+            val s = state.value.settings
+            _state.update { it.copy(locating = false, weather = store.loadWeather(s.place.id, s.source)) }
+            onFound()
+            refresh()
+        }
+    }
+
+    fun locationDenied() = _state.update { it.copy(locationProblem = LocationProblem.DENIED) }
+
+    fun clearLocationProblem() = _state.update { it.copy(locationProblem = null) }
 
     private suspend fun fetch(place: Place, source: WeatherSource): WeatherData = coroutineScope {
         val weather = async { source.fetch(place) }
@@ -129,7 +169,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectPlace(place: Place) {
-        edit { it.copy(place = place) }
+        edit { it.copy(place = place, followLocation = false) }
         val s = state.value.settings
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
         refresh()
@@ -164,5 +204,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val FRESH_MILLIS = 30 * 60 * 1000L
         const val SEARCH_DEBOUNCE_MILLIS = 350L
+        const val FOLLOW_MOVE_KM = 2.0
     }
 }

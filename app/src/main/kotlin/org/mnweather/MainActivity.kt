@@ -103,6 +103,11 @@ class MainActivity : ComponentActivity() {
                             lang = state.settings.lang,
                             query = state.query,
                             results = state.results,
+                            following = state.settings.followLocation,
+                            locating = state.locating,
+                            locationProblem = state.locationProblem,
+                            onUseLocation = { vm.useMyLocation { screen = Screen.HOME } },
+                            onLocationDenied = vm::locationDenied,
                             onQuery = vm::search,
                             onSelect = {
                                 vm.selectPlace(it)
@@ -113,7 +118,10 @@ class MainActivity : ComponentActivity() {
                         else -> HomeScreen(
                             state = state,
                             onRefresh = { vm.refresh() },
-                            onOpenSearch = { screen = Screen.SEARCH },
+                            onOpenSearch = {
+                                vm.clearLocationProblem()
+                                screen = Screen.SEARCH
+                            },
                             onOpenSettings = { screen = Screen.SETTINGS },
                         )
                     }

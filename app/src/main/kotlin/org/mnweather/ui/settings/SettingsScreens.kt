@@ -12,6 +12,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.mnweather.data.Condition
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalContext
+import org.mnweather.ui.LocationProblem
+import org.mnweather.ui.MyLocationIcon
 import org.mnweather.data.DesignStyle
 import org.mnweather.ui.theme.ButtonText
 import org.mnweather.ui.theme.DesignButton
@@ -633,11 +644,19 @@ fun SearchScreen(
     lang: AppLang,
     query: String,
     results: List<Place>,
+    following: Boolean,
+    locating: Boolean,
+    locationProblem: LocationProblem?,
+    onUseLocation: () -> Unit,
+    onLocationDenied: () -> Unit,
     onQuery: (String) -> Unit,
     onSelect: (Place) -> Unit,
     onBack: () -> Unit,
 ) {
     val s = LocalStrings.current
+    val locationRow: @Composable () -> Unit = {
+        MyLocationChoice(following, locating, locationProblem, onUseLocation, onLocationDenied)
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(4.dp),
@@ -662,6 +681,7 @@ fun SearchScreen(
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                locationRow()
                 ScriptText(
                     if (results.isEmpty()) s.noResults else if (query.isBlank()) s.mongoliaCities else s.search,
                     style = MaterialTheme.typography.titleSmall,
@@ -681,6 +701,7 @@ fun SearchScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                locationRow()
                 if (results.isEmpty()) {
                     Text(s.noResults, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (query.isBlank()) {
@@ -703,5 +724,68 @@ fun SearchScreen(
                 Spacer(Modifier.size(16.dp))
             }
         }
+    }
+}
+
+/**
+ * "Use my location": asks for approximate location the first time, then finds and
+ * follows the device. Problems are explained, with a way into Android's settings
+ * when permission was refused.
+ */
+@Composable
+private fun MyLocationChoice(
+    following: Boolean,
+    locating: Boolean,
+    problem: LocationProblem?,
+    onUseLocation: () -> Unit,
+    onDenied: () -> Unit,
+) {
+    val s = LocalStrings.current
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onUseLocation() else onDenied()
+    }
+    val start = {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            onUseLocation()
+        } else {
+            ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+    val label = if (locating) s.locating else s.useMyLocation
+    val content: @Composable () -> Unit = {
+        if (locating) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(MyLocationIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        ScriptText(label, style = MaterialTheme.typography.titleMedium)
+    }
+    val problemBlock: @Composable () -> Unit = {
+        problem?.let {
+            ScriptText(
+                if (it == LocationProblem.DENIED) s.locationDenied else s.locationUnavailable,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            if (it == LocationProblem.DENIED) {
+                DesignOutlinedButton({
+                    context.startActivity(
+                        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                }) { ButtonText(s.openAppSettings) }
+            }
+        }
+    }
+    if (s.vertical) {
+        Option(following, { if (!locating) start() }, Modifier.heightIn(max = 320.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        }
+        problemBlock()
+    } else {
+        Option(following, { if (!locating) start() }, Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        }
+        problemBlock()
     }
 }

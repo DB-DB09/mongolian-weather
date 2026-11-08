@@ -21,6 +21,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         design = enumOr(prefs.getString(KEY_DESIGN, null), DesignStyle.MATERIAL3),
         source = enumOr(prefs.getString(KEY_SOURCE, null), SourceId.OPEN_METEO),
         accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
+        followLocation = prefs.getBoolean(KEY_FOLLOW, false),
         place = prefs.getString(KEY_PLACE, null)
             ?.let { runCatching { json.decodeFromString<Place>(it) }.getOrNull() }
             ?: Places.ULAANBAATAR,
@@ -33,6 +34,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_DESIGN, s.design.name)
         putString(KEY_SOURCE, s.source.name)
         putString(KEY_ACCU, s.accuKey)
+        putBoolean(KEY_FOLLOW, s.followLocation)
         putString(KEY_PLACE, json.encodeToString(s.place))
     }
 
@@ -63,6 +65,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_DESIGN = "design"
         const val KEY_SOURCE = "source"
         const val KEY_ACCU = "accu_key"
+        const val KEY_FOLLOW = "follow_location"
         const val KEY_PLACE = "place"
     }
 }

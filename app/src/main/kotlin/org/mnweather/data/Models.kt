@@ -83,6 +83,8 @@ data class Place(
     val lat: Double,
     val lon: Double,
     val region: String? = null,
+    /** ISO country code, such as MN. */
+    val country: String? = null,
 ) {
     /** Stable key for the cache and for AccuWeather's location key lookup. */
     val id: String get() = "%.3f,%.3f".format(java.util.Locale.ROOT, lat, lon)
@@ -113,6 +115,8 @@ data class AppSettings(
     val source: SourceId = SourceId.OPEN_METEO,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
+    /** The place follows the device's location instead of a chosen city. */
+    val followLocation: Boolean = false,
 )
 
 /** Changing the theme drops a design that doesn't support it, falling back to Material 3. */
