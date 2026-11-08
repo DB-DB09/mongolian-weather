@@ -15,6 +15,8 @@ class DesignTest {
         assertTrue(DesignStyle.LINEAR.availableWith(AppTheme.OLED))
         assertFalse(DesignStyle.LINEAR.availableWith(AppTheme.DARK))
         assertFalse(DesignStyle.LINEAR.availableWith(AppTheme.LIGHT))
+        assertTrue(DesignStyle.CARDBOARD.availableWith(AppTheme.LIGHT))
+        assertFalse(DesignStyle.CARDBOARD.availableWith(AppTheme.OLED))
         AppTheme.entries.forEach {
             assertTrue(DesignStyle.MATERIAL3.availableWith(it))
         }
@@ -29,8 +31,8 @@ class DesignTest {
 
     @Test fun unsupportedDesignIsIgnored() {
         val dark = AppSettings(theme = AppTheme.DARK)
-        assertEquals(DesignStyle.MATERIAL3, dark.withDesign(DesignStyle.LINEAR).design)
-        val oled = AppSettings(theme = AppTheme.OLED)
-        assertEquals(DesignStyle.LINEAR, oled.withDesign(DesignStyle.LINEAR).design)
+        assertEquals(DesignStyle.MATERIAL3, dark.withDesign(DesignStyle.CARDBOARD).design)
+        val light = AppSettings(theme = AppTheme.LIGHT)
+        assertEquals(DesignStyle.CARDBOARD, light.withDesign(DesignStyle.CARDBOARD).design)
     }
 }

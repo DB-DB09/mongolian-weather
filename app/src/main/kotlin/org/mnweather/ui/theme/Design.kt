@@ -17,17 +17,23 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +57,10 @@ data class DesignTokens(
     /** A border drawn on every card, or null for none. */
     val border: Color?,
     val borderWidth: Dp,
+    /** Hard offset shadow, like a stack of cardboard. */
+    val hardShadow: Color?,
+    /** Faint paper fibers on surfaces. */
+    val texture: Boolean,
     /** A slight top highlight on surfaces, as on modern web apps. */
     val sheen: Boolean,
 )
@@ -65,6 +75,8 @@ private val Material3Tokens = DesignTokens(
     field = RoundedCornerShape(4.dp),
     border = null,
     borderWidth = 1.dp,
+    hardShadow = null,
+    texture = false,
     sheen = false,
 )
 
@@ -80,9 +92,24 @@ private val LinearTokens = Material3Tokens.copy(
     sheen = true,
 )
 
+private val CardboardTokens = Material3Tokens.copy(
+    style = DesignStyle.CARDBOARD,
+    card = RoundedCornerShape(6.dp),
+    hero = RoundedCornerShape(8.dp),
+    option = RoundedCornerShape(6.dp),
+    button = RoundedCornerShape(4.dp),
+    badge = RoundedCornerShape(2.dp),
+    field = RoundedCornerShape(2.dp),
+    border = Color(0xFF9C7A4E),
+    borderWidth = 1.5.dp,
+    hardShadow = Color(0xFFB89B6C),
+    texture = true,
+)
+
 fun tokensFor(style: DesignStyle): DesignTokens = when (style) {
     DesignStyle.MATERIAL3 -> Material3Tokens
     DesignStyle.LINEAR -> LinearTokens
+    DesignStyle.CARDBOARD -> CardboardTokens
 }
 
 val LocalDesign = staticCompositionLocalOf { Material3Tokens }
@@ -114,6 +141,32 @@ internal val LinearColors = darkColorScheme(
     onErrorContainer = Color(0xFFFFB4B6),
 )
 
+/** Kraft paper, brown ink and a red stamp accent. Light only. */
+internal val CardboardColors = lightColorScheme(
+    primary = Color(0xFF8A4B22),
+    onPrimary = Color(0xFFFFF6E8),
+    primaryContainer = Color(0xFFE6C9A0),
+    onPrimaryContainer = Color(0xFF3B2414),
+    secondary = Color(0xFF5E4A33),
+    tertiary = Color(0xFFB5452B),
+    tertiaryContainer = Color(0xFFB5452B),
+    onTertiaryContainer = Color(0xFFFFF3E6),
+    background = Color(0xFFE6D5B8),
+    onBackground = Color(0xFF3A2A18),
+    surface = Color(0xFFE6D5B8),
+    onSurface = Color(0xFF3A2A18),
+    onSurfaceVariant = Color(0xFF6B553A),
+    surfaceContainerLowest = Color(0xFFF6EBD7),
+    surfaceContainerLow = Color(0xFFF3E6CF),
+    surfaceContainer = Color(0xFFF2E4CB),
+    surfaceContainerHigh = Color(0xFFEBDABC),
+    surfaceContainerHighest = Color(0xFFD9C29C),
+    outline = Color(0xFF9C7A4E),
+    error = Color(0xFFA1301E),
+    errorContainer = Color(0xFFF3C9B9),
+    onErrorContainer = Color(0xFF4A120A),
+)
+
 // ---- Typography ----
 
 private fun Typography.map(transform: (TextStyle, isHeading: Boolean) -> TextStyle) = Typography(
@@ -140,12 +193,17 @@ fun typographyFor(style: DesignStyle): Typography = when (style) {
     DesignStyle.LINEAR -> Typography().map { t, heading ->
         if (heading) t.copy(fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp) else t.copy(letterSpacing = 0.sp)
     }
+    // Printed-on-the-box headings and stamped labels.
+    DesignStyle.CARDBOARD -> Typography().map { t, heading ->
+        if (heading) t.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) else t
+    }.let { it.copy(labelMedium = it.labelMedium.copy(fontFamily = FontFamily.Monospace)) }
 }
 
 // ---- Surfaces ----
 
 /**
  * The background, shape, border and shadow of a card in the current design.
+ * Order matters: the hard shadow is drawn before clipping so it can sit outside the card.
  */
 @Composable
 fun Modifier.designSurface(
@@ -155,15 +213,34 @@ fun Modifier.designSurface(
 ): Modifier {
     val d = LocalDesign.current
     var m = this
+    d.hardShadow?.let { shadowColor ->
+        m = m.drawBehind {
+            val offset = 3.dp.toPx()
+            translate(offset, offset) { drawOutline(shape.createOutline(size, layoutDirection, this), shadowColor) }
+        }
+    }
     m = m.clip(shape)
     m = if (d.sheen && color.alpha > 0f) {
         m.background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.035f), color)))
     } else {
         m.background(color)
     }
+    if (d.texture && color.alpha > 0f) m = m.paperFibers()
     borderColor?.let { m = m.border(d.borderWidth, it, shape) }
     return m
 }
+
+/** Faint, fixed specks, like the fibers in kraft paper. */
+private fun Modifier.paperFibers() = drawBehind {
+    val count = (size.width * size.height / 2600f).toInt().coerceAtMost(500)
+    for (i in 0 until count) {
+        val x = fract(i * 0.6180339f) * size.width
+        val y = fract(i * 0.7548776f + i * 0.0031f) * size.height
+        drawCircle(Color(0xFF6B4A22).copy(alpha = 0.07f), 0.6f + (i % 3) * 0.45f, Offset(x, y))
+    }
+}
+
+private fun fract(v: Float) = v - kotlin.math.floor(v)
 
 /** The strip behind a screen's title. Plain for now; a design can give it its own look. */
 @Composable
@@ -192,6 +269,7 @@ fun DesignButton(
         enabled = enabled,
         shape = d.button,
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+        border = if (d.style == DesignStyle.CARDBOARD) BorderStroke(1.5.dp, Color(0xFF5A3315)) else null,
         content = content,
     )
 }

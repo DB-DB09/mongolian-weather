@@ -8,6 +8,7 @@
 | v0.2.1-design-page-placeholder | 2026-11-08 (split 2026-11-27) | Designs, part 1 of 5: setup's "Theme and design" step with a pinned live preview, and a Design section with a "more designs are on the way" placeholder. Design plumbing with one look. 14 tests. Screenshot included. |
 | v0.2.2-material-3-design | 2026-11-08 (split 2026-11-27) | Designs, part 2 of 5: Material 3, the first design, stored as a setting. 14 tests. Screenshot included. |
 | v0.2.3-linear-design | 2026-11-08 (split 2026-11-27) | Designs, part 3 of 5: Linear (OLED only), plus theme rules: unsupported designs dimmed, fallback to Material 3. 17 tests. Screenshot included. |
+| v0.2.4-cardboard-design | 2026-11-08 (split 2026-11-27) | Designs, part 4 of 5: Cardboard (light only), with paper texture and stacked-box shadows. 17 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`
