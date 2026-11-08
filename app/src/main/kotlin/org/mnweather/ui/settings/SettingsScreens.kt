@@ -286,6 +286,7 @@ private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit
         Triple(DesignStyle.MATERIAL3, "Material 3", s.designMaterial3Desc),
         Triple(DesignStyle.LINEAR, "Linear", s.designLinearDesc),
         Triple(DesignStyle.CARDBOARD, s.designCardboard, s.designCardboardDesc),
+        Triple(DesignStyle.RETRO, s.designRetro, s.designRetroDesc),
     ).forEach { (value, name, description) ->
         val available = value.availableWith(settings.theme)
         val need = when (value) {

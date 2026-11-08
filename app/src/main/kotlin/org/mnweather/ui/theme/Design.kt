@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +20,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -32,17 +34,19 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.mnweather.data.AppTheme
 import org.mnweather.data.DesignStyle
 import org.mnweather.ui.text.ScriptText
 
 /**
- * Everything that differs between the designs, beyond colors and fonts.
+ * Everything that differs between the four designs, beyond colors and fonts.
  * Screens read these through [LocalDesign] instead of hard-coding shapes.
  */
 @Immutable
@@ -57,12 +61,16 @@ data class DesignTokens(
     /** A border drawn on every card, or null for none. */
     val border: Color?,
     val borderWidth: Dp,
+    /** Soft drop shadow, as in Material 2. */
+    val elevation: Dp,
     /** Hard offset shadow, like a stack of cardboard. */
     val hardShadow: Color?,
     /** Faint paper fibers on surfaces. */
     val texture: Boolean,
     /** A slight top highlight on surfaces, as on modern web apps. */
     val sheen: Boolean,
+    val uppercaseButtons: Boolean,
+    val coloredTopBar: Boolean,
 )
 
 private val Material3Tokens = DesignTokens(
@@ -75,9 +83,12 @@ private val Material3Tokens = DesignTokens(
     field = RoundedCornerShape(4.dp),
     border = null,
     borderWidth = 1.dp,
+    elevation = 0.dp,
     hardShadow = null,
     texture = false,
     sheen = false,
+    uppercaseButtons = false,
+    coloredTopBar = false,
 )
 
 private val LinearTokens = Material3Tokens.copy(
@@ -106,10 +117,24 @@ private val CardboardTokens = Material3Tokens.copy(
     texture = true,
 )
 
+private val RetroTokens = Material3Tokens.copy(
+    style = DesignStyle.RETRO,
+    card = RoundedCornerShape(4.dp),
+    hero = RoundedCornerShape(4.dp),
+    option = RoundedCornerShape(4.dp),
+    button = RoundedCornerShape(4.dp),
+    badge = RoundedCornerShape(2.dp),
+    field = RoundedCornerShape(4.dp),
+    elevation = 3.dp,
+    uppercaseButtons = true,
+    coloredTopBar = true,
+)
+
 fun tokensFor(style: DesignStyle): DesignTokens = when (style) {
     DesignStyle.MATERIAL3 -> Material3Tokens
     DesignStyle.LINEAR -> LinearTokens
     DesignStyle.CARDBOARD -> CardboardTokens
+    DesignStyle.RETRO -> RetroTokens
 }
 
 val LocalDesign = staticCompositionLocalOf { Material3Tokens }
@@ -167,6 +192,56 @@ internal val CardboardColors = lightColorScheme(
     onErrorContainer = Color(0xFF4A120A),
 )
 
+/** Android 11–era Material 2: fixed blue and teal, white cards on grey, no wallpaper colors. */
+internal val RetroLight = lightColorScheme(
+    primary = Color(0xFF1A73E8),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD2E3FC),
+    onPrimaryContainer = Color(0xFF174EA6),
+    secondary = Color(0xFF00897B),
+    tertiaryContainer = Color(0xFF00897B),
+    onTertiaryContainer = Color.White,
+    background = Color(0xFFEEEEEE),
+    onBackground = Color(0xFF202124),
+    surface = Color(0xFFEEEEEE),
+    onSurface = Color(0xFF202124),
+    onSurfaceVariant = Color(0xFF5F6368),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF5F5F5),
+    surfaceContainerHighest = Color(0xFFE0E0E0),
+    outline = Color(0xFFBDBDBD),
+)
+
+/** Material 2 dark: #121212 with lighter surfaces standing in for elevation. */
+internal val RetroDark = darkColorScheme(
+    primary = Color(0xFF8AB4F8),
+    onPrimary = Color(0xFF202124),
+    primaryContainer = Color(0xFF1E3A5F),
+    onPrimaryContainer = Color(0xFFD2E3FC),
+    secondary = Color(0xFF4DB6AC),
+    tertiaryContainer = Color(0xFF00695C),
+    onTertiaryContainer = Color.White,
+    background = Color(0xFF121212),
+    onBackground = Color(0xFFE8EAED),
+    surface = Color(0xFF121212),
+    onSurface = Color(0xFFE8EAED),
+    onSurfaceVariant = Color(0xFF9AA0A6),
+    surfaceContainerLowest = Color(0xFF121212),
+    surfaceContainerLow = Color(0xFF1A1A1A),
+    surfaceContainer = Color(0xFF1E1E1E),
+    surfaceContainerHigh = Color(0xFF232323),
+    surfaceContainerHighest = Color(0xFF2C2C2C),
+    outline = Color(0xFF3C4043),
+)
+
+fun retroColors(theme: AppTheme): ColorScheme = when (theme) {
+    AppTheme.LIGHT -> RetroLight
+    AppTheme.DARK -> RetroDark
+    AppTheme.OLED -> RetroDark.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
+}
+
 // ---- Typography ----
 
 private fun Typography.map(transform: (TextStyle, isHeading: Boolean) -> TextStyle) = Typography(
@@ -197,6 +272,10 @@ fun typographyFor(style: DesignStyle): Typography = when (style) {
     DesignStyle.CARDBOARD -> Typography().map { t, heading ->
         if (heading) t.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) else t
     }.let { it.copy(labelMedium = it.labelMedium.copy(fontFamily = FontFamily.Monospace)) }
+    // Material 2: medium titles and wide-tracked button labels.
+    DesignStyle.RETRO -> Typography().map { t, heading ->
+        if (heading) t.copy(fontWeight = FontWeight.Medium) else t
+    }.let { it.copy(labelLarge = it.labelLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 1.25.sp)) }
 }
 
 // ---- Surfaces ----
@@ -219,6 +298,7 @@ fun Modifier.designSurface(
             translate(offset, offset) { drawOutline(shape.createOutline(size, layoutDirection, this), shadowColor) }
         }
     }
+    if (d.elevation > 0.dp) m = m.shadow(d.elevation, shape, clip = false)
     m = m.clip(shape)
     m = if (d.sheen && color.alpha > 0f) {
         m.background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.035f), color)))
@@ -242,17 +322,32 @@ private fun Modifier.paperFibers() = drawBehind {
 
 private fun fract(v: Float) = v - kotlin.math.floor(v)
 
-/** The strip behind a screen's title. Plain for now; a design can give it its own look. */
+/** A top bar that's colored in Retro, as Material 2 app bars were, and plain otherwise. */
 @Composable
 fun TopBarSurface(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier, content = content)
+    val d = LocalDesign.current
+    if (!d.coloredTopBar) {
+        Box(modifier, content = content)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val light = colors.background.luminance() > 0.5f
+    val bar = if (light) colors.primary else colors.surfaceContainerHigh
+    val onBar = if (light) colors.onPrimary else colors.onSurface
+    Box(modifier.shadow(4.dp).background(bar)) {
+        CompositionLocalProvider(LocalContentColor provides onBar) { content() }
+    }
 }
 
 // ---- Buttons ----
 
 @Composable
 fun ButtonText(text: String) {
-    ScriptText(text, style = LocalTextStyle.current)
+    val d = LocalDesign.current
+    ScriptText(
+        if (d.uppercaseButtons) text.uppercase() else text,
+        style = if (d.style == DesignStyle.RETRO) MaterialTheme.typography.labelLarge else LocalTextStyle.current,
+    )
 }
 
 @Composable
@@ -268,7 +363,11 @@ fun DesignButton(
         modifier = modifier,
         enabled = enabled,
         shape = d.button,
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+        elevation = if (d.style == DesignStyle.RETRO) {
+            ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 6.dp)
+        } else {
+            ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+        },
         border = if (d.style == DesignStyle.CARDBOARD) BorderStroke(1.5.dp, Color(0xFF5A3315)) else null,
         content = content,
     )

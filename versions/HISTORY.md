@@ -9,6 +9,7 @@
 | v0.2.2-material-3-design | 2026-11-08 (split 2026-11-27) | Designs, part 2 of 5: Material 3, the first design, stored as a setting. 14 tests. Screenshot included. |
 | v0.2.3-linear-design | 2026-11-08 (split 2026-11-27) | Designs, part 3 of 5: Linear (OLED only), plus theme rules: unsupported designs dimmed, fallback to Material 3. 17 tests. Screenshot included. |
 | v0.2.4-cardboard-design | 2026-11-08 (split 2026-11-27) | Designs, part 4 of 5: Cardboard (light only), with paper texture and stacked-box shadows. 17 tests. Screenshot included. |
+| v0.3.0-four-designs | 2026-11-08 | Designs, part 5 of 5: Retro (Android 11–style Material 2). The whole step: four designs (Material 3, Linear, Cardboard, Retro) with theme rules and a live preview in setup. 17 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

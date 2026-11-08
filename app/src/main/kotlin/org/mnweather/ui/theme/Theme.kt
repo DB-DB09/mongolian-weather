@@ -45,6 +45,7 @@ fun MnWeatherTheme(theme: AppTheme, design: DesignStyle, content: @Composable ()
     val scheme = when (design) {
         DesignStyle.LINEAR -> LinearColors
         DesignStyle.CARDBOARD -> CardboardColors
+        DesignStyle.RETRO -> retroColors(theme)
         DesignStyle.MATERIAL3 -> when (theme) {
             AppTheme.OLED -> (if (dynamic) dynamicDarkColorScheme(context) else FallbackDark).toOled()
             AppTheme.DARK -> if (dynamic) dynamicDarkColorScheme(context) else FallbackDark

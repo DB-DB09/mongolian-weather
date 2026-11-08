@@ -19,14 +19,15 @@ class DesignTest {
         assertFalse(DesignStyle.CARDBOARD.availableWith(AppTheme.OLED))
         AppTheme.entries.forEach {
             assertTrue(DesignStyle.MATERIAL3.availableWith(it))
+            assertTrue(DesignStyle.RETRO.availableWith(it))
         }
     }
 
     @Test fun switchingThemeDropsAnUnsupportedDesign() {
         val linear = AppSettings(theme = AppTheme.OLED, design = DesignStyle.LINEAR)
         assertEquals(DesignStyle.MATERIAL3, linear.withTheme(AppTheme.LIGHT).design)
-        val material = AppSettings(theme = AppTheme.OLED, design = DesignStyle.MATERIAL3)
-        assertEquals(DesignStyle.MATERIAL3, material.withTheme(AppTheme.LIGHT).design)
+        val retro = AppSettings(theme = AppTheme.OLED, design = DesignStyle.RETRO)
+        assertEquals(DesignStyle.RETRO, retro.withTheme(AppTheme.LIGHT).design)
     }
 
     @Test fun unsupportedDesignIsIgnored() {

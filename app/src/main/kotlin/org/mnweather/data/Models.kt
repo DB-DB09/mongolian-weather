@@ -94,12 +94,12 @@ enum class AppTheme { OLED, DARK, LIGHT }
 
 /** The look of the app. Some designs only make sense with one theme. */
 enum class DesignStyle {
-    MATERIAL3, LINEAR, CARDBOARD;
+    MATERIAL3, LINEAR, CARDBOARD, RETRO;
 
     fun availableWith(theme: AppTheme): Boolean = when (this) {
         LINEAR -> theme == AppTheme.OLED
         CARDBOARD -> theme == AppTheme.LIGHT
-        MATERIAL3 -> true
+        MATERIAL3, RETRO -> true
     }
 }
 
