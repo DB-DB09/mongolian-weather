@@ -1,5 +1,21 @@
 package org.mnweather.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import org.mnweather.data.Condition
+import org.mnweather.data.TempBand
+import org.mnweather.ui.scene.ConditionIcon
+import org.mnweather.ui.scene.SceneSpec
+import org.mnweather.ui.scene.WeatherScene
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -157,27 +173,337 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 private fun OptionModifier(): Modifier =
     if (LocalStrings.current.vertical) Modifier.heightIn(max = 280.dp) else Modifier.fillMaxWidth()
 
+/** Lays out a group of choices: stacked normally, side by side for vertical script. */
 @Composable
-fun OnboardingScreen(initial: AppLang, onDone: (AppLang) -> Unit) {
-    var lang by remember { mutableStateOf(initial) }
+private fun ChoiceGroup(content: @Composable () -> Unit) {
+    if (LocalStrings.current.vertical) {
+        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+/** A heading with smaller text after it, following the script direction. */
+@Composable
+private fun Titled(title: String, body: String?, titleStyle: TextStyle = MaterialTheme.typography.titleMedium) {
+    val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
+    if (LocalStrings.current.vertical) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ScriptText(title, style = titleStyle)
+            body?.let { ScriptText(it, style = MaterialTheme.typography.bodySmall, color = bodyColor) }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = titleStyle)
+            body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = bodyColor) }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChoices(lang: AppLang, onLang: (AppLang) -> Unit) {
+    LANGUAGES.forEach { (value, label) ->
+        Option(lang == value, { onLang(value) }, OptionModifier()) { LanguageLabel(value, label) }
+    }
+}
+
+@Composable
+private fun ThemeChoices(theme: AppTheme, onTheme: (AppTheme) -> Unit) {
+    val s = LocalStrings.current
+    listOf(
+        Triple(AppTheme.OLED, s.themeOled, s.themeOledDesc),
+        Triple(AppTheme.DARK, s.themeDark, s.themeDarkDesc),
+        Triple(AppTheme.LIGHT, s.themeLight, s.themeLightDesc),
+    ).forEach { (value, name, description) ->
+        Option(theme == value, { onTheme(value) }, OptionModifier()) { Titled(name, description) }
+    }
+}
+
+/** A small sample of the home screen. The theme applies as soon as it's tapped, so this shows the choice. */
+@Composable
+private fun ThemePreview(modifier: Modifier) {
+    val sample = listOf(
+        Condition.CLEAR to -12, Condition.PARTLY_CLOUDY to -9, Condition.SNOW to -14, Condition.CLOUDY to -11,
+    )
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.background)
+            .border(1.dp, MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(24.dp))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Хэлээ сонгоно уу · Choose your language", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(4.dp))
-        LANGUAGES.forEach { (value, label) ->
-            Option(selected = lang == value, onClick = { lang = value }, Modifier.fillMaxWidth()) {
-                if (value == AppLang.TRADITIONAL) {
-                    VerticalText(label, style = MaterialTheme.typography.titleMedium)
-                } else {
-                    Text(label, style = MaterialTheme.typography.titleMedium)
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))) {
+            WeatherScene(SceneSpec(Condition.CLEAR, TempBand.FREEZING, isDay = true), Modifier.fillMaxSize())
+            Text(
+                "-12°",
+                Modifier.padding(14.dp),
+                color = Color.White,
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Light),
+            )
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            sample.forEach { (condition, temp) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ConditionIcon(condition, isDay = true, Modifier.size(24.dp))
+                    Text("$temp°", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Button(onClick = { onDone(lang) }, Modifier.fillMaxWidth().height(52.dp)) {
-            Text("Эхлэх · Start")
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    if (LocalStrings.current.vertical) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ScriptText(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            ScriptText(value, style = MaterialTheme.typography.bodySmall)
+        }
+    } else {
+        Column {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun Badge(text: String) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        ScriptText(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+    }
+}
+
+/** One weather source, with how stable and accurate it is and how far ahead it forecasts. */
+@Composable
+private fun SourceCard(
+    selected: Boolean,
+    onClick: () -> Unit,
+    name: String,
+    recommended: Boolean,
+    stability: String,
+    accuracy: String,
+    range: String,
+) {
+    val s = LocalStrings.current
+    val title: @Composable () -> Unit = {
+        // Product names stay horizontal, like other embedded Latin text.
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        if (recommended) Badge(s.recommended)
+    }
+    Option(selected, onClick, if (s.vertical) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth()) {
+        if (s.vertical) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { title() }
+                Row(Modifier.heightIn(max = 420.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Fact(s.stability, stability)
+                    Fact(s.accuracy, accuracy)
+                    Fact(s.forecastLength, range)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { title() }
+                Fact(s.stability, stability)
+                Fact(s.accuracy, accuracy)
+                Fact(s.forecastLength, range)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccuKeyField(key: String, onKey: (String) -> Unit) {
+    val s = LocalStrings.current
+    Column(
+        if (s.vertical) Modifier.width(280.dp) else Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OutlinedTextField(
+            value = key,
+            onValueChange = onKey,
+            label = { Text(s.accuKey) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ScriptText(
+            s.accuKeyHint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Both source cards, the honest verdict, and the key field when AccuWeather is chosen. */
+@Composable
+private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, onAccuKey: (String) -> Unit) {
+    val s = LocalStrings.current
+    SourceCard(
+        selected = settings.source == SourceId.OPEN_METEO,
+        onClick = { onSource(SourceId.OPEN_METEO) },
+        name = "Open-Meteo",
+        recommended = true,
+        stability = s.openMeteoStability,
+        accuracy = s.openMeteoAccuracy,
+        range = s.openMeteoRange,
+    )
+    SourceCard(
+        selected = settings.source == SourceId.ACCUWEATHER,
+        onClick = { onSource(SourceId.ACCUWEATHER) },
+        name = "AccuWeather",
+        recommended = false,
+        stability = s.accuStability,
+        accuracy = s.accuAccuracy,
+        range = s.accuRange,
+    )
+    ScriptText(s.sourceVerdict, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
+}
+
+private const val SETUP_STEPS = 3
+
+@Composable
+private fun StepDots(step: Int, vertical: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val dots: @Composable () -> Unit = {
+        repeat(SETUP_STEPS) { i ->
+            Box(
+                Modifier
+                    .size(if (i == step) 10.dp else 8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (i == step) colors.primary else colors.surfaceContainerHighest),
+            )
+        }
+    }
+    if (vertical) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { dots() }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { dots() }
+    }
+}
+
+/**
+ * First-launch setup: language, then theme, then weather source. Each choice is
+ * saved and applied immediately, so step two already uses the chosen language
+ * and script, and the theme preview shows the real theme.
+ */
+@Composable
+fun OnboardingScreen(
+    settings: AppSettings,
+    onLang: (AppLang) -> Unit,
+    onTheme: (AppTheme) -> Unit,
+    onSource: (SourceId) -> Unit,
+    onAccuKey: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    val s = LocalStrings.current
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(step > 0) { step-- }
+    val last = step == SETUP_STEPS - 1
+    val canContinue = !last || settings.source != SourceId.ACCUWEATHER || settings.accuKey.isNotBlank()
+    val advance: () -> Unit = { if (last) onDone() else step++ }
+    val title = when (step) {
+        0 -> s.chooseLanguage
+        1 -> s.chooseTheme
+        else -> s.chooseSource
+    }
+    val body: @Composable () -> Unit = {
+        when (step) {
+            0 -> LanguageChoices(settings.lang, onLang)
+            1 -> {
+                ThemePreview(if (s.vertical) Modifier.width(220.dp).fillMaxHeight() else Modifier.fillMaxWidth().height(200.dp))
+                ThemeChoices(settings.theme, onTheme)
+            }
+            else -> {
+                SourceChoices(settings, onSource, onAccuKey)
+                if (!canContinue) {
+                    ScriptText(s.needKey, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
+                ScriptText(s.changeLater, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    if (s.vertical) {
+        // Columns read left to right, so the controls sit at the right, where reading ends.
+        Row(Modifier.fillMaxSize()) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                ScriptText(title, style = MaterialTheme.typography.headlineSmall)
+                body()
+            }
+            Column(
+                Modifier.fillMaxHeight().padding(8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (step > 0) {
+                    IconButton({ step-- }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
+                StepDots(step, vertical = true)
+                FilledIconButton(onClick = advance, enabled = canContinue, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        if (last) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = if (last) s.start else s.next,
+                    )
+                }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 8.dp))
+                body()
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (step > 0) TextButton({ step-- }) { Text(s.back) }
+                }
+                StepDots(step, vertical = false)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    Button(onClick = advance, enabled = canContinue) { Text(if (last) s.start else s.next) }
+                }
+            }
         }
     }
 }
@@ -221,61 +547,15 @@ fun SettingsScreen(
     onTheme: (AppTheme) -> Unit,
     onSource: (SourceId) -> Unit,
     onAccuKey: (String) -> Unit,
+    onRestartSetup: () -> Unit,
     onBack: () -> Unit,
 ) {
     val s = LocalStrings.current
     ScreenFrame(s.settings, onBack) {
         SectionFlow {
-            Section(s.language) {
-                LANGUAGES.forEach { (value, label) ->
-                    Option(settings.lang == value, { onLang(value) }, OptionModifier()) { LanguageLabel(value, label) }
-                }
-            }
-            Section(s.theme) {
-                listOf(
-                    AppTheme.OLED to s.themeOled,
-                    AppTheme.DARK to s.themeDark,
-                    AppTheme.LIGHT to s.themeLight,
-                ).forEach { (value, label) ->
-                    Option(settings.theme == value, { onTheme(value) }, OptionModifier()) {
-                        ScriptText(label, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-            Section(s.source) {
-                listOf(
-                    SourceId.OPEN_METEO to s.sourceOpenMeteo,
-                    SourceId.ACCUWEATHER to s.sourceAccu,
-                ).forEach { (value, label) ->
-                    Option(settings.source == value, { onSource(value) }, OptionModifier()) {
-                        ScriptText(label, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-                if (settings.source == SourceId.ACCUWEATHER) {
-                    Column(
-                        if (s.vertical) Modifier.width(280.dp) else Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = settings.accuKey,
-                            onValueChange = onAccuKey,
-                            label = { Text(s.accuKey) },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.None,
-                                autoCorrectEnabled = false,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        ScriptText(
-                            s.accuKeyHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            Section(s.language) { LanguageChoices(settings.lang, onLang) }
+            Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
+            Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.
                 Text(
@@ -284,6 +564,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = if (s.vertical) Modifier.width(240.dp) else Modifier,
                 )
+                OutlinedButton(onRestartSetup) { ScriptText(s.runSetupAgain) }
             }
         }
     }

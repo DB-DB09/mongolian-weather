@@ -93,10 +93,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         SourceId.ACCUWEATHER -> accu
     }
 
-    fun finishOnboarding(lang: AppLang) {
-        edit { it.copy(onboarded = true, lang = lang) }
+    fun finishOnboarding() {
+        edit { it.copy(onboarded = true) }
         refresh()
     }
+
+    fun restartSetup() = edit { it.copy(onboarded = false) }
 
     fun setLang(lang: AppLang) = edit { it.copy(lang = lang) }
 
@@ -117,7 +119,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         edit { it.copy(source = source) }
         val s = state.value.settings
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
-        refresh()
+        // During setup, fetching waits until the user finishes.
+        if (s.onboarded) refresh()
     }
 
     fun selectPlace(place: Place) {

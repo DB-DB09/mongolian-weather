@@ -11,6 +11,8 @@ inspired by Pixel Weather, and the data sources were informed by
   temperature, the condition and day or night.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
+- **First-launch setup:** language, then theme with a live preview, then weather source with each
+  option's stability, accuracy and forecast length. It can be run again from Settings.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build
@@ -39,7 +41,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Screens and navigation | `MainActivity.kt` |
 | App state, refresh, search | `ui/MainViewModel.kt` |
 | Home, in both layouts | `ui/home/HomeScreen.kt` |
-| Onboarding, settings, city search | `ui/settings/SettingsScreens.kt` |
+| Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
 | Themes | `ui/theme/Theme.kt` |

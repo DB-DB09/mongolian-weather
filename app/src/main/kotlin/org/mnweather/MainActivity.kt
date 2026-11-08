@@ -77,13 +77,24 @@ class MainActivity : ComponentActivity() {
                         .safeDrawingPadding(),
                 ) {
                     when {
-                        !state.settings.onboarded -> OnboardingScreen(state.settings.lang, vm::finishOnboarding)
+                        !state.settings.onboarded -> OnboardingScreen(
+                            settings = state.settings,
+                            onLang = vm::setLang,
+                            onTheme = vm::setTheme,
+                            onSource = vm::setSource,
+                            onAccuKey = vm::setAccuKey,
+                            onDone = vm::finishOnboarding,
+                        )
                         screen == Screen.SETTINGS -> SettingsScreen(
                             settings = state.settings,
                             onLang = vm::setLang,
                             onTheme = vm::setTheme,
                             onSource = vm::setSource,
                             onAccuKey = vm::setAccuKey,
+                            onRestartSetup = {
+                                screen = Screen.HOME
+                                vm.restartSetup()
+                            },
                             onBack = closeSettings,
                         )
                         screen == Screen.SEARCH -> SearchScreen(

@@ -40,6 +40,18 @@ class StringsTest {
         text.forEach { assertFalse("Cyrillic in: $it", cyrillic.containsMatchIn(it)) }
     }
 
+    /** Traditional is a copy() of Cyrillic, so a forgotten field would silently stay Cyrillic. */
+    @Test fun everyTraditionalStringIsTranslated() {
+        val cyrillic = Regex("\\p{IsCyrillic}")
+        val fields = Traditional::class.java.declaredFields.filter { it.type == String::class.java }
+        assertTrue(fields.size > 50)
+        fields.forEach { f ->
+            f.isAccessible = true
+            val value = f.get(Traditional) as String
+            assertFalse("${f.name} is still Cyrillic: $value", cyrillic.containsMatchIn(value))
+        }
+    }
+
     @Test fun levels() {
         assertEquals(0, uvLevel(2.9))
         assertEquals(4, uvLevel(11.0))
