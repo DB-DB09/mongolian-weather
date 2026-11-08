@@ -92,6 +92,9 @@ enum class AppLang { CYRILLIC, TRADITIONAL, ENGLISH }
 
 enum class AppTheme { OLED, DARK, LIGHT }
 
+/** The look of the app. */
+enum class DesignStyle { MATERIAL3 }
+
 enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu") }
 
 data class AppSettings(
@@ -102,3 +105,4 @@ data class AppSettings(
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
 )
+

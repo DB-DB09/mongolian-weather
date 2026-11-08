@@ -3,7 +3,8 @@ package org.mnweather.ui.theme
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
+import androidx.compose.runtime.CompositionLocalProvider
+import org.mnweather.data.DesignStyle
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -39,12 +40,18 @@ private fun ColorScheme.toOled() = copy(
 
 @Composable
 fun MnWeatherTheme(theme: AppTheme, content: @Composable () -> Unit) {
+    // Material 3 is the only look so far; choosing a design comes later.
+    val design = DesignStyle.MATERIAL3
     val context = LocalContext.current
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val scheme = when (theme) {
-        AppTheme.OLED -> (if (dynamic) dynamicDarkColorScheme(context) else FallbackDark).toOled()
-        AppTheme.DARK -> if (dynamic) dynamicDarkColorScheme(context) else FallbackDark
-        AppTheme.LIGHT -> if (dynamic) dynamicLightColorScheme(context) else FallbackLight
+    val scheme = when (design) {
+        DesignStyle.MATERIAL3 -> when (theme) {
+            AppTheme.OLED -> (if (dynamic) dynamicDarkColorScheme(context) else FallbackDark).toOled()
+            AppTheme.DARK -> if (dynamic) dynamicDarkColorScheme(context) else FallbackDark
+            AppTheme.LIGHT -> if (dynamic) dynamicLightColorScheme(context) else FallbackLight
+        }
     }
-    MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    CompositionLocalProvider(LocalDesign provides tokensFor(design)) {
+        MaterialTheme(colorScheme = scheme, typography = typographyFor(design), content = content)
+    }
 }

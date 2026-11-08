@@ -12,6 +12,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.mnweather.data.Condition
+import org.mnweather.ui.theme.ButtonText
+import org.mnweather.ui.theme.DesignButton
+import org.mnweather.ui.theme.DesignOutlinedButton
+import org.mnweather.ui.theme.DesignTextButton
+import org.mnweather.ui.theme.LocalDesign
+import org.mnweather.ui.theme.TopBarSurface
+import org.mnweather.ui.theme.designSurface
+import androidx.compose.ui.draw.alpha
 import org.mnweather.data.TempBand
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
@@ -71,7 +79,6 @@ import org.mnweather.i18n.LocalStrings
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.text.VerticalText
 
-private val OptionShape = RoundedCornerShape(20.dp)
 
 /** Each language names itself; traditional Mongolian is always shown vertically. */
 private val LANGUAGES = listOf(
@@ -95,18 +102,19 @@ private fun Option(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val design = LocalDesign.current
     val base = modifier
-            .clip(OptionShape)
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
-            .border(
-                width = 1.dp,
-                color = if (selected) colors.primary else colors.surfaceContainerHighest,
-                shape = OptionShape,
+            .alpha(if (enabled) 1f else 0.45f)
+            .designSurface(
+                color = if (selected) colors.primaryContainer else colors.surfaceContainer,
+                shape = design.option,
+                borderColor = if (selected) colors.primary else design.border ?: colors.surfaceContainerHighest,
             )
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
@@ -219,21 +227,31 @@ private fun ThemeChoices(theme: AppTheme, onTheme: (AppTheme) -> Unit) {
     }
 }
 
-/** A small sample of the home screen. The theme applies as soon as it's tapped, so this shows the choice. */
+/**
+ * A small sample of the app. Theme and design apply as soon as they're tapped,
+ * so this shows the real result: colors, corners, borders, shadows, fonts and buttons.
+ */
 @Composable
 private fun ThemePreview(modifier: Modifier) {
+    val s = LocalStrings.current
+    val design = LocalDesign.current
     val sample = listOf(
         Condition.CLEAR to -12, Condition.PARTLY_CLOUDY to -9, Condition.SNOW to -14, Condition.CLOUDY to -11,
     )
     Column(
         modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.background)
-            .border(1.dp, MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(24.dp))
+            .designSurface(MaterialTheme.colorScheme.background, design.hero, design.border ?: MaterialTheme.colorScheme.surfaceContainerHighest)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))) {
+        TopBarSurface(Modifier.fillMaxWidth().clip(design.badge)) {
+            Text(
+                s.appName,
+                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).designSurface(Color.Transparent, design.hero)) {
             WeatherScene(SceneSpec(Condition.CLEAR, TempBand.FREEZING, isDay = true), Modifier.fillMaxSize())
             Text(
                 "-12°",
@@ -243,11 +261,7 @@ private fun ThemePreview(modifier: Modifier) {
             )
         }
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 10.dp),
+            Modifier.fillMaxWidth().designSurface().padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             sample.forEach { (condition, temp) ->
@@ -257,6 +271,19 @@ private fun ThemePreview(modifier: Modifier) {
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignButton({}) { ButtonText(s.refresh) }
+            DesignOutlinedButton({}) { ButtonText(s.settings) }
+        }
+    }
+}
+
+@Composable
+private fun DesignPlaceholder() {
+    val s = LocalStrings.current
+    // A placeholder until the first designs are ready; the step's layout and preview are final.
+    Option(selected = false, onClick = {}, modifier = OptionModifier(), enabled = false) {
+        Titled(s.design, s.designsComing)
     }
 }
 
@@ -279,7 +306,7 @@ private fun Fact(label: String, value: String) {
 private fun Badge(text: String) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(LocalDesign.current.badge)
             .background(MaterialTheme.colorScheme.tertiaryContainer)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
@@ -342,6 +369,7 @@ private fun AccuKeyField(key: String, onKey: (String) -> Unit) {
             label = { Text(s.accuKey) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
+            shape = LocalDesign.current.field,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -433,8 +461,9 @@ fun OnboardingScreen(
         when (step) {
             0 -> LanguageChoices(settings.lang, onLang)
             1 -> {
-                ThemePreview(if (s.vertical) Modifier.width(220.dp).fillMaxHeight() else Modifier.fillMaxWidth().height(200.dp))
                 ThemeChoices(settings.theme, onTheme)
+                Titled(s.design, null, MaterialTheme.typography.titleSmall)
+                DesignPlaceholder()
             }
             else -> {
                 SourceChoices(settings, onSource, onAccuKey)
@@ -449,6 +478,9 @@ fun OnboardingScreen(
     if (s.vertical) {
         // Columns read left to right, so the controls sit at the right, where reading ends.
         Row(Modifier.fillMaxSize()) {
+            // The title and theme preview stay put while the choices scroll, so every tap shows its effect.
+            ScriptText(title, Modifier.padding(16.dp), style = MaterialTheme.typography.headlineSmall)
+            if (step == 1) ThemePreview(Modifier.padding(vertical = 16.dp).width(150.dp).fillMaxHeight())
             Row(
                 Modifier
                     .weight(1f)
@@ -457,7 +489,6 @@ fun OnboardingScreen(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ScriptText(title, style = MaterialTheme.typography.headlineSmall)
                 body()
             }
             Column(
@@ -471,7 +502,12 @@ fun OnboardingScreen(
                     Spacer(Modifier.size(48.dp))
                 }
                 StepDots(step, vertical = true)
-                FilledIconButton(onClick = advance, enabled = canContinue, modifier = Modifier.size(56.dp)) {
+                FilledIconButton(
+                    onClick = advance,
+                    enabled = canContinue,
+                    modifier = Modifier.size(56.dp),
+                    shape = LocalDesign.current.button,
+                ) {
                     Icon(
                         if (last) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = if (last) s.start else s.next,
@@ -481,6 +517,13 @@ fun OnboardingScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
+            // The title and theme preview stay put while the choices scroll, so every tap shows its effect.
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+            )
+            if (step == 1) ThemePreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(290.dp))
             Column(
                 Modifier
                     .weight(1f)
@@ -489,7 +532,6 @@ fun OnboardingScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 8.dp))
                 body()
             }
             Row(
@@ -497,11 +539,11 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
-                    if (step > 0) TextButton({ step-- }) { Text(s.back) }
+                    if (step > 0) DesignTextButton({ step-- }) { ButtonText(s.back) }
                 }
                 StepDots(step, vertical = false)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    Button(onClick = advance, enabled = canContinue) { Text(if (last) s.start else s.next) }
+                    DesignButton(onClick = advance, enabled = canContinue) { ButtonText(if (last) s.start else s.next) }
                 }
             }
         }
@@ -534,7 +576,7 @@ private fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable 
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            BackHeader(title, onBack)
+            TopBarSurface { BackHeader(title, onBack) }
             content()
         }
     }
@@ -555,6 +597,7 @@ fun SettingsScreen(
         SectionFlow {
             Section(s.language) { LanguageChoices(settings.lang, onLang) }
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
+            Section(s.design) { DesignPlaceholder() }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.
@@ -564,7 +607,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = if (s.vertical) Modifier.width(240.dp) else Modifier,
                 )
-                OutlinedButton(onRestartSetup) { ScriptText(s.runSetupAgain) }
+                DesignOutlinedButton(onRestartSetup) { ButtonText(s.runSetupAgain) }
             }
         }
     }
@@ -592,6 +635,7 @@ fun SearchScreen(
                 // A text field's label can't be vertical, so vertical mode shows it in the list below.
                 placeholder = if (s.vertical) null else ({ Text(s.search) }),
                 singleLine = true,
+                shape = LocalDesign.current.field,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
         }

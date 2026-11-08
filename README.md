@@ -10,6 +10,7 @@ inspired by Pixel Weather, and the data sources were informed by
 - **Weather pictures:** a steppe and ger scene, drawn in code, that changes with the
   temperature, the condition and day or night.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
+- **Theme and design step:** setup's theme step has a live preview and a Design section, with the designs still to come.
 - **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
 - **First-launch setup:** language, then theme with a live preview, then weather source with each
   option's stability, accuracy and forecast length. It can be run again from Settings.
@@ -44,7 +45,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
-| Themes | `ui/theme/Theme.kt` |
+| Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |
 | Open-Meteo and AccuWeather | `source/` |
 | Data models, built-in cities, saved settings | `data/` |

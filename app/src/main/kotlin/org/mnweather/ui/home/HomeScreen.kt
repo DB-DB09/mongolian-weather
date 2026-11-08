@@ -67,6 +67,11 @@ import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
 import org.mnweather.ui.scene.WeatherScene
 import org.mnweather.ui.text.ScriptText
+import org.mnweather.ui.theme.ButtonText
+import org.mnweather.ui.theme.DesignButton
+import org.mnweather.ui.theme.LocalDesign
+import org.mnweather.ui.theme.TopBarSurface
+import org.mnweather.ui.theme.designSurface
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -76,8 +81,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val CardShape = RoundedCornerShape(28.dp)
-private val HeroShape = RoundedCornerShape(36.dp)
 
 @Composable
 fun HomeScreen(
@@ -103,7 +106,7 @@ fun HomeScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopRow(placeName, onRefresh, onOpenSearch, onOpenSettings)
+            TopBarSurface { TopRow(placeName, onRefresh, onOpenSearch, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
@@ -137,7 +140,7 @@ private fun TopRow(
         Row(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(LocalDesign.current.option)
                 .clickable(onClick = onOpenSearch)
                 .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +178,7 @@ private fun VerticalRail(
         Column(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(LocalDesign.current.option)
                 .clickable(onClick = onOpenSearch)
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,7 +218,7 @@ private fun ErrorBlock(error: FetchError, onRetry: () -> Unit) {
     val message = errorText(s, error)
     val body: @Composable () -> Unit = {
         ScriptText(message, style = MaterialTheme.typography.bodyLarge)
-        Button(onRetry) { ScriptText(s.retry) }
+        DesignButton(onRetry) { ButtonText(s.retry) }
     }
     if (s.vertical) {
         Row(
@@ -237,8 +240,7 @@ private fun ErrorBlock(error: FetchError, onRetry: () -> Unit) {
 private fun StaleBanner(error: FetchError, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.errorContainer)
+            .designSurface(MaterialTheme.colorScheme.errorContainer, LocalDesign.current.option, borderColor = null)
             .padding(12.dp),
     ) {
         ScriptText(
@@ -319,7 +321,7 @@ private fun HorizontalContent(w: WeatherData, error: FetchError?) {
 private fun Hero(w: WeatherData) {
     val s = LocalStrings.current
     val today = w.daily.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(420.dp).clip(HeroShape)) {
+    Box(Modifier.fillMaxWidth().height(420.dp).designSurface(Color.Transparent, LocalDesign.current.hero)) {
         WeatherScene(sceneFor(w), Modifier.fillMaxSize())
         Column(Modifier.padding(24.dp)) {
             Text(
@@ -355,8 +357,7 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope
     Column(
         modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .designSurface()
             .padding(16.dp),
         content = content,
     )
@@ -523,8 +524,7 @@ private fun MetricTile(m: Metric, modifier: Modifier) {
     val s = LocalStrings.current
     Box(
         modifier
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .designSurface()
             .padding(16.dp),
     ) {
         if (s.vertical) {
@@ -678,7 +678,7 @@ private fun VerticalContent(w: WeatherData, error: FetchError?) {
 private fun VerticalHero(w: WeatherData, modifier: Modifier) {
     val s = LocalStrings.current
     val today = w.daily.firstOrNull()
-    Box(modifier.clip(HeroShape)) {
+    Box(modifier.designSurface(Color.Transparent, LocalDesign.current.hero)) {
         WeatherScene(sceneFor(w), Modifier.fillMaxSize())
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -719,8 +719,7 @@ private fun HeroPair(label: String, value: String) {
 private fun VerticalSection(title: String, modifier: Modifier, content: @Composable () -> Unit) {
     Row(
         modifier
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .designSurface()
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
