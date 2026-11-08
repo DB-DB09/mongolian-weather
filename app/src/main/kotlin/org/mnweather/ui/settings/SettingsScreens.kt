@@ -661,6 +661,7 @@ fun SearchScreen(
             when (code) {
                 "CN" -> s.citiesInChina
                 "RU" -> s.citiesInRussia
+                "KZ" -> s.citiesInKazakhstan
                 else -> s.mongoliaCities
             } to places
         }

@@ -78,8 +78,29 @@ object Places {
         Place("Vladivostok", "Владивосток", null, 43.1155, 131.8855, country = "RU"),
     )
 
+    /** East first, near Bayan-Ölgii, then the capitals and other large cities. */
+    val kazakhstan = listOf(
+        Place("Oskemen", "Өскемен", null, 49.9483, 82.6275, country = "KZ"),
+        Place("Semey", "Семей", null, 50.4111, 80.2275, country = "KZ"),
+        Place("Pavlodar", "Павлодар", null, 52.2873, 76.9674, country = "KZ"),
+        Place("Astana", "Астана", null, 51.1694, 71.4491, country = "KZ"),
+        Place("Almaty", "Алматы", null, 43.2220, 76.8512, country = "KZ"),
+        Place("Shymkent", "Шымкент", null, 42.3417, 69.5901, country = "KZ"),
+        Place("Karaganda", "Караганда", null, 49.8047, 73.1094, country = "KZ"),
+        Place("Taraz", "Тараз", null, 42.9000, 71.3667, country = "KZ"),
+        Place("Turkistan", "Туркестан", null, 43.2973, 68.2517, country = "KZ"),
+        Place("Kyzylorda", "Кызылорда", null, 44.8488, 65.4823, country = "KZ"),
+        Place("Aktobe", "Актөбе", null, 50.2839, 57.1670, country = "KZ"),
+        Place("Kostanay", "Костанай", null, 53.2198, 63.6354, country = "KZ"),
+        Place("Petropavl", "Петропавл", null, 54.8667, 69.1500, country = "KZ"),
+        Place("Oral", "Орал", null, 51.2333, 51.3667, country = "KZ"),
+        Place("Atyrau", "Атырау", null, 47.0945, 51.9238, country = "KZ"),
+        Place("Aktau", "Актау", null, 43.6410, 51.1980, country = "KZ"),
+    )
+
     /** Built-in cities by country, in the order the search screen lists them. */
-    val byCountry: List<Pair<String, List<Place>>> get() = listOf("MN" to mongolia, "CN" to china, "RU" to russia)
+    val byCountry: List<Pair<String, List<Place>>> get() =
+        listOf("MN" to mongolia, "CN" to china, "RU" to russia, "KZ" to kazakhstan)
 
     /** Every built-in city. */
     val all: List<Place> get() = byCountry.flatMap { it.second }
