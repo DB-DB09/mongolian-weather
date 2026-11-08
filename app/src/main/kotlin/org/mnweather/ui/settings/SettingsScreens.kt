@@ -85,6 +85,7 @@ import org.mnweather.data.AppLang
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
 import org.mnweather.data.Place
+import org.mnweather.data.Places
 import org.mnweather.data.SourceId
 import org.mnweather.data.displayName
 import org.mnweather.i18n.LocalStrings
@@ -654,6 +655,18 @@ fun SearchScreen(
     onBack: () -> Unit,
 ) {
     val s = LocalStrings.current
+    // An empty box lists the built-in cities by country; a query lists its results.
+    val sections: List<Pair<String, List<Place>>> = when {
+        query.isBlank() -> Places.byCountry.map { (code, places) ->
+            when (code) {
+                "CN" -> s.citiesInChina
+                "RU" -> s.citiesInRussia
+                else -> s.mongoliaCities
+            } to places
+        }
+        results.isEmpty() -> listOf(s.noResults to emptyList())
+        else -> listOf(s.search to results)
+    }
     val locationRow: @Composable () -> Unit = {
         MyLocationChoice(following, locating, locationProblem, onUseLocation, onLocationDenied)
     }
@@ -682,14 +695,12 @@ fun SearchScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 locationRow()
-                ScriptText(
-                    if (results.isEmpty()) s.noResults else if (query.isBlank()) s.mongoliaCities else s.search,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                results.forEach { place ->
-                    Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp)) {
-                        ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+                sections.forEach { (heading, places) ->
+                    ScriptText(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    places.forEach { place ->
+                        Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp)) {
+                            ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
@@ -702,12 +713,14 @@ fun SearchScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 locationRow()
-                if (results.isEmpty()) {
-                    Text(s.noResults, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (query.isBlank()) {
-                    Text(s.mongoliaCities, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                }
-                results.forEach { place ->
+                sections.forEach { (heading, places) ->
+                  Text(
+                      heading,
+                      style = MaterialTheme.typography.titleSmall,
+                      color = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.padding(top = 8.dp),
+                  )
+                  places.forEach { place ->
                     Option(false, { onSelect(place) }, Modifier.fillMaxWidth()) {
                         Column {
                             Text(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
@@ -720,6 +733,7 @@ fun SearchScreen(
                             }
                         }
                     }
+                  }
                 }
                 Spacer(Modifier.size(16.dp))
             }

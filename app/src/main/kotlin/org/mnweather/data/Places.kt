@@ -37,8 +37,52 @@ object Places {
         all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }
             ?.takeIf { distanceKm(lat, lon, it.lat, it.lon) <= maxKm }
 
+    /** Mongolian names (Бээжин, Хөх хот…). Traditional script only where a Mongolian name is well established. */
+    val china = listOf(
+        Place("Beijing", "Бээжин", "ᠪᠡᠭᠡᠵᠢᠩ", 39.9042, 116.4074, country = "CN"),
+        Place("Hohhot", "Хөх хот", "ᠬᠥᠬᠡᠬᠣᠲᠠ", 40.8424, 111.7490, country = "CN"),
+        Place("Baotou", "Бугат", "ᠪᠤᠭᠤᠲᠤ", 40.6574, 109.8403, country = "CN"),
+        Place("Ordos", "Ордос", "ᠣᠷᠳᠣᠰ", 39.8170, 109.9800, country = "CN"),
+        Place("Hailar", "Хайлаар", "ᠬᠠᠢᠯᠠᠷ", 49.2122, 119.7366, country = "CN"),
+        Place("Erenhot", "Эрээн", "ᠡᠷᠢᠶᠡᠨ", 43.6532, 111.9770, country = "CN"),
+        Place("Chifeng", "Улаанхад", "ᠤᠯᠠᠭᠠᠨᠬᠠᠳᠠ", 42.2578, 118.8869, country = "CN"),
+        Place("Xilinhot", "Шилийн хот", "ᠰᠢᠯᠢ\u202Fᠶᠢᠨ ᠬᠣᠲᠠ", 43.9333, 116.0667, country = "CN"),
+        Place("Tongliao", "Түнляо", null, 43.6526, 122.2433, country = "CN"),
+        Place("Shanghai", "Шанхай", "ᠱᠠᠩᠬᠠᠢ", 31.2304, 121.4737, country = "CN"),
+        Place("Tianjin", "Тяньжин", null, 39.3434, 117.3616, country = "CN"),
+        Place("Harbin", "Харбин", null, 45.8038, 126.5350, country = "CN"),
+        Place("Guangzhou", "Гуанжоу", null, 23.1291, 113.2644, country = "CN"),
+        Place("Shenzhen", "Шэньжэнь", null, 22.5431, 114.0579, country = "CN"),
+        Place("Hong Kong", "Хонконг", null, 22.3193, 114.1694, country = "CN"),
+        Place("Chongqing", "Чунцин", null, 29.5630, 106.5516, country = "CN"),
+        Place("Chengdu", "Чэнду", null, 30.5728, 104.0668, country = "CN"),
+        Place("Xi'an", "Сиань", null, 34.3416, 108.9398, country = "CN"),
+        Place("Ürümqi", "Үрүмчи", null, 43.8256, 87.6168, country = "CN"),
+        Place("Lhasa", "Лхас", "ᠯᠾᠠᠰᠠ", 29.6520, 91.1721, country = "CN"),
+    )
+
+    val russia = listOf(
+        Place("Ulan-Ude", "Улаан-Үд", "ᠤᠯᠠᠭᠠᠨ ᠦᠳᠡ", 51.8335, 107.5841, country = "RU"),
+        Place("Kyakhta", "Хиагт", "ᠬᠢᠶᠠᠭᠲᠤ", 50.3500, 106.4500, country = "RU"),
+        Place("Irkutsk", "Эрхүү", null, 52.2870, 104.3050, country = "RU"),
+        Place("Chita", "Чита", null, 52.0340, 113.4994, country = "RU"),
+        Place("Kyzyl", "Кызыл", null, 51.7191, 94.4378, country = "RU"),
+        Place("Gorno-Altaysk", "Горно-Алтайск", null, 51.9581, 85.9603, country = "RU"),
+        Place("Elista", "Элст", "ᠡᠯᠢᠰᠲᠠ", 46.3078, 44.2558, country = "RU"),
+        Place("Moscow", "Москва", null, 55.7558, 37.6173, country = "RU"),
+        Place("Saint Petersburg", "Санкт-Петербург", null, 59.9311, 30.3609, country = "RU"),
+        Place("Novosibirsk", "Новосибирск", null, 55.0084, 82.9357, country = "RU"),
+        Place("Krasnoyarsk", "Красноярск", null, 56.0153, 92.8932, country = "RU"),
+        Place("Yekaterinburg", "Екатеринбург", null, 56.8389, 60.6057, country = "RU"),
+        Place("Kazan", "Казань", null, 55.7963, 49.1088, country = "RU"),
+        Place("Vladivostok", "Владивосток", null, 43.1155, 131.8855, country = "RU"),
+    )
+
+    /** Built-in cities by country, in the order the search screen lists them. */
+    val byCountry: List<Pair<String, List<Place>>> get() = listOf("MN" to mongolia, "CN" to china, "RU" to russia)
+
     /** Every built-in city. */
-    val all: List<Place> get() = mongolia
+    val all: List<Place> get() = byCountry.flatMap { it.second }
 
     fun searchBuiltIn(query: String): List<Place> {
         val q = query.trim()

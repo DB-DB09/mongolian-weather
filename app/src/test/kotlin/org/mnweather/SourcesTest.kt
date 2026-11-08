@@ -104,6 +104,6 @@ class SourcesTest {
 
     @Test fun cyrillicCitySearch() {
         assertEquals("Darkhan", Places.searchBuiltIn("дарх").single().nameEn)
-        assertEquals(Places.mongolia.size, Places.searchBuiltIn("  ").size)
+        assertEquals("an empty query lists every built-in city", Places.all.size, Places.searchBuiltIn("  ").size)
     }
 }

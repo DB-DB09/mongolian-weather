@@ -11,6 +11,7 @@
 | v0.2.4-cardboard-design | 2026-11-08 (split 2026-11-27) | Designs, part 4 of 5: Cardboard (light only), with paper texture and stacked-box shadows. 17 tests. Screenshot included. |
 | v0.3.0-four-designs | 2026-11-08 | Designs, part 5 of 5: Retro (Android 11–style Material 2). The whole step: four designs (Material 3, Linear, Cardboard, Retro) with theme rules and a live preview in setup. 17 tests. |
 | v0.4.0-find-my-location | 2026-11-08 | "Use my location" with approximate-location permission, place naming and following. 20 tests. |
+| v0.5.0-china-and-russia | 2026-11-08 | 34 built-in cities in China and Russia with Mongolian names; search grouped by country. 23 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`
