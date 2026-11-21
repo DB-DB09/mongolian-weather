@@ -34,6 +34,29 @@ adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
 
 The pages are `bands`, `night` and `conditions`.
 
+## Release APKs
+
+```sh
+./gradlew assembleRelease
+```
+
+This builds optimized, signed APKs in `app/build/outputs/apk/release/`:
+
+| File | For | Size |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | Almost all phones from about 2017 on | ~1.6 MB |
+| `app-armeabi-v7a-release.apk` | Older 32-bit phones | ~1.6 MB |
+| `app-universal-release.apk` | Any device, including emulators | ~1.7 MB |
+
+Each has its own version code (universal ends in 0, arm32 in 1, arm64 in 2), so an app store can
+serve the right one. Splitting saves little, because the app is almost all processor-independent
+code. The big saving is release versus debug: a debug APK is about 14 MB.
+
+Signing uses the key in `../mongolian-weather-signing/`, which is kept outside the project so
+version snapshots never copy it. Without that folder, release builds come out unsigned and won't
+install. Back that folder up: updates only install over an existing install when they're signed
+with the same key.
+
 ## Where things are
 
 Under `app/src/main/kotlin/org/mnweather/`:
