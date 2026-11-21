@@ -13,6 +13,7 @@
 | v0.4.0-find-my-location | 2026-11-08 | "Use my location" with approximate-location permission, place naming and following. 20 tests. |
 | v0.5.0-china-and-russia | 2026-11-08 | 34 built-in cities in China and Russia with Mongolian names; search grouped by country. 23 tests. |
 | v0.6.0-kazakhstan | 2026-11-08 | 16 built-in cities in Kazakhstan; 72 built-in cities in total. 23 tests. |
+| v0.7.0-smoother-ui | 2026-11-21 | UI clean-up: grouped settings and search lists, search bar, loading placeholders, compact home, screen transitions. Before/after screenshots included. 23 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

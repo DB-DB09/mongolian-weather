@@ -4,6 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -76,8 +83,19 @@ class MainActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.background)
                         .safeDrawingPadding(),
                 ) {
+                    // Opening a screen slides in from the right; going back slides the other way.
+                    val target = if (!state.settings.onboarded) Screen.SETUP else screen
+                    AnimatedContent(
+                        targetState = target,
+                        transitionSpec = {
+                            val direction = if (targetState == Screen.HOME) -1 else 1
+                            (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { direction * it / 8 }) togetherWith
+                                (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { -direction * it / 8 })
+                        },
+                        label = "screens",
+                    ) { shown ->
                     when {
-                        !state.settings.onboarded -> OnboardingScreen(
+                        shown == Screen.SETUP -> OnboardingScreen(
                             settings = state.settings,
                             onLang = vm::setLang,
                             onTheme = vm::setTheme,
@@ -86,7 +104,7 @@ class MainActivity : ComponentActivity() {
                             onAccuKey = vm::setAccuKey,
                             onDone = vm::finishOnboarding,
                         )
-                        screen == Screen.SETTINGS -> SettingsScreen(
+                        shown == Screen.SETTINGS -> SettingsScreen(
                             settings = state.settings,
                             onLang = vm::setLang,
                             onTheme = vm::setTheme,
@@ -99,7 +117,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onBack = closeSettings,
                         )
-                        screen == Screen.SEARCH -> SearchScreen(
+                        shown == Screen.SEARCH -> SearchScreen(
                             lang = state.settings.lang,
                             query = state.query,
                             results = state.results,
@@ -125,10 +143,11 @@ class MainActivity : ComponentActivity() {
                             onOpenSettings = { screen = Screen.SETTINGS },
                         )
                     }
+                    }
                 }
             }
         }
     }
 
-    private enum class Screen { HOME, SETTINGS, SEARCH }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH }
 }

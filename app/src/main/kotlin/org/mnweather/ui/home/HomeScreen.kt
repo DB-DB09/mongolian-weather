@@ -39,6 +39,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -107,7 +115,7 @@ fun HomeScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopBarSurface { TopRow(placeName, state.settings.followLocation, onRefresh, onOpenSearch, onOpenSettings) }
+            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenSearch, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
@@ -130,7 +138,6 @@ fun HomeScreen(
 private fun TopRow(
     placeName: String,
     following: Boolean,
-    onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -151,12 +158,14 @@ private fun TopRow(
             Spacer(Modifier.width(6.dp))
             Text(
                 placeName,
+                Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = s.search, Modifier.size(20.dp))
         }
-        IconButton(onRefresh) { Icon(Icons.Filled.Refresh, s.refresh) }
+        Spacer(Modifier.width(8.dp))
         IconButton(onOpenSettings) { Icon(Icons.Filled.Settings, s.settings) }
     }
 }
@@ -202,8 +211,7 @@ private fun LoadingBlock() {
             ScriptText(s.loading)
         }
     } else {
-        // Inside PullToRefreshBox, which draws its own spinner; this adds the words.
-        Text(s.loading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LoadingPlaceholders()
     }
 }
 
@@ -301,14 +309,16 @@ private fun HorizontalContent(w: WeatherData, error: FetchError?) {
                 val zone = w.zone()
                 val lo = w.daily.minOf { it.minC }
                 val hi = w.daily.maxOf { it.maxC }
-                w.daily.forEach { DayRow(it, zone, lo, hi) }
+                val anyRain = w.daily.any { (it.precipPct ?: 0) > 0 }
+                w.daily.forEach { DayRow(it, zone, lo, hi, anyRain) }
             }
         }
         val tiles = metricTiles(w)
         tiles.chunked(2).forEach { pair ->
             // Paired tiles share a height; an unpaired last tile takes the whole row.
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { tile -> MetricTile(tile, Modifier.weight(1f).fillMaxHeight().heightIn(min = 156.dp)) }
+                pair.forEach { tile -> MetricTile(tile, Modifier.weight(1f).fillMaxHeight()) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         Text(
@@ -376,6 +386,7 @@ private fun HourCells(w: WeatherData) {
     val lineColor = MaterialTheme.colorScheme.primary
     fun norm(t: Double) = if (hi == lo) 0.5f else ((t - lo) / (hi - lo)).toFloat()
 
+    val anyRain = w.hourly.any { (it.precipPct ?: 0) > 0 }
     w.hourly.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -390,7 +401,7 @@ private fun HourCells(w: WeatherData) {
             })
             Spacer(Modifier.height(8.dp))
             Text(temp(h.tempC), style = MaterialTheme.typography.titleSmall)
-            Canvas(Modifier.fillMaxWidth().height(36.dp).padding(vertical = 4.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(24.dp).padding(vertical = 4.dp)) {
                 fun y(n: Float) = size.height * (1 - n)
                 val here = norm(h.tempC)
                 val mid = Offset(size.width / 2, y(here))
@@ -402,20 +413,22 @@ private fun HourCells(w: WeatherData) {
                 }
                 drawCircle(lineColor, 4.5f, mid)
             }
-            Text(
-                h.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF6FB3F2),
-                maxLines = 1,
-            )
+            if (anyRain) {
+                Text(
+                    h.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF6FB3F2),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double) {
+private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double, rainColumn: Boolean) {
     val s = LocalStrings.current
-    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             d.label(zone, s),
             Modifier.width(78.dp),
@@ -426,13 +439,17 @@ private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double) {
         ConditionIcon(d.condition, true, Modifier.size(28.dp).semantics {
             contentDescription = s.conditions.getValue(d.condition)
         })
-        Text(
-            d.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
-            Modifier.width(42.dp).padding(start = 6.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF6FB3F2),
-            maxLines = 1,
-        )
+        if (rainColumn) {
+            Text(
+                d.precipPct?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+                Modifier.width(42.dp).padding(start = 6.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF6FB3F2),
+                maxLines = 1,
+            )
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
         Text(
             temp(d.minC),
             Modifier.width(40.dp),
@@ -552,7 +569,7 @@ private fun MetricTile(m: Metric, modifier: Modifier) {
                 )
                 Text(m.value, style = MaterialTheme.typography.headlineMedium)
                 m.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                m.graphic(Modifier.fillMaxWidth().heightIn(max = 56.dp).height(40.dp))
+                m.graphic(Modifier.fillMaxWidth().height(32.dp))
             }
         }
     }
@@ -752,6 +769,34 @@ private fun DayColumn(d: Day, zone: ZoneId, lo: Double, hi: Double) {
         // A fixed height keeps every day's bar the same length, whatever the name's length.
         Box(Modifier.height(104.dp)) {
             ScriptText(d.label(zone, s), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Gently pulsing shapes where the hero, hourly, daily and tile cards will appear. */
+@Composable
+private fun LoadingPlaceholders() {
+    val pulse by rememberInfiniteTransition(label = "loading").animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "loading-alpha",
+    )
+    val color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val design = LocalDesign.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(start = 12.dp, end = 12.dp)
+            .alpha(pulse)
+            .semantics { contentDescription = "loading" },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(360.dp).designSurface(color, design.hero))
+        Box(Modifier.fillMaxWidth().height(150.dp).designSurface(color))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f).height(120.dp).designSurface(color))
+            Box(Modifier.weight(1f).height(120.dp).designSurface(color))
         }
     }
 }

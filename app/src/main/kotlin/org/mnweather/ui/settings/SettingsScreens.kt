@@ -32,6 +32,12 @@ import org.mnweather.ui.theme.LocalDesign
 import org.mnweather.ui.theme.TopBarSurface
 import org.mnweather.ui.theme.designSurface
 import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import org.mnweather.data.TempBand
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
@@ -102,7 +108,17 @@ private val LANGUAGES = listOf(
 
 @Composable
 private fun LanguageLabel(lang: AppLang, label: String) {
-    if (lang == AppLang.TRADITIONAL) {
+    if (lang == AppLang.TRADITIONAL && !LocalStrings.current.vertical) {
+        // The script's Cyrillic name beside it, so the tall vertical label is clear to everyone.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            VerticalText(label, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Монгол бичиг (босоо)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else if (lang == AppLang.TRADITIONAL) {
         VerticalText(label, style = MaterialTheme.typography.titleMedium)
     } else {
         ScriptText(label, style = MaterialTheme.typography.titleMedium)
@@ -116,10 +132,32 @@ private fun Option(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    showIndicator: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val design = LocalDesign.current
+    if (LocalGrouped.current) {
+        // Inside a group: a plain row, divided from its neighbours by the group, with a radio button.
+        Row(
+            modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.45f)
+                .background(if (selected) colors.primaryContainer.copy(alpha = 0.45f) else colors.surfaceContainer)
+                .clickable(enabled = enabled, onClick = onClick)
+                .semantics {
+                    role = Role.RadioButton
+                    this.selected = selected
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.weight(1f)) { content() }
+            if (showIndicator) RadioButton(selected = selected, onClick = null, enabled = enabled)
+        }
+        return
+    }
     val base = modifier
             .alpha(if (enabled) 1f else 0.45f)
             .designSurface(
@@ -154,6 +192,30 @@ private fun Option(
             Box(Modifier.weight(1f, fill = false)) { content() }
             check()
         }
+    }
+}
+
+/** True inside [OptionGroup], where options draw as list rows rather than separate cards. */
+private val LocalGrouped = staticCompositionLocalOf { false }
+
+/**
+ * One card holding several options as rows, with hairline dividers between them.
+ * Vertical script keeps separate cards side by side, so there the group adds nothing.
+ */
+@Composable
+private fun OptionGroup(content: @Composable () -> Unit) {
+    if (LocalStrings.current.vertical) {
+        content()
+        return
+    }
+    // The 1dp gaps between rows show this colour, which makes the dividers.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .designSurface(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        CompositionLocalProvider(LocalGrouped provides true) { content() }
     }
 }
 
@@ -222,14 +284,14 @@ private fun Titled(title: String, body: String?, titleStyle: TextStyle = Materia
 }
 
 @Composable
-private fun LanguageChoices(lang: AppLang, onLang: (AppLang) -> Unit) {
+private fun LanguageChoices(lang: AppLang, onLang: (AppLang) -> Unit) = OptionGroup {
     LANGUAGES.forEach { (value, label) ->
         Option(lang == value, { onLang(value) }, OptionModifier()) { LanguageLabel(value, label) }
     }
 }
 
 @Composable
-private fun ThemeChoices(theme: AppTheme, onTheme: (AppTheme) -> Unit) {
+private fun ThemeChoices(theme: AppTheme, onTheme: (AppTheme) -> Unit) = OptionGroup {
     val s = LocalStrings.current
     listOf(
         Triple(AppTheme.OLED, s.themeOled, s.themeOledDesc),
@@ -292,7 +354,7 @@ private fun ThemePreview(modifier: Modifier) {
 }
 
 @Composable
-private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit) {
+private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit) = OptionGroup {
     val s = LocalStrings.current
     listOf(
         Triple(DesignStyle.MATERIAL3, "Material 3", s.designMaterial3Desc),
@@ -413,6 +475,7 @@ private fun AccuKeyField(key: String, onKey: (String) -> Unit) {
 @Composable
 private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, onAccuKey: (String) -> Unit) {
     val s = LocalStrings.current
+    OptionGroup {
     SourceCard(
         selected = settings.source == SourceId.OPEN_METEO,
         onClick = { onSource(SourceId.OPEN_METEO) },
@@ -431,6 +494,7 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
         accuracy = s.accuAccuracy,
         range = s.accuRange,
     )
+    }
     ScriptText(s.sourceVerdict, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
 }
@@ -677,13 +741,21 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
-            OutlinedTextField(
+            val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            TextField(
                 value = query,
                 onValueChange = onQuery,
                 // A text field's label can't be vertical, so vertical mode shows it in the list below.
                 placeholder = if (s.vertical) null else ({ Text(s.search) }),
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
-                shape = LocalDesign.current.field,
+                shape = LocalDesign.current.button,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = barColor,
+                    unfocusedContainerColor = barColor,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
         }
@@ -721,8 +793,8 @@ fun SearchScreen(
                       color = MaterialTheme.colorScheme.primary,
                       modifier = Modifier.padding(top = 8.dp),
                   )
-                  places.forEach { place ->
-                    Option(false, { onSelect(place) }, Modifier.fillMaxWidth()) {
+                  OptionGroup { places.forEach { place ->
+                    Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
                         Column {
                             Text(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
                             place.region?.let {
@@ -734,7 +806,7 @@ fun SearchScreen(
                             }
                         }
                     }
-                  }
+                  } }
                 }
                 Spacer(Modifier.size(16.dp))
             }
@@ -798,8 +870,10 @@ private fun MyLocationChoice(
         }
         problemBlock()
     } else {
-        Option(following, { if (!locating) start() }, Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        OptionGroup {
+            Option(following, { if (!locating) start() }, Modifier.fillMaxWidth(), showIndicator = false) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+            }
         }
         problemBlock()
     }
