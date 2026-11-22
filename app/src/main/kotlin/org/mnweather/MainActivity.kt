@@ -105,7 +105,14 @@ class MainActivity : ComponentActivity() {
                             onDesign = vm::setDesign,
                             onSource = vm::setSource,
                             onAccuKey = vm::setAccuKey,
-                            onDone = vm::finishOnboarding,
+                            query = state.query,
+                            results = state.results,
+                            locating = state.locating,
+                            locationProblem = state.locationProblem,
+                            onUseLocation = vm::setupWithMyLocation,
+                            onLocationDenied = vm::locationDenied,
+                            onQuery = vm::search,
+                            onSelectPlace = vm::setupWithPlace,
                         )
                         shown == Screen.SETTINGS -> SettingsScreen(
                             settings = state.settings,

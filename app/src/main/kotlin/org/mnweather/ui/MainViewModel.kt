@@ -165,9 +165,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         SourceId.ACCUWEATHER -> accu
     }
 
+    /** Setup ends when a location is chosen; that choice has already started the refresh. */
     fun finishOnboarding() {
         edit { it.copy(onboarded = true) }
-        refresh()
+        _state.update { it.copy(query = "", results = Places.all, locationProblem = null) }
+    }
+
+    /** Setup's location step: find the device, then finish setup. */
+    fun setupWithMyLocation() = useMyLocation(onFound = ::finishOnboarding)
+
+    /** Setup's location step: a searched city, then finish setup. */
+    fun setupWithPlace(place: Place) {
+        selectPlace(place)
+        finishOnboarding()
     }
 
     fun restartSetup() = edit { it.copy(onboarded = false) }

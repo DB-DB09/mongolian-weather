@@ -21,6 +21,7 @@
 | v0.10.0-usa-cities | 2026-11-22 | US city pictures: Statue of Liberty, Golden Gate, Capitol, Space Needle, Gateway Arch, Willis Tower, palms, skyline. Screenshots included. 31 tests. |
 | v0.11.0-world-and-ulaanbaatar | 2026-11-22 | Twelve more pictures: Tokyo, Japan, Seoul, Korea, Turkey, UAE, Germany, Spain, Amsterdam, Netherlands, Zaisan for Ulaanbaatar, Chinggis statue. 30 pictures in all. Screenshots included. 32 tests. |
 | v0.12.0-faster-refresh | 2026-11-22 | Faster refresh: weather no longer waits for location (~10.5 s to ~0.2 s), AccuWeather requests in parallel, crash-safe save off the main thread. Measurements included. 33 tests. |
+| v0.13.0-location-setup | 2026-11-22 | Breezy-style location step at the end of setup: Use my location button (permission, then find) or city search. Screenshots included. 33 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

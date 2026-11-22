@@ -30,7 +30,9 @@ inspired by Pixel Weather, and the data sources were informed by
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.
 - **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
 - **First-launch setup:** language, then theme with a live preview, then weather source with each
-  option's stability, accuracy and forecast length. It can be run again from Settings.
+  option's stability, accuracy and forecast length, then location, as in Breezy Weather: a
+  "Use my location" button (asks for approximate location, then finds you) or a city search bar.
+  Choosing either finishes setup. It can be run again from Settings.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build

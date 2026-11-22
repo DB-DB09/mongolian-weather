@@ -499,7 +499,9 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
 }
 
-private const val SETUP_STEPS = 3
+private const val SETUP_STEPS = 4
+private const val SOURCE_STEP = 2
+private const val LOCATION_STEP = 3
 
 @Composable
 private fun StepDots(step: Int, vertical: Boolean) {
@@ -522,9 +524,10 @@ private fun StepDots(step: Int, vertical: Boolean) {
 }
 
 /**
- * First-launch setup: language, then theme, then weather source. Each choice is
- * saved and applied immediately, so step two already uses the chosen language
- * and script, and the theme preview shows the real theme.
+ * First-launch setup: language, then theme, then weather source, then location.
+ * Each choice is saved and applied immediately, so step two already uses the chosen
+ * language and script, and the theme preview shows the real theme. Choosing a
+ * location finishes setup, so the last step has no Start button.
  */
 @Composable
 fun OnboardingScreen(
@@ -534,18 +537,26 @@ fun OnboardingScreen(
     onDesign: (DesignStyle) -> Unit,
     onSource: (SourceId) -> Unit,
     onAccuKey: (String) -> Unit,
-    onDone: () -> Unit,
+    query: String,
+    results: List<Place>,
+    locating: Boolean,
+    locationProblem: LocationProblem?,
+    onUseLocation: () -> Unit,
+    onLocationDenied: () -> Unit,
+    onQuery: (String) -> Unit,
+    onSelectPlace: (Place) -> Unit,
 ) {
     val s = LocalStrings.current
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(step > 0) { step-- }
-    val last = step == SETUP_STEPS - 1
-    val canContinue = !last || settings.source != SourceId.ACCUWEATHER || settings.accuKey.isNotBlank()
-    val advance: () -> Unit = { if (last) onDone() else step++ }
+    val last = step == LOCATION_STEP
+    val canContinue = step != SOURCE_STEP || settings.source != SourceId.ACCUWEATHER || settings.accuKey.isNotBlank()
+    val advance: () -> Unit = { if (!last) step++ }
     val title = when (step) {
         0 -> s.chooseLanguage
         1 -> s.chooseTheme
-        else -> s.chooseSource
+        SOURCE_STEP -> s.chooseSource
+        else -> s.chooseLocation
     }
     val body: @Composable () -> Unit = {
         when (step) {
@@ -555,6 +566,10 @@ fun OnboardingScreen(
                 Titled(s.design, null, MaterialTheme.typography.titleSmall)
                 DesignChoices(settings, onDesign)
             }
+            LOCATION_STEP -> LocationStep(
+                settings.lang, query, results, locating, locationProblem,
+                onUseLocation, onLocationDenied, onQuery, onSelectPlace,
+            )
             else -> {
                 SourceChoices(settings, onSource, onAccuKey)
                 if (!canContinue) {
@@ -592,16 +607,17 @@ fun OnboardingScreen(
                     Spacer(Modifier.size(48.dp))
                 }
                 StepDots(step, vertical = true)
-                FilledIconButton(
-                    onClick = advance,
-                    enabled = canContinue,
-                    modifier = Modifier.size(56.dp),
-                    shape = LocalDesign.current.button,
-                ) {
-                    Icon(
-                        if (last) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = if (last) s.start else s.next,
-                    )
+                if (last) {
+                    Spacer(Modifier.size(56.dp))
+                } else {
+                    FilledIconButton(
+                        onClick = advance,
+                        enabled = canContinue,
+                        modifier = Modifier.size(56.dp),
+                        shape = LocalDesign.current.button,
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = s.next)
+                    }
                 }
             }
         }
@@ -633,7 +649,7 @@ fun OnboardingScreen(
                 }
                 StepDots(step, vertical = false)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    DesignButton(onClick = advance, enabled = canContinue) { ButtonText(if (last) s.start else s.next) }
+                    if (!last) DesignButton(onClick = advance, enabled = canContinue) { ButtonText(s.next) }
                 }
             }
         }
@@ -741,23 +757,7 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
-            val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            TextField(
-                value = query,
-                onValueChange = onQuery,
-                // A text field's label can't be vertical, so vertical mode shows it in the list below.
-                placeholder = if (s.vertical) null else ({ Text(s.search) }),
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = LocalDesign.current.button,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = barColor,
-                    unfocusedContainerColor = barColor,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                modifier = Modifier.weight(1f).padding(end = 12.dp),
-            )
+            CitySearchField(query, onQuery, Modifier.weight(1f).padding(end = 12.dp))
         }
         if (s.vertical) {
             Row(
@@ -770,11 +770,7 @@ fun SearchScreen(
                 locationRow()
                 sections.forEach { (heading, places) ->
                     ScriptText(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    places.forEach { place ->
-                        Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp)) {
-                            ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
+                    PlaceResults(lang, places, onSelect)
                 }
             }
         } else {
@@ -793,25 +789,75 @@ fun SearchScreen(
                       color = MaterialTheme.colorScheme.primary,
                       modifier = Modifier.padding(top = 8.dp),
                   )
-                  OptionGroup { places.forEach { place ->
-                    Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
-                        Column {
-                            Text(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
-                            place.region?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                  } }
+                  PlaceResults(lang, places, onSelect)
                 }
                 Spacer(Modifier.size(16.dp))
             }
         }
     }
+}
+
+/**
+ * "Use my location": asks for approximate location the first time, then finds and
+ * follows the device. Problems are explained, with a way into Android's settings
+ * when permission was refused.
+ */
+/** Returns an action that asks for approximate location if needed, then calls [onUseLocation]. */
+@Composable
+private fun rememberLocationRequest(onUseLocation: () -> Unit, onDenied: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onUseLocation() else onDenied()
+    }
+    return {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            onUseLocation()
+        } else {
+            ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+}
+
+/** Why the location couldn't be found, with a way into Android's settings when permission was refused. */
+@Composable
+private fun LocationProblemNote(problem: LocationProblem?) {
+    val s = LocalStrings.current
+    val context = LocalContext.current
+    problem ?: return
+    ScriptText(
+        if (problem == LocationProblem.DENIED) s.locationDenied else s.locationUnavailable,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
+    if (problem == LocationProblem.DENIED) {
+        DesignOutlinedButton({
+            context.startActivity(
+                Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            )
+        }) { ButtonText(s.openAppSettings) }
+    }
+}
+
+/** The rounded city search bar. A text field can't run vertically, so it stays horizontal in every script. */
+@Composable
+private fun CitySearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+    val s = LocalStrings.current
+    val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    TextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = if (s.vertical) null else ({ Text(s.search) }),
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        singleLine = true,
+        shape = LocalDesign.current.button,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = barColor,
+            unfocusedContainerColor = barColor,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = modifier,
+    )
 }
 
 /**
@@ -828,17 +874,7 @@ private fun MyLocationChoice(
     onDenied: () -> Unit,
 ) {
     val s = LocalStrings.current
-    val context = LocalContext.current
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) onUseLocation() else onDenied()
-    }
-    val start = {
-        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            onUseLocation()
-        } else {
-            ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }
-    }
+    val start = rememberLocationRequest(onUseLocation, onDenied)
     val label = if (locating) s.locating else s.useMyLocation
     val content: @Composable () -> Unit = {
         if (locating) {
@@ -848,33 +884,121 @@ private fun MyLocationChoice(
         }
         ScriptText(label, style = MaterialTheme.typography.titleMedium)
     }
-    val problemBlock: @Composable () -> Unit = {
-        problem?.let {
-            ScriptText(
-                if (it == LocationProblem.DENIED) s.locationDenied else s.locationUnavailable,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            if (it == LocationProblem.DENIED) {
-                DesignOutlinedButton({
-                    context.startActivity(
-                        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                    )
-                }) { ButtonText(s.openAppSettings) }
-            }
-        }
-    }
     if (s.vertical) {
         Option(following, { if (!locating) start() }, Modifier.heightIn(max = 320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
-        problemBlock()
+        LocationProblemNote(problem)
     } else {
         OptionGroup {
             Option(following, { if (!locating) start() }, Modifier.fillMaxWidth(), showIndicator = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
             }
         }
-        problemBlock()
+        LocationProblemNote(problem)
+    }
+}
+
+/** Search results as tappable rows (or columns, for vertical script). */
+@Composable
+private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -> Unit) {
+    val s = LocalStrings.current
+    if (s.vertical) {
+        places.forEach { place ->
+            Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp)) {
+                ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        return
+    }
+    OptionGroup {
+        places.forEach { place ->
+            Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
+                Column {
+                    Text(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+                    place.region?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The last setup step, as in Breezy Weather: one button finds the device's location
+ * (asking for permission first), or a search bar finds a city. Either choice finishes setup.
+ */
+@Composable
+private fun LocationStep(
+    lang: AppLang,
+    query: String,
+    results: List<Place>,
+    locating: Boolean,
+    problem: LocationProblem?,
+    onUseLocation: () -> Unit,
+    onDenied: () -> Unit,
+    onQuery: (String) -> Unit,
+    onSelect: (Place) -> Unit,
+) {
+    val s = LocalStrings.current
+    val request = rememberLocationRequest(onUseLocation, onDenied)
+    val noResults: @Composable () -> Unit = {
+        ScriptText(s.noResults, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (s.vertical) {
+        // The search bar runs across the top; below it, columns read left to right: the intro
+        // and location button, then any results, so results appear in view as you type.
+        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CitySearchField(query, onQuery, Modifier.width(220.dp))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (query.isBlank()) {
+                    ScriptText(s.locationIntro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                MyLocationChoice(false, locating, problem, onUseLocation, onDenied)
+                when {
+                    query.isBlank() -> Unit
+                    results.isEmpty() -> noResults()
+                    else -> PlaceResults(lang, results, onSelect)
+                }
+            }
+        }
+        return
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            s.locationIntro,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        DesignButton(
+            onClick = { if (!locating) request() },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            if (locating) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
+            } else {
+                Icon(MyLocationIcon, contentDescription = null, Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            ButtonText(if (locating) s.locating else s.useMyLocation)
+        }
+        LocationProblemNote(problem)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+            Text(s.or, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+        }
+        CitySearchField(query, onQuery, Modifier.fillMaxWidth())
+        when {
+            query.isBlank() -> Unit
+            results.isEmpty() -> noResults()
+            else -> PlaceResults(lang, results, onSelect)
+        }
     }
 }
