@@ -23,17 +23,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import org.mnweather.data.Condition
+import org.mnweather.data.Landmark
 import org.mnweather.data.TempBand
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-data class SceneSpec(val condition: Condition, val band: TempBand, val isDay: Boolean)
+data class SceneSpec(
+    val condition: Condition,
+    val band: TempBand,
+    val isDay: Boolean,
+    /** The building in front: a city's landmark, the country's, or the ger. */
+    val landmark: Landmark = Landmark.GER,
+)
 
 /**
- * The weather picture, drawn in code: a steppe and ger whose ground follows the
- * temperature band, under a sky that follows the condition and time of day.
+ * The weather picture, drawn in code: a steppe whose ground follows the temperature
+ * band, under a sky that follows the condition and time of day, with a ger or the
+ * place's landmark standing on it.
  * Set [animated] to false for a still frame.
  */
 @Composable
@@ -72,7 +80,7 @@ fun DrawScope.drawScene(spec: SceneSpec, t: Float) {
     drawClouds(spec, t)
     if (spec.condition == Condition.THUNDERSTORM) drawLightning(t)
     drawLand(spec)
-    drawGer(spec, t)
+    if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec)
     drawPrecipitation(spec, t)
     if (spec.band == TempBand.EXTREME_COLD && !spec.condition.isOvercast) drawDiamondDust(t)
     if (spec.condition == Condition.WIND) drawWindLines(t)

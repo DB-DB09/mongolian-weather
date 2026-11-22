@@ -107,6 +107,7 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                 lat = it.latitude,
                 lon = it.longitude,
                 region = listOfNotNull(it.admin1, it.country).joinToString(", ").ifEmpty { null },
+                country = it.countryCode,
             )
         }
 
@@ -197,5 +198,6 @@ private data class SearchResultDto(
     val latitude: Double,
     val longitude: Double,
     val country: String? = null,
+    @SerialName("country_code") val countryCode: String? = null,
     val admin1: String? = null,
 )

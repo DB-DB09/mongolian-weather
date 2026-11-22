@@ -9,6 +9,14 @@ inspired by Pixel Weather, and the data sources were informed by
   and the whole app scrolls sideways to match.
 - **Weather pictures:** a steppe and ger scene, drawn in code, that changes with the
   temperature, the condition and day or night.
+- **City and country pictures:** the building in the weather picture follows the place:
+  Temple of Heaven (Beijing), Saint Basil's (Moscow), Bayterek (Astana), Colosseum (Rome
+  and Italy), Big Ben (London and the UK), Eiffel Tower (Paris and France), a pagoda for the
+  rest of China, a golden-domed church for the rest of Russia, the ger for Mongolia,
+  Kazakhstan and nearby Mongolian regions, and a few houses everywhere else.
+  See `data/Landmarks.kt`; preview them all with
+  `adb shell am start -n org.mnweather/.SceneGalleryActivity --es page landmarks` (also
+  `landmarks-night`, `landmarks-snow`) on a debug build.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.

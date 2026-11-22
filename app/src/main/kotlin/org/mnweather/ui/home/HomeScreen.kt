@@ -46,6 +46,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -61,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mnweather.data.Day
 import org.mnweather.data.Hour
+import org.mnweather.data.Landmark
+import org.mnweather.data.Landmarks
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
@@ -103,13 +106,14 @@ fun HomeScreen(
     val s = LocalStrings.current
     val weather = state.weather?.trimmedTo(System.currentTimeMillis())
     val placeName = state.settings.place.displayName(state.settings.lang)
+    val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
 
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
-                    weather != null -> VerticalContent(weather, state.error)
+                    weather != null -> VerticalContent(weather, landmark, state.error)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -125,7 +129,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    weather != null -> HorizontalContent(weather, state.error)
+                    weather != null -> HorizontalContent(weather, landmark, state.error)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -268,7 +272,8 @@ private fun temp(c: Double): String = "${c.roundToInt()}°"
 
 private val onSceneShadow = Shadow(Color(0x66000000), Offset(0f, 2f), 8f)
 
-private fun sceneFor(w: WeatherData) = SceneSpec(w.current.condition, TempBand.of(w.current.tempC), w.current.isDay)
+private fun sceneFor(w: WeatherData, landmark: Landmark) =
+    SceneSpec(w.current.condition, TempBand.of(w.current.tempC), w.current.isDay, landmark)
 
 /** "Now" only for the hour that's under way; AccuWeather's list starts at the next hour. */
 private fun Hour.label(zone: ZoneId, s: Strings, nowSec: Long): String =
@@ -292,7 +297,7 @@ private fun updatedText(w: WeatherData, zone: ZoneId): String {
 // ---- Horizontal layout (Cyrillic and English) ----
 
 @Composable
-private fun HorizontalContent(w: WeatherData, error: FetchError?) {
+private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchError?) {
     val s = LocalStrings.current
     Column(
         Modifier
@@ -302,7 +307,7 @@ private fun HorizontalContent(w: WeatherData, error: FetchError?) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         error?.let { StaleBanner(it, Modifier.fillMaxWidth()) }
-        Hero(w)
+        Hero(w, landmark)
         if (w.hourly.isNotEmpty()) {
             Card {
                 Text(s.hourly, style = MaterialTheme.typography.titleSmall)
@@ -339,11 +344,11 @@ private fun HorizontalContent(w: WeatherData, error: FetchError?) {
 }
 
 @Composable
-private fun Hero(w: WeatherData) {
+private fun Hero(w: WeatherData, landmark: Landmark) {
     val s = LocalStrings.current
     val today = w.daily.firstOrNull()
     Box(Modifier.fillMaxWidth().height(420.dp).designSurface(Color.Transparent, LocalDesign.current.hero)) {
-        WeatherScene(sceneFor(w), Modifier.fillMaxSize())
+        WeatherScene(sceneFor(w, landmark), Modifier.fillMaxSize())
         Column(Modifier.padding(24.dp)) {
             Text(
                 temp(w.current.tempC),
@@ -652,7 +657,7 @@ private fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
 // ---- Vertical layout (traditional Mongolian): columns advance left to right ----
 
 @Composable
-private fun VerticalContent(w: WeatherData, error: FetchError?) {
+private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchError?) {
     val s = LocalStrings.current
     val zone = w.zone()
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -663,7 +668,7 @@ private fun VerticalContent(w: WeatherData, error: FetchError?) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             error?.let { StaleBanner(it, Modifier.fillMaxHeight()) }
-            VerticalHero(w, Modifier.width(heroWidth).fillMaxHeight())
+            VerticalHero(w, landmark, Modifier.width(heroWidth).fillMaxHeight())
             // Forecasts stack to fill the tall screen; each scrolls sideways on its own.
             Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (w.hourly.isNotEmpty()) {
@@ -706,11 +711,11 @@ private fun VerticalContent(w: WeatherData, error: FetchError?) {
 }
 
 @Composable
-private fun VerticalHero(w: WeatherData, modifier: Modifier) {
+private fun VerticalHero(w: WeatherData, landmark: Landmark, modifier: Modifier) {
     val s = LocalStrings.current
     val today = w.daily.firstOrNull()
     Box(modifier.designSurface(Color.Transparent, LocalDesign.current.hero)) {
-        WeatherScene(sceneFor(w), Modifier.fillMaxSize())
+        WeatherScene(sceneFor(w, landmark), Modifier.fillMaxSize())
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 temp(w.current.tempC),

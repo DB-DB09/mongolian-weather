@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mnweather.data.Condition
+import org.mnweather.data.Landmark
 import org.mnweather.data.TempBand
 import org.mnweather.ui.scene.SceneSpec
 import org.mnweather.ui.scene.WeatherScene
@@ -25,7 +26,8 @@ import org.mnweather.ui.scene.WeatherScene
 /**
  * Debug builds only: every picture on one screen, for reviewing the artwork.
  *   adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
- * Pages: bands (temperature, day), night (temperature, night), conditions.
+ * Pages: bands (temperature, day), night (temperature, night), conditions,
+ * landmarks (day), landmarks-night, landmarks-snow.
  */
 class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +35,9 @@ class SceneGalleryActivity : ComponentActivity() {
         val specs = when (intent.getStringExtra("page")) {
             "night" -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = false) }
             "conditions" -> Condition.entries.map { SceneSpec(it, TempBand.MILD, isDay = true) }
+            "landmarks" -> Landmark.entries.map { SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it) }
+            "landmarks-night" -> Landmark.entries.map { SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it) }
+            "landmarks-snow" -> Landmark.entries.map { SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, it) }
             else -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = true) }
         }
         setContent {
@@ -46,7 +51,11 @@ class SceneGalleryActivity : ComponentActivity() {
                             Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp))) {
                                 WeatherScene(spec, Modifier.fillMaxSize(), animated = false)
                                 Text(
-                                    if (intent.getStringExtra("page") == "conditions") spec.condition.name else spec.band.name,
+                                    when {
+                                        intent.getStringExtra("page") == "conditions" -> spec.condition.name
+                                        intent.getStringExtra("page").orEmpty().startsWith("landmarks") -> spec.landmark.name
+                                        else -> spec.band.name
+                                    },
                                     color = Color.White,
                                     fontSize = 10.sp,
                                 )
