@@ -459,7 +459,7 @@ private fun AccuKeyField(key: String, onKey: (String) -> Unit) {
     }
 }
 
-/** Both source cards, the honest verdict, and the key field when AccuWeather is chosen. */
+/** The source cards, the honest verdict, and the key field when AccuWeather is chosen. */
 @Composable
 private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, onAccuKey: (String) -> Unit) {
     val s = LocalStrings.current
@@ -481,6 +481,15 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
         stability = s.accuStability,
         accuracy = s.accuAccuracy,
         range = s.accuRange,
+    )
+    SourceCard(
+        selected = settings.source == SourceId.NAMEM,
+        onClick = { onSource(SourceId.NAMEM) },
+        name = s.namemName,
+        recommended = false,
+        stability = s.namemStability,
+        accuracy = s.namemAccuracy,
+        range = s.namemRange,
     )
     }
     ScriptText(s.sourceVerdict, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

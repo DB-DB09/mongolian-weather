@@ -28,7 +28,10 @@ inspired by Pixel Weather, and the data sources were informed by
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.
-- **Sources:** Open-Meteo with no key, or AccuWeather with your own key.
+- **Sources:** Open-Meteo with no key, AccuWeather with your own key, or NAMEM (ЦУОШГ),
+  Mongolia's national weather service: readings from the nearest reporting station and its
+  3-hourly and 5-day forecasts. Outside Mongolia, NAMEM falls back to Open-Meteo. NAMEM's
+  air-quality service didn't answer when tested, so air quality always comes from Open-Meteo.
 - **First-launch setup:** language, then theme with a live preview, then weather source with each
   option's stability, accuracy and forecast length, then location, as in Breezy Weather: a
   "Use my location" button (asks for approximate location, then finds you) or a city search bar.
@@ -90,7 +93,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |
-| Open-Meteo and AccuWeather | `source/` |
+| Open-Meteo, AccuWeather and NAMEM | `source/` |
 | Data models, built-in cities, saved settings | `data/` |
 
 ## Temperature bands
@@ -118,7 +121,8 @@ Under `app/src/main/kotlin/org/mnweather/`:
 
 ## Credits
 
-- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and AccuWeather.
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), AccuWeather and
+  [NAMEM](https://weather.gov.mn/), Mongolia's National Agency for Meteorology and Environmental Monitoring.
 - API endpoints and field names were informed by Breezy Weather (LGPL-3.0). This project
   doesn't copy its code. If you do reuse any, keep its license terms.
 - Font: Noto Sans Mongolian, under the SIL Open Font License. The license text is in

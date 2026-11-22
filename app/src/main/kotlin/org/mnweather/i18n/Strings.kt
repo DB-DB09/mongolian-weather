@@ -67,6 +67,10 @@ data class Strings(
     val accuStability: String,
     val accuAccuracy: String,
     val accuRange: String,
+    val namemName: String,
+    val namemStability: String,
+    val namemAccuracy: String,
+    val namemRange: String,
     val sourceVerdict: String,
     val needKey: String,
     val changeLater: String,
@@ -111,7 +115,7 @@ data class Strings(
 
 /** Credits are legal attributions, so they stay readable in every language. */
 private const val CREDITS =
-    "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather. " +
+    "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather, NAMEM (weather.gov.mn). " +
         "Source design informed by Breezy Weather (LGPL-3.0). " +
         "Font: Noto Sans Mongolian (SIL OFL 1.1)."
 
@@ -170,7 +174,11 @@ val Cyrillic = Strings(
     accuStability = "Таны түлхүүрээс хамаарна. Өдрийн хүсэлтийн хязгаартай, шинэчлэл бүрт 3–4 хүсэлт зарцуулна.",
     accuAccuracy = "Сайн. AccuWeather-ийн өөрийн урьдчилсан мэдээ.",
     accuRange = "5 хоног · 12 цаг",
-    sourceVerdict = "Монголд аль нь илүү нарийвчлалтай болохыг харьцуулсан нийтлэгдсэн судалгаа алга. AccuWeather түлхүүргүй бол Open-Meteo-г сонгоно уу.",
+    namemName = "ЦУОШГ",
+    namemStability = "Төрийн сайт, түлхүүр шаардлагагүй. Заримдаа хариу өгөхгүй байсан. Агаарын чанарын мэдээ нь туршихад ажиллаагүй тул Open-Meteo-оос авна.",
+    namemAccuracy = "Монголын цаг уурчдын урьдчилсан мэдээ, 321 станцын хэмжилттэй. Бусадтай харьцуулсан нийтлэгдсэн судалгаа алга.",
+    namemRange = "5 хоног · 3 цаг тутам · Зөвхөн Монголд (бусад газарт Open-Meteo)",
+    sourceVerdict = "Монголд аль нь илүү нарийвчлалтай болохыг харьцуулсан нийтлэгдсэн судалгаа алга. Open-Meteo хаана ч ажиллана; ЦУОШГ бол Монголын өөрийн мэдээ.",
     needKey = "Үргэлжлүүлэхийн тулд түлхүүрээ оруулна уу, эсвэл Open-Meteo-г сонгоно уу.",
     changeLater = "Эдгээрийг дараа нь тохиргооноос өөрчилж болно.",
     runSetupAgain = "Тохируулгыг дахин эхлүүлэх",
@@ -279,6 +287,10 @@ val Traditional = Cyrillic.copy(
     accuStability = "ᠲᠠᠨ\u202Fᠤ ᠲᠦᠯᠬᠢᠭᠦᠷ\u202Fᠡᠴᠡ ᠬᠠᠮᠢᠶᠠᠷᠤᠨ\u180Eᠠ",
     accuAccuracy = "ᠰᠠᠢᠨ",
     accuRange = "5 ᠬᠣᠨᠤᠭ · 12 ᠴᠠᠭ",
+    namemName = "NAMEM",
+    namemStability = "ᠲᠦᠯᠬᠢᠭᠦᠷ ᠬᠡᠷᠡᠭ ᠦᠭᠡᠢ",
+    namemAccuracy = "ᠮᠣᠩᠭᠣᠯ\u202Fᠤᠨ ᠮᠡᠳᠡᠭᠡ",
+    namemRange = "5 ᠬᠣᠨᠤᠭ · 3 ᠴᠠᠭ",
     sourceVerdict = "ᠲᠦᠯᠬᠢᠭᠦᠷ ᠦᠭᠡᠢ ᠪᠣᠯ Open-Meteo\u202Fᠶᠢ ᠰᠣᠩᠭᠣᠭᠠᠷᠠᠢ",
     needKey = "ᠲᠦᠯᠬᠢᠭᠦᠷ ᠣᠷᠤᠭᠤᠯᠤᠭᠠᠷᠠᠢ",
     changeLater = "ᠲᠣᠬᠢᠷᠭᠠᠭ\u180Eᠠ\u202Fᠳᠤ ᠥᠭᠡᠷᠡᠴᠢᠯᠡᠵᠦ ᠪᠣᠯᠤᠨ\u180Eᠠ",
@@ -394,7 +406,11 @@ val English = Strings(
     accuStability = "Depends on your key. Keys have a daily request limit, and each refresh uses 3–4 requests.",
     accuAccuracy = "Good. AccuWeather's own forecasts.",
     accuRange = "5 days · 12 hours",
-    sourceVerdict = "No published study shows either one is more accurate for Mongolia. Choose Open-Meteo unless you already have an AccuWeather key.",
+    namemName = "NAMEM (Mongolia's weather service)",
+    namemStability = "Government site, no key needed. It has been unreachable at times, and its air-quality service wasn't working when tested, so air quality comes from Open-Meteo.",
+    namemAccuracy = "Forecasts by Mongolia's own forecasters, with readings from 321 stations. No published comparison with the others.",
+    namemRange = "5 days · every 3 hours · Mongolia only (Open-Meteo elsewhere)",
+    sourceVerdict = "No published study shows which is most accurate for Mongolia. Open-Meteo works anywhere; NAMEM is Mongolia's own forecast.",
     needKey = "Enter your key to continue, or choose Open-Meteo.",
     changeLater = "You can change all of this later in Settings.",
     runSetupAgain = "Run setup again",

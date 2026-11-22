@@ -1,0 +1,342 @@
+package org.mnweather.source
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.mnweather.data.Condition
+import org.mnweather.data.Current
+import org.mnweather.data.Day
+import org.mnweather.data.Hour
+import org.mnweather.data.Place
+import org.mnweather.data.SourceId
+import org.mnweather.data.Sun
+import org.mnweather.data.WeatherData
+import org.mnweather.data.distanceKm
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+/**
+ * NAMEM (Цаг уур, орчны шинжилгээний газар), Mongolia's national weather service, through
+ * the API behind weather.gov.mn. Endpoints follow breezy-weather's sources/namem.
+ *
+ * Forecasts are per station, so each place is matched to the nearest of NAMEM's 321
+ * stations. Places with no station within [MAX_STATION_KM] are outside Mongolia; for them
+ * [fallback] (Open-Meteo) supplies the weather. NAMEM's air-quality endpoint stopped
+ * answering when tested, so air quality comes from Open-Meteo like for the other sources.
+ */
+class NamemSource(
+    private val stations: LocationKeyCache,
+    private val fallback: WeatherSource,
+    private val http: NamemHttp = NamemHttp(),
+) : WeatherSource {
+
+    override suspend fun fetch(place: Place): WeatherData {
+        val station = stationFor(place) ?: return fallback.fetch(place).copy(sourceId = SourceId.NAMEM.id)
+        val body = """{"sid":${station.sid}}"""
+        return coroutineScope {
+            // Some stations still get forecasts but stopped reporting readings (one in
+            // Ulaanbaatar last reported in 2025), so readings are asked of several nearby
+            // stations at once and the nearest fresh one is used.
+            val readings = station.readingSids.map { sid ->
+                async {
+                    try {
+                        http.post("$BASE/api/get/obs/aws", """{"sid":$sid}""")
+                    } catch (_: FetchException) {
+                        null
+                    }
+                }
+            }
+            val hourly = async { http.post("$BASE/api/get/forecast/fore3hours", body) }
+            val daily = async { http.post("$BASE/api/get/forecast/5day", body) }
+            parse(station, readings.mapNotNull { it.await() }, hourly.await(), daily.await(), System.currentTimeMillis())
+        }
+    }
+
+    /**
+     * The nearest station for the forecast, and the nearby stations to take readings from,
+     * remembered per place; the 70 KB station list is only fetched for new places.
+     */
+    private suspend fun stationFor(place: Place): Station? {
+        when (val cached = stations.get(place.id)) {
+            null -> Unit
+            Station.NONE -> return null
+            // Anything unreadable (an older format, say) is looked up again.
+            else -> Station.decode(cached)?.let { return it }
+        }
+        val list = decode<NamemStationsDto>(http.get("$BASE/api/get/obs/aimags")).stations
+        val station = pickStation(place, list)
+        stations.put(place.id, station?.encode() ?: Station.NONE)
+        return station
+    }
+
+    /**
+     * @property sid the station whose forecast is shown
+     * @property readingSids stations to take current readings from, nearest first
+     */
+    data class Station(val sid: Int, val lat: Double, val lon: Double, val zone: String, val readingSids: List<Int> = listOf(sid)) {
+        fun encode() = "$sid|$lat|$lon|$zone|${readingSids.joinToString(",")}"
+
+        companion object {
+            /** Remembered for places with no station nearby, so the list isn't fetched again. */
+            const val NONE = "none"
+
+            fun decode(text: String): Station? {
+                val parts = text.split('|')
+                if (parts.size != 5) return null
+                val sid = parts[0].toIntOrNull() ?: return null
+                val readings = parts[4].split(',').mapNotNull { it.toIntOrNull() }.ifEmpty { listOf(sid) }
+                return Station(sid, parts[1].toDoubleOrNull() ?: return null, parts[2].toDoubleOrNull() ?: return null, parts[3], readings)
+            }
+        }
+    }
+
+    companion object {
+        private const val BASE = "https://weather.gov.mn"
+        const val ORIGIN = "https://www.weather.gov.mn"
+
+        /** Mongolia's farthest corners are within this distance of some station. */
+        const val MAX_STATION_KM = 60.0
+
+        /** An observation older than this is ignored in favour of the forecast. */
+        private const val FRESH_OBS_SEC = 3 * 3600L
+
+        /** Readings are taken from up to this many stations within [READING_KM]. */
+        private const val READING_STATIONS = 3
+        private const val READING_KM = 30.0
+
+        private fun pickStation(place: Place, list: List<NamemStationDto>): Station? {
+            val byDistance = list
+                .filter { it.lat != null && it.lon != null }
+                .map { it to distanceKm(place.lat, place.lon, it.lat!!, it.lon!!) }
+                .sortedBy { it.second }
+            val (nearest, km) = byDistance.firstOrNull() ?: return null
+            if (km > MAX_STATION_KM) return null
+            val readings = byDistance.filter { it.second <= READING_KM }.take(READING_STATIONS).map { it.first.sid }
+            return Station(nearest.sid, nearest.lat!!, nearest.lon!!, zoneFor(nearest.aimag), readings.ifEmpty { listOf(nearest.sid) })
+        }
+
+        /** The three western provinces keep their clocks an hour behind the rest of Mongolia. */
+        fun zoneFor(aimag: String?): String =
+            if (aimag in setOf("Баян-Өлгий", "Увс", "Ховд")) "Asia/Hovd" else "Asia/Ulaanbaatar"
+
+        /** [readingBodies] are the stations' current readings, nearest station first. */
+        fun parse(station: Station, readingBodies: List<String>, hourlyBody: String, dailyBody: String, nowMillis: Long): WeatherData {
+            val zone = ZoneId.of(station.zone)
+            val nowSec = nowMillis / 1000
+            val today = Instant.ofEpochSecond(nowSec).atZone(zone).toLocalDate()
+            fun isDay(sec: Long) = Sun.isDay(sec, station.lat, station.lon)
+
+            val hourly = decode<NamemHourlyDto>(hourlyBody).items.mapNotNull { h ->
+                val start = h.time?.let(::epochOrNull) ?: return@mapNotNull null
+                Hour(
+                    epochSec = start,
+                    tempC = h.temp.double() ?: return@mapNotNull null,
+                    condition = forecastCondition(h.code.double()?.toInt()),
+                    // A three-hour block is day or night by its middle.
+                    isDay = isDay(start + 5400),
+                    precipPct = h.precipChance.double()?.toInt(),
+                )
+            }.sortedBy { it.epochSec }
+
+            // The present three-hour block, or failing that the next one.
+            val block = hourly.lastOrNull { it.epochSec <= nowSec } ?: hourly.firstOrNull()
+            fun fresh(o: NamemObservationDto) = o.time?.let(::epochOrNull)?.let { nowSec - it < FRESH_OBS_SEC } == true
+            val obs = readingBodies.firstNotNullOfOrNull { body ->
+                decode<NamemCurrentDto>(body).items.firstOrNull()?.takeIf(::fresh)
+            }
+            val obsFresh = obs != null
+            val windTime = obs?.windTime?.let(::epochOrNull)
+            val windFresh = obsFresh && windTime != null && nowSec - windTime < FRESH_OBS_SEC
+            val temp = (if (obsFresh) obs?.temp.double() else null) ?: block?.tempC
+                ?: throw FetchException(FetchError.BAD_DATA)
+            val condition = (if (obsFresh) presentWeather(obs?.presentWeather.double()?.toInt()) else null)
+                ?: block?.condition ?: Condition.CLOUDY
+            val current = Current(
+                tempC = temp,
+                feelsLikeC = if (obsFresh) obs?.feelsLike.double() else null,
+                humidityPct = if (obsFresh) obs?.humidity.double() else null,
+                pressureHpa = if (obsFresh) obs?.seaLevelPressure.double() else null,
+                windMs = if (windFresh) obs?.windSpeed.double() else null,
+                windFromDeg = if (windFresh) obs?.windDirection.double() else null,
+                condition = condition,
+                isDay = isDay(nowSec),
+            )
+
+            fun sunFor(date: LocalDate) = Sun.riseAndSet(date.atStartOfDay(zone).toEpochSecond(), station.lat, station.lon)
+
+            val daily = decode<NamemDailyDto>(dailyBody).items.mapNotNull { d ->
+                // Dates are midnight in Ulaanbaatar's time, written in UTC.
+                val date = d.date?.let(::epochOrNull)
+                    ?.let { Instant.ofEpochSecond(it).atOffset(ZoneOffset.ofHours(8)).toLocalDate() }
+                    ?: return@mapNotNull null
+                // The night value is that morning's low; the day value, the afternoon high.
+                val low = d.nightTemp.double() ?: return@mapNotNull null
+                val high = d.dayTemp.double() ?: return@mapNotNull null
+                val sun = sunFor(date)
+                Day(
+                    epochSec = date.atStartOfDay(zone).toEpochSecond(),
+                    minC = minOf(low, high),
+                    maxC = maxOf(low, high),
+                    condition = forecastCondition(d.dayCode.double()?.toInt()),
+                    precipPct = listOfNotNull(d.nightChance.double(), d.dayChance.double()).maxOrNull()?.toInt(),
+                    sunriseSec = sun?.first,
+                    sunsetSec = sun?.second,
+                )
+            }.sortedBy { it.epochSec }
+
+            // NAMEM's daily list starts tomorrow, so today comes from what's been observed
+            // today and the three-hour forecast for the rest of it.
+            val todayRow = if (daily.none { Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate() == today }) {
+                val todayHours = hourly.filter { Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate() == today }
+                val temps = todayHours.map { it.tempC } + listOfNotNull(
+                    current.tempC,
+                    if (obsFresh) obs?.todayMin.double() else null,
+                    if (obsFresh) obs?.todayMax.double() else null,
+                )
+                val sun = sunFor(today)
+                Day(
+                    epochSec = today.atStartOfDay(zone).toEpochSecond(),
+                    minC = temps.min(),
+                    maxC = temps.max(),
+                    condition = current.condition,
+                    precipPct = todayHours.mapNotNull { it.precipPct }.maxOrNull(),
+                    sunriseSec = sun?.first,
+                    sunsetSec = sun?.second,
+                )
+            } else {
+                null
+            }
+
+            return WeatherData(
+                timeZone = station.zone,
+                current = current,
+                hourly = hourly,
+                daily = listOfNotNull(todayRow) + daily,
+                fetchedAtMillis = nowMillis,
+                sourceId = SourceId.NAMEM.id,
+            )
+        }
+
+        /** NAMEM's forecast codes, as listed with their Mongolian names in breezy-weather. */
+        fun forecastCondition(code: Int?): Condition = when (code) {
+            2 -> Condition.CLEAR // Цэлмэг
+            5, 7, 20 -> Condition.PARTLY_CLOUDY // Багавтар үүлтэй, Үүл багасна
+            3, 9, 10 -> Condition.CLOUDY // Үүлэрхэг, Үүлшинэ
+            23, 24, 71 -> Condition.SNOW // Ялимгүй цас, Цас
+            73, 75 -> Condition.HEAVY_SNOW // Их цас, Аадар их цас
+            27, 28, 65, 66, 67 -> Condition.SLEET // Хур тунадас
+            60, 61, 80, 81, 82, 83 -> Condition.RAIN // Бороо, Аадар бороо
+            63, 68, 84, 85 -> Condition.HEAVY_RAIN // Их бороо, Усархаг аадар бороо
+            90, 91, 92, 93, 94, 95 -> Condition.THUNDERSTORM // Дуу цахилгаантай
+            else -> Condition.CLOUDY
+        }
+
+        /**
+         * The station's present-weather report (WMO code table 4677). Only codes that
+         * describe weather happening now are used; for the rest (clouds forming or
+         * clearing, or rain in the past hour) the forecast's condition is used instead.
+         */
+        fun presentWeather(ww: Int?): Condition? = when (ww) {
+            in 4..9, in 30..35 -> Condition.HAZE // smoke, haze, dust
+            in 10..12, in 40..49 -> Condition.FOG
+            17, in 95..99 -> if (ww == 96 || ww == 99) Condition.HAIL else Condition.THUNDERSTORM
+            in 36..39 -> Condition.SNOW // blowing snow
+            in 50..55 -> Condition.DRIZZLE
+            56, 57, 66, 67, 68, 69, 79, 83, 84 -> Condition.SLEET
+            58, 59, in 60..63, 80, 81 -> Condition.RAIN
+            64, 65, 82 -> Condition.HEAVY_RAIN
+            in 70..73, 76, 77, 78, 85 -> Condition.SNOW
+            74, 75, 86 -> Condition.HEAVY_SNOW
+            in 87..90 -> Condition.HAIL
+            in 91..94 -> Condition.THUNDERSTORM
+            else -> null
+        }
+
+        private fun epochOrNull(iso: String): Long? = runCatching { Instant.parse(iso).epochSecond }.getOrNull()
+
+        /** NAMEM sends some numbers as numbers and some as text; both are read. */
+        private fun JsonElement?.double(): Double? = (this as? JsonPrimitive)?.content?.toDoubleOrNull()
+
+        private inline fun <reified T> decode(body: String): T = try {
+            sourceJson.decodeFromString<T>(body)
+        } catch (_: kotlinx.serialization.SerializationException) {
+            throw FetchException(FetchError.BAD_DATA)
+        } catch (_: IllegalArgumentException) {
+            throw FetchException(FetchError.BAD_DATA)
+        }
+    }
+}
+
+/** NAMEM's API wants JSON POSTs that name weather.gov.mn as their origin. */
+open class NamemHttp(private val client: OkHttpClient = Http.sharedClient) : Http(client) {
+    open suspend fun post(url: String, json: String): String =
+        call(
+            Request.Builder()
+                .url(url)
+                .header("Origin", NamemSource.ORIGIN)
+                .post(json.toRequestBody("application/json".toMediaType()))
+                .build(),
+        )
+}
+
+@Serializable
+private data class NamemStationsDto(@SerialName("aimag_sum") val stations: List<NamemStationDto> = emptyList())
+
+@Serializable
+private data class NamemStationDto(
+    val sid: Int,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    @SerialName("aimag_name") val aimag: String? = null,
+)
+
+@Serializable
+private data class NamemCurrentDto(@SerialName("aws") val items: List<NamemObservationDto> = emptyList())
+
+@Serializable
+private data class NamemObservationDto(
+    @SerialName("ptu_date") val time: String? = null,
+    @SerialName("ttt") val temp: JsonElement? = null,
+    @SerialName("ttt_feels") val feelsLike: JsonElement? = null,
+    @SerialName("tmin") val todayMin: JsonElement? = null,
+    @SerialName("tmax") val todayMax: JsonElement? = null,
+    @SerialName("ff") val humidity: JsonElement? = null,
+    @SerialName("pslp") val seaLevelPressure: JsonElement? = null,
+    @SerialName("wind_date") val windTime: String? = null,
+    @SerialName("wind_dir") val windDirection: JsonElement? = null,
+    @SerialName("wind_speed") val windSpeed: JsonElement? = null,
+    @SerialName("ww") val presentWeather: JsonElement? = null,
+)
+
+@Serializable
+private data class NamemHourlyDto(@SerialName("fore_3hours") val items: List<NamemBlockDto> = emptyList())
+
+@Serializable
+private data class NamemBlockDto(
+    @SerialName("fdate") val time: String? = null,
+    @SerialName("tem") val temp: JsonElement? = null,
+    @SerialName("pre_code") val code: JsonElement? = null,
+    @SerialName("pre_prob") val precipChance: JsonElement? = null,
+)
+
+@Serializable
+private data class NamemDailyDto(@SerialName("fore_5day") val items: List<NamemDayDto> = emptyList())
+
+@Serializable
+private data class NamemDayDto(
+    @SerialName("fore_date") val date: String? = null,
+    @SerialName("tem_n") val nightTemp: JsonElement? = null,
+    @SerialName("tem_d") val dayTemp: JsonElement? = null,
+    @SerialName("ww_d") val dayCode: JsonElement? = null,
+    @SerialName("ww_n_per") val nightChance: JsonElement? = null,
+    @SerialName("ww_d_per") val dayChance: JsonElement? = null,
+)

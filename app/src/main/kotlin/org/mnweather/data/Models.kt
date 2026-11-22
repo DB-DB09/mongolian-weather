@@ -124,7 +124,7 @@ enum class DesignStyle {
     }
 }
 
-enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu") }
+enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu"), NAMEM("namem") }
 
 data class AppSettings(
     val onboarded: Boolean = false,

@@ -29,6 +29,7 @@ import org.mnweather.data.WeatherData
 import org.mnweather.source.AccuWeatherSource
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
+import org.mnweather.source.NamemSource
 import org.mnweather.source.OpenMeteoSource
 import org.mnweather.source.WeatherSource
 
@@ -49,6 +50,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
     private val openMeteo = OpenMeteoSource()
     private val accu = AccuWeatherSource(apiKey = { state.value.settings.accuKey }, locationKeys = store)
+    private val namem = NamemSource(stations = store.namemStations, fallback = openMeteo)
     private val locator = LocationFinder(app)
 
     private val _state = MutableStateFlow(
@@ -163,6 +165,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun sourceFor(id: SourceId): WeatherSource = when (id) {
         SourceId.OPEN_METEO -> openMeteo
         SourceId.ACCUWEATHER -> accu
+        SourceId.NAMEM -> namem
     }
 
     /** Setup ends when a location is chosen; that choice has already started the refresh. */
@@ -210,7 +213,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun selectPlace(place: Place) {
         // A city picked while "use my location" is still searching wins over the search.
         locateJob?.cancel()
-        _state.update { it.copy(locating = false) }
+        searchJob?.cancel()
+        // The search screen opens empty next time, not with the last city's name.
+        _state.update { it.copy(locating = false, query = "", results = Places.all) }
         edit { it.copy(place = place, followLocation = false) }
         val s = state.value.settings
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }

@@ -42,6 +42,11 @@ open class Http(private val client: OkHttpClient = sharedClient) {
         } catch (_: IllegalArgumentException) {
             throw FetchException(FetchError.SERVER)
         }
+        return call(request)
+    }
+
+    /** Runs [request], turning failures into [FetchError]s. */
+    protected suspend fun call(request: Request): String {
         val call = client.newCall(request)
         // Asynchronous, so cancelling the coroutine (another city picked, screen left)
         // cancels the request itself instead of leaving a thread waiting on the network.
@@ -74,7 +79,7 @@ open class Http(private val client: OkHttpClient = sharedClient) {
         }
     }
 
-    private companion object {
+    companion object {
         /** One client for every source, so they share connections and threads. */
         val sharedClient: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

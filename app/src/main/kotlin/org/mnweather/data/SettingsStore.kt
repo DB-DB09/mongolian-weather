@@ -65,6 +65,13 @@ class SettingsStore(context: Context) : LocationKeyCache {
 
     override fun put(placeId: String, key: String) = prefs.edit { putString("accu_location_$placeId", key) }
 
+    /** The NAMEM station chosen for each place, so the station list is fetched once per place. */
+    val namemStations = object : LocationKeyCache {
+        override fun get(placeId: String): String? = prefs.getString("namem_station_$placeId", null)
+
+        override fun put(placeId: String, key: String) = prefs.edit { putString("namem_station_$placeId", key) }
+    }
+
     @kotlinx.serialization.Serializable
     private data class CachedWeather(val placeId: String, val weather: WeatherData)
 
