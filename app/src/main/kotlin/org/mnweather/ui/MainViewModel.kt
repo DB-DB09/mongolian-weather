@@ -95,6 +95,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Moves the followed place when the device has moved more than a couple of kilometres. */
     private suspend fun followCurrentLocation() {
+        // Permission turned off in Android settings: stop claiming to follow, keep the last place.
+        if (!locator.hasPermission()) {
+            edit { it.copy(followLocation = false) }
+            return
+        }
         val location = locator.locate() ?: return
         val current = state.value.settings.place
         if (distanceKm(current.lat, current.lon, location.latitude, location.longitude) < FOLLOW_MOVE_KM) return

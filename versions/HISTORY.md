@@ -16,6 +16,7 @@
 | v0.7.0-smoother-ui | 2026-11-21 | UI clean-up: grouped settings and search lists, search bar, loading placeholders, compact home, screen transitions. Before/after screenshots included. 23 tests. |
 | v0.8.0-lighter-apks | 2026-11-21 | Signed release APKs split for arm64 and arm32 (~1.6 MB each, from ~14 MB debug), plus universal. 23 tests. |
 | v0.8.1-code-review-fixes | 2026-11-22 | Code review fixes: possible location crash on Android 8–11, location/city race, refresh on return, old data shown as current, AccuWeather "Now" label, sun position. 26 tests. |
+| v0.8.2-second-review | 2026-11-22 | Second review: "Updated" shows the date for old data; following stops when location permission is revoked. 26 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

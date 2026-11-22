@@ -282,7 +282,12 @@ private fun Day.label(zone: ZoneId, s: Strings): String {
 private fun clock(sec: Long, zone: ZoneId) =
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(sec).atZone(zone))
 
-private fun updatedText(w: WeatherData, zone: ZoneId) = clock(w.fetchedAtMillis / 1000, zone)
+/** Just the time when the data is from today; with the date too when it's older. */
+private fun updatedText(w: WeatherData, zone: ZoneId): String {
+    val at = Instant.ofEpochMilli(w.fetchedAtMillis).atZone(zone)
+    val pattern = if (at.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "MM-dd HH:mm"
+    return DateTimeFormatter.ofPattern(pattern).format(at)
+}
 
 // ---- Horizontal layout (Cyrillic and English) ----
 

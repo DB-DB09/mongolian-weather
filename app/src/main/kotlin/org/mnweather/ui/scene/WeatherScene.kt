@@ -55,8 +55,10 @@ fun WeatherScene(spec: SceneSpec, modifier: Modifier = Modifier, animated: Boole
 
 private const val LOOP_MILLIS = 24_000
 
+private val OpenSky = setOf(Condition.CLEAR, Condition.PARTLY_CLOUDY, Condition.WIND, Condition.HAZE)
+
 private val Condition.isOvercast: Boolean
-    get() = this !in setOf(Condition.CLEAR, Condition.PARTLY_CLOUDY, Condition.WIND, Condition.HAZE)
+    get() = this !in OpenSky
 
 private val Condition.isSnowy: Boolean
     get() = this == Condition.SNOW || this == Condition.HEAVY_SNOW
