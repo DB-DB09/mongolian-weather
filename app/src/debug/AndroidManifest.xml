@@ -4,5 +4,8 @@
         <activity
             android:name=".SceneGalleryActivity"
             android:exported="true" />
+        <activity
+            android:name=".WidgetPreviewActivity"
+            android:exported="true" />
     </application>
 </manifest>

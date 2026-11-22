@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_clock_name">Clock and weather</string>
+    <string name="widget_clock_description">Time, date and today\'s weather</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_description">Current temperature with today\'s high and low</string>
+    <string name="widget_forecast_name">Forecast</string>
+    <string name="widget_forecast_description">Current weather and the next 5 days</string>
+</resources>

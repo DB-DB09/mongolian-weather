@@ -24,6 +24,7 @@
 | v0.13.0-location-setup | 2026-11-22 | Breezy-style location step at the end of setup: Use my location button (permission, then find) or city search. Screenshots included. 33 tests. |
 | v0.13.1-llm-mistake-review | 2026-11-22 | Review for common AI-code mistakes: network calls now cancellable (20 s to 0.35 s), URL encoding, ticking clock, accessibility, dead code removed. 34 tests. |
 | v0.14.0-namem | 2026-11-22 | NAMEM, Mongolia's national weather service, as a third source: nearest reporting station, 3-hourly and 5-day forecasts, sun times computed in-app. Its air-quality service is still down. 44 tests. |
+| v0.15.0-widgets | 2026-11-22 | Home-screen widgets: Clock and weather, Today, Forecast, over the weather picture; refresh themselves every ~30 min. Screenshots included. 44 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

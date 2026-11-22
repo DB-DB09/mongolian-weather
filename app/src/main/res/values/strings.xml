@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Цаг агаар</string>
+    <string name="widget_clock_name">Цаг ба цаг агаар</string>
+    <string name="widget_clock_description">Цаг, огноо, өнөөдрийн цаг агаар</string>
+    <string name="widget_today_name">Өнөөдөр</string>
+    <string name="widget_today_description">Одоогийн хэм, өнөөдрийн дээд ба доод хэм</string>
+    <string name="widget_forecast_name">Урьдчилсан мэдээ</string>
+    <string name="widget_forecast_description">Одоогийн цаг агаар, ирэх 5 өдөр</string>
 </resources>

@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,12 +25,10 @@ import org.mnweather.data.Places
 import org.mnweather.data.SettingsStore
 import org.mnweather.data.SourceId
 import org.mnweather.data.WeatherData
-import org.mnweather.source.AccuWeatherSource
+import org.mnweather.data.WeatherRepository
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
-import org.mnweather.source.NamemSource
-import org.mnweather.source.OpenMeteoSource
-import org.mnweather.source.WeatherSource
+import org.mnweather.widget.Widgets
 
 data class UiState(
     val settings: AppSettings,
@@ -48,9 +45,7 @@ enum class LocationProblem { DENIED, UNAVAILABLE }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
-    private val openMeteo = OpenMeteoSource()
-    private val accu = AccuWeatherSource(apiKey = { state.value.settings.accuKey }, locationKeys = store)
-    private val namem = NamemSource(stations = store.namemStations, fallback = openMeteo)
+    private val weatherSource = WeatherRepository(store, accuKey = { state.value.settings.accuKey })
     private val locator = LocationFinder(app)
 
     private val _state = MutableStateFlow(
@@ -87,13 +82,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val moved = if (state.value.settings.followLocation) async { movedPlace() } else null
             try {
                 val settings = state.value.settings
-                show(settings.place, fetch(settings.place, sourceFor(settings.source)))
+                show(settings.place, fetch(settings.place, settings.source))
                 val place = moved?.await() ?: return@launch
                 // Moved: switch to the new place, with its saved data if any, then fetch it.
                 edit { it.copy(place = place) }
                 val s = state.value.settings
                 _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source), loading = true) }
-                show(place, fetch(place, sourceFor(s.source)))
+                show(place, fetch(place, s.source))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: FetchException) {
@@ -103,10 +98,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Shows new weather at once, then saves it in the background. */
+    /** Shows new weather at once, then saves it in the background and redraws the widgets from it. */
     private suspend fun show(place: Place, weather: WeatherData) {
         _state.update { it.copy(weather = weather, loading = false) }
         store.saveWeather(place.id, weather)
+        Widgets.update(getApplication())
     }
 
     /**
@@ -149,24 +145,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearLocationProblem() = _state.update { it.copy(locationProblem = null) }
 
-    private suspend fun fetch(place: Place, source: WeatherSource): WeatherData = coroutineScope {
-        val weather = async { source.fetch(place) }
-        // Air quality is optional: if it fails, only its card is hidden.
-        val air = async {
-            try {
-                openMeteo.fetchAir(place)
-            } catch (_: FetchException) {
-                null
-            }
-        }
-        weather.await().copy(air = air.await())
-    }
-
-    private fun sourceFor(id: SourceId): WeatherSource = when (id) {
-        SourceId.OPEN_METEO -> openMeteo
-        SourceId.ACCUWEATHER -> accu
-        SourceId.NAMEM -> namem
-    }
+    private suspend fun fetch(place: Place, source: SourceId): WeatherData = weatherSource.fetch(place, source)
 
     /** Setup ends when a location is chosen; that choice has already started the refresh. */
     fun finishOnboarding() {
@@ -185,7 +164,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restartSetup() = edit { it.copy(onboarded = false) }
 
-    fun setLang(lang: AppLang) = edit { it.copy(lang = lang) }
+    fun setLang(lang: AppLang) {
+        edit { it.copy(lang = lang) }
+        Widgets.update(getApplication())
+    }
 
     fun setTheme(theme: AppTheme) = edit { it.withTheme(theme) }
 
@@ -230,7 +212,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
             val remote = try {
-                openMeteo.search(query.trim())
+                weatherSource.openMeteo.search(query.trim())
             } catch (_: FetchException) {
                 // The built-in list still answers when offline.
                 return@launch

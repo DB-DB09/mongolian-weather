@@ -26,7 +26,7 @@ import kotlin.math.min
  * and floodlit parts glow at night.
  */
 internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
-    val p = Pen(size.width * 0.27f, size.height * 0.86f, min(size.width, size.height) * 0.1f, spec)
+    val p = Pen(size.width * spec.buildingX, size.height * 0.86f, min(size.width, size.height) * 0.1f, spec)
     when (spec.landmark) {
         Landmark.GER -> Unit // drawn by drawGer, which also adds stove smoke
         Landmark.TEMPLE_OF_HEAVEN -> templeOfHeaven(p)

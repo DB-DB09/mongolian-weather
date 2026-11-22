@@ -36,6 +36,10 @@ data class SceneSpec(
     val isDay: Boolean,
     /** The building in front: a city's landmark, the country's, or the ger. */
     val landmark: Landmark = Landmark.GER,
+    /** Where the building stands, as a fraction of the width; widgets move it clear of their text. */
+    val buildingX: Float = 0.27f,
+    /** False for a plain landscape, where text covers the whole picture. */
+    val showBuilding: Boolean = true,
 )
 
 /**
@@ -81,7 +85,9 @@ fun DrawScope.drawScene(spec: SceneSpec, t: Float) {
     drawClouds(spec, t)
     if (spec.condition == Condition.THUNDERSTORM) drawLightning(t)
     drawLand(spec)
-    if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec, t)
+    if (spec.showBuilding) {
+        if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec, t)
+    }
     drawPrecipitation(spec, t)
     if (spec.band == TempBand.EXTREME_COLD && !spec.condition.isOvercast) drawDiamondDust(t)
     if (spec.condition == Condition.WIND) drawWindLines(t)
@@ -277,7 +283,7 @@ private fun DrawScope.drawHill(base: Float, amp: Float, waves: Float, phase: Flo
 
 private fun DrawScope.drawGer(spec: SceneSpec, t: Float) {
     val s = sceneUnit() * 0.105f
-    val cx = size.width * 0.27f
+    val cx = size.width * spec.buildingX
     val groundY = size.height * 0.86f
     val dim = !spec.isDay
     val felt = if (dim) Color(0xFF8A90A0) else Color(0xFFF5F1E6)
@@ -428,14 +434,19 @@ private operator fun Offset.times(s: Float) = Offset(x * s, y * s)
 
 @Composable
 fun ConditionIcon(condition: Condition, isDay: Boolean, modifier: Modifier = Modifier) {
-    // Pale moon and cloud colors would disappear on a light background.
     val onLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    Canvas(modifier) { drawConditionIcon(condition, isDay, onLight) }
+}
+
+/** A condition icon filling this draw area; also used to draw widget icons into bitmaps. */
+fun DrawScope.drawConditionIcon(condition: Condition, isDay: Boolean, onLight: Boolean) {
+    // Pale moon and cloud colors would disappear on a light background.
     val moon = if (onLight) Color(0xFF5F6FA8) else Color(0xFFC9D3F5)
     val cloud = if (onLight) Color(0xFF8A97A6) else Color(0xFFB9C4D0)
     val darkCloud = if (onLight) Color(0xFF5E6B7B) else Color(0xFF8592A2)
     val snow = if (onLight) Color(0xFF6AA9DC) else Color(0xFFBFE3FF)
     val hail = if (onLight) Color(0xFF7D8FA3) else Color.White
-    Canvas(modifier) { drawConditionIcon(condition, isDay, moon, cloud, darkCloud, snow, hail) }
+    drawConditionIcon(condition, isDay, moon, cloud, darkCloud, snow, hail)
 }
 
 private val IconSun = Color(0xFFFFC94D)

@@ -36,6 +36,14 @@ inspired by Pixel Weather, and the data sources were informed by
   option's stability, accuracy and forecast length, then location, as in Breezy Weather: a
   "Use my location" button (asks for approximate location, then finds you) or a city search bar.
   Choosing either finishes setup. It can be run again from Settings.
+- **Home-screen widgets:** Clock and weather (4×2: time, date and today's weather), Today
+  (2×2) and Forecast (4×2: current weather and five days), drawn over the place's weather
+  picture. The clock is Android's own, so it keeps time without the app; the date follows
+  the phone's language. Widgets redraw after each refresh in the app and, on their own, about
+  every 30 minutes, downloading new weather if it's older than that. In traditional script,
+  widget text falls back to Cyrillic. Check them on a debug build with
+  `adb shell appwidget grantbind --package org.mnweather` then
+  `adb shell am start -n org.mnweather/.WidgetPreviewActivity`.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build
@@ -90,6 +98,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
+| Home-screen widgets | `widget/Widgets.kt`, `res/layout/widget_*.xml` |
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |
