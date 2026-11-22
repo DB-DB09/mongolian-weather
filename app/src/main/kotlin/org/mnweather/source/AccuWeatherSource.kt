@@ -107,6 +107,12 @@ class AccuWeatherSource(
                         condition = iconToCondition(h.WeatherIcon),
                         isDay = h.IsDaylight ?: true,
                         precipPct = h.PrecipitationProbability,
+                        feelsLikeC = h.RealFeelTemperature?.Value,
+                        humidityPct = h.RelativeHumidity?.toDouble(),
+                        windMs = h.Wind?.Speed?.Value?.let(::kmhToMs),
+                        windFromDeg = h.Wind?.Direction?.Degrees?.toDouble(),
+                        uvIndex = h.UVIndex?.toDouble(),
+                        visibilityKm = h.Visibility?.Value,
                     )
                 },
                 daily = decode<AccuDaily>(dailyBody).DailyForecasts.mapNotNull { d ->
@@ -189,7 +195,15 @@ data class AccuHour(
     val IsDaylight: Boolean? = null,
     val Temperature: AccuValue? = null,
     val PrecipitationProbability: Int? = null,
+    val RealFeelTemperature: AccuValue? = null,
+    val RelativeHumidity: Int? = null,
+    val Wind: AccuHourWind? = null,
+    val UVIndex: Int? = null,
+    val Visibility: AccuValue? = null,
 )
+
+/** The hourly forecast gives values directly, without the current conditions' Metric wrapper. */
+@Serializable data class AccuHourWind(val Speed: AccuValue? = null, val Direction: AccuDirection? = null)
 
 @Serializable data class AccuDaily(val DailyForecasts: List<AccuDay> = emptyList())
 

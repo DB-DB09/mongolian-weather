@@ -3,6 +3,7 @@ package org.mnweather.source
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.mnweather.data.AirHour
 import org.mnweather.data.AirQuality
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
@@ -22,7 +23,9 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                 "&latitude=${place.lat}&longitude=${place.lon}" +
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,pressure_msl," +
                 "weather_code,wind_speed_10m,wind_direction_10m,uv_index,visibility,is_day" +
-                "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=25" +
+                "&hourly=temperature_2m,weather_code,precipitation_probability,is_day,apparent_temperature," +
+                "relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,uv_index,visibility" +
+                "&forecast_hours=25" +
                 "&daily=temperature_2m_max,temperature_2m_min,weather_code,uv_index_max," +
                 "precipitation_probability_max,sunrise,sunset&forecast_days=10",
         ),
@@ -33,7 +36,8 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
     suspend fun fetchAir(place: Place): AirQuality? = parseAir(
         http.get(
             "https://air-quality-api.open-meteo.com/v1/air-quality?timezone=auto&timeformat=unixtime" +
-                "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10",
+                "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10" +
+                "&hourly=us_aqi,pm2_5,pm10&forecast_hours=24",
         ),
     )
 
@@ -74,6 +78,13 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                         condition = wmoToCondition(r.hourly.weatherCode.getOrNull(i)),
                         isDay = r.hourly.isDay.getOrNull(i) != 0,
                         precipPct = r.hourly.precipitation.getOrNull(i),
+                        feelsLikeC = r.hourly.apparent.getOrNull(i),
+                        humidityPct = r.hourly.humidity.getOrNull(i),
+                        pressureHpa = r.hourly.pressure.getOrNull(i),
+                        windMs = r.hourly.windSpeed.getOrNull(i),
+                        windFromDeg = r.hourly.windDirection.getOrNull(i),
+                        uvIndex = r.hourly.uvIndex.getOrNull(i),
+                        visibilityKm = r.hourly.visibility.getOrNull(i)?.div(1000),
                     )
                 },
                 daily = r.daily.time.indices.mapNotNull { i ->
@@ -96,9 +107,14 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
         }
 
         fun parseAir(body: String): AirQuality? {
-            val c = decode<AirDto>(body).current
+            val r = decode<AirDto>(body)
+            val c = r.current
             val aqi = c.usAqi ?: return null
-            return AirQuality(aqi.roundToInt(), c.pm25, c.pm10)
+            val hourly = r.hourly.time.indices.mapNotNull { i ->
+                val value = r.hourly.usAqi.getOrNull(i) ?: return@mapNotNull null
+                AirHour(r.hourly.time[i], value.roundToInt(), r.hourly.pm25.getOrNull(i), r.hourly.pm10.getOrNull(i))
+            }
+            return AirQuality(aqi.roundToInt(), c.pm25, c.pm10, hourly)
         }
 
         fun parseSearch(body: String): List<Place> = decode<SearchDto>(body).results.map {
@@ -165,6 +181,13 @@ private data class HourlyDto(
     @SerialName("weather_code") val weatherCode: List<Int?> = emptyList(),
     @SerialName("precipitation_probability") val precipitation: List<Int?> = emptyList(),
     @SerialName("is_day") val isDay: List<Int?> = emptyList(),
+    @SerialName("apparent_temperature") val apparent: List<Double?> = emptyList(),
+    @SerialName("relative_humidity_2m") val humidity: List<Double?> = emptyList(),
+    @SerialName("pressure_msl") val pressure: List<Double?> = emptyList(),
+    @SerialName("wind_speed_10m") val windSpeed: List<Double?> = emptyList(),
+    @SerialName("wind_direction_10m") val windDirection: List<Double?> = emptyList(),
+    @SerialName("uv_index") val uvIndex: List<Double?> = emptyList(),
+    val visibility: List<Double?> = emptyList(),
 )
 
 @Serializable
@@ -180,7 +203,15 @@ private data class DailyDto(
 )
 
 @Serializable
-private data class AirDto(val current: AirCurrentDto)
+private data class AirDto(val current: AirCurrentDto, val hourly: AirHourlyDto = AirHourlyDto())
+
+@Serializable
+private data class AirHourlyDto(
+    val time: List<Long> = emptyList(),
+    @SerialName("us_aqi") val usAqi: List<Double?> = emptyList(),
+    @SerialName("pm2_5") val pm25: List<Double?> = emptyList(),
+    val pm10: List<Double?> = emptyList(),
+)
 
 @Serializable
 private data class AirCurrentDto(

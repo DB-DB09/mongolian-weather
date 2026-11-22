@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import org.mnweather.data.Day
 import org.mnweather.data.Hour
 import org.mnweather.data.Landmark
+import org.mnweather.ui.detail.Detail
 import org.mnweather.data.Landmarks
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
@@ -97,6 +98,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 
+/** Opens a tile's detail page; provided by [HomeScreen]. */
+private val LocalOpenDetail = compositionLocalOf<(Detail) -> Unit> { {} }
+
 /** The time the home screen is drawn for. Ticks every minute; see [rememberMinuteClock]. */
 private val LocalNowMillis = compositionLocalOf { System.currentTimeMillis() }
 
@@ -121,6 +125,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDetail: (Detail) -> Unit,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -128,7 +133,7 @@ fun HomeScreen(
     val placeName = state.settings.place.displayName(state.settings.lang)
     val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
 
-    CompositionLocalProvider(LocalNowMillis provides now) {
+    CompositionLocalProvider(LocalNowMillis provides now, LocalOpenDetail provides onOpenDetail) {
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
@@ -521,14 +526,16 @@ private fun RangeBar(d: Day, lo: Double, hi: Double, modifier: Modifier, horizon
 // ---- Metric tiles ----
 
 private data class Metric(
+    /** The page the tile opens. */
+    val page: Detail,
     val title: String,
     val value: String,
     val detail: String?,
     val graphic: @Composable (Modifier) -> Unit,
 )
 
-private val UvStops = listOf(Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFEE8F3A), Color(0xFFD9453A), Color(0xFF9B4BC4))
-private val AqiStops = listOf(
+internal val UvStops = listOf(Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFEE8F3A), Color(0xFFD9453A), Color(0xFF9B4BC4))
+internal val AqiStops = listOf(
     Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFEE8F3A), Color(0xFFD9453A), Color(0xFF9B4BC4), Color(0xFF7A2233),
 )
 
@@ -541,46 +548,51 @@ private fun metricTiles(w: WeatherData): List<Metric> {
     w.air?.let { a ->
         val level = aqiLevel(a.usAqi)
         tiles += Metric(
+            Detail.AIR,
             s.airQuality,
             a.usAqi.toString(),
             s.aqiLevels[level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: ""),
         ) { ScaleBar(a.usAqi / 350f, AqiStops, it) }
     }
     c.uvIndex?.let { uv ->
-        tiles += Metric(s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {
+        tiles += Metric(Detail.UV, s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {
             ScaleBar((uv / 12).toFloat(), UvStops, it)
         }
     }
     c.windMs?.let { wind ->
         val direction = c.windFromDeg
         tiles += Metric(
+            Detail.WIND,
             s.wind,
             "${wind.roundToInt()} ${s.windUnit}",
             direction?.let { s.compass[compassIndex(it)] },
         ) { m -> direction?.let { WindCompass(it, m) } }
     }
     c.humidityPct?.let {
-        tiles += Metric(s.humidity, "${it.roundToInt()}%", null) { m -> ScaleBar((it / 100).toFloat(), listOf(MaterialTheme.colorScheme.primary), m) }
+        tiles += Metric(Detail.HUMIDITY, s.humidity, "${it.roundToInt()}%", null) { m -> ScaleBar((it / 100).toFloat(), listOf(MaterialTheme.colorScheme.primary), m) }
     }
     val today = w.daily.firstOrNull()
     val rise = today?.sunriseSec
     val set = today?.sunsetSec
     if (rise != null && set != null) {
-        tiles += Metric(s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
+        tiles += Metric(Detail.SUN, s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
             SunArc(rise, set, LocalNowMillis.current / 1000, it)
         }
     }
-    c.pressureHpa?.let { tiles += Metric(s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
-    c.visibilityKm?.let { tiles += Metric(s.visibility, "${it.roundToInt()} ${s.kmUnit}", null) {} }
+    c.pressureHpa?.let { tiles += Metric(Detail.PRESSURE, s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
+    c.visibilityKm?.let { tiles += Metric(Detail.VISIBILITY, s.visibility, "${it.roundToInt()} ${s.kmUnit}", null) {} }
     return tiles
 }
 
+/** A tile; tapping it opens the measure's own page. */
 @Composable
 private fun MetricTile(m: Metric, modifier: Modifier) {
     val s = LocalStrings.current
+    val open = LocalOpenDetail.current
     Box(
         modifier
             .designSurface()
+            .clickable { open(m.page) }
             .padding(16.dp),
     ) {
         if (s.vertical) {
@@ -635,7 +647,7 @@ private fun ScaleBar(fraction: Float, stops: List<Color>, modifier: Modifier) {
 
 /** The arrow points where the wind is blowing to, opposite to the direction it comes from. */
 @Composable
-private fun WindCompass(fromDeg: Double, modifier: Modifier) {
+internal fun WindCompass(fromDeg: Double, modifier: Modifier) {
     val ring = MaterialTheme.colorScheme.surfaceContainerHighest
     val arrow = MaterialTheme.colorScheme.primary
     Canvas(modifier) {
@@ -655,7 +667,7 @@ private fun WindCompass(fromDeg: Double, modifier: Modifier) {
 }
 
 @Composable
-private fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
+internal fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(modifier) {
         val inset = 8.dp.toPx()

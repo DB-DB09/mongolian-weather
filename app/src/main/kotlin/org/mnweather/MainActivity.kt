@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,8 @@ import org.mnweather.data.AppTheme
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.MainViewModel
+import org.mnweather.ui.detail.Detail
+import org.mnweather.ui.detail.DetailScreen
 import org.mnweather.ui.home.HomeScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.SearchScreen
@@ -73,11 +76,12 @@ class MainActivity : ComponentActivity() {
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             ) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+                var detail by rememberSaveable { mutableStateOf(Detail.AIR) }
                 val closeSettings = {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH) { screen = Screen.HOME }
+                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL) { screen = Screen.HOME }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
 
                 Box(
@@ -88,6 +92,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     // Opening a screen slides in from the right; going back slides the other way.
                     val target = if (!state.settings.onboarded) Screen.SETUP else screen
+                    // Keeps each screen's saved state (such as how far home is scrolled) while
+                    // another screen is shown, so coming back from a detail page returns to the same spot.
+                    val saved = rememberSaveableStateHolder()
                     AnimatedContent(
                         targetState = target,
                         transitionSpec = {
@@ -97,6 +104,7 @@ class MainActivity : ComponentActivity() {
                         },
                         label = "screens",
                     ) { shown ->
+                    saved.SaveableStateProvider(shown.name) {
                     when {
                         shown == Screen.SETUP -> OnboardingScreen(
                             settings = state.settings,
@@ -127,6 +135,11 @@ class MainActivity : ComponentActivity() {
                             },
                             onBack = closeSettings,
                         )
+                        shown == Screen.DETAIL -> DetailScreen(
+                            weather = state.weather,
+                            detail = detail,
+                            onBack = { screen = Screen.HOME },
+                        )
                         shown == Screen.SEARCH -> SearchScreen(
                             lang = state.settings.lang,
                             query = state.query,
@@ -151,7 +164,12 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.SEARCH
                             },
                             onOpenSettings = { screen = Screen.SETTINGS },
+                            onOpenDetail = {
+                                detail = it
+                                screen = Screen.DETAIL
+                            },
                         )
+                    }
                     }
                     }
                 }
@@ -159,5 +177,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL }
 }

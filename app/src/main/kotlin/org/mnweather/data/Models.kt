@@ -30,6 +30,7 @@ data class Current(
     val isDay: Boolean,
 )
 
+/** One forecast step: an hour, or three hours for NAMEM. Values a source doesn't give are null. */
 @Serializable
 data class Hour(
     val epochSec: Long,
@@ -37,6 +38,13 @@ data class Hour(
     val condition: Condition,
     val isDay: Boolean,
     val precipPct: Int? = null,
+    val feelsLikeC: Double? = null,
+    val humidityPct: Double? = null,
+    val pressureHpa: Double? = null,
+    val windMs: Double? = null,
+    val windFromDeg: Double? = null,
+    val uvIndex: Double? = null,
+    val visibilityKm: Double? = null,
 )
 
 @Serializable
@@ -63,13 +71,27 @@ fun WeatherData.trimmedTo(nowMillis: Long): WeatherData {
     val zone = zone()
     val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
     return copy(
-        hourly = hourly.filter { it.epochSec + 3600 > nowSec },
+        hourly = hourly.filterIndexed { i, hour ->
+            // An hour (or NAMEM's three-hour block) lasts until the next one starts.
+            val end = hourly.getOrNull(i + 1)?.epochSec ?: (hour.epochSec + 3600)
+            end > nowSec
+        },
+        air = air?.copy(hourly = air.hourly.filter { it.epochSec + 3600 > nowSec }),
         daily = daily.filter { !Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate().isBefore(today) },
     )
 }
 
 @Serializable
-data class AirQuality(val usAqi: Int, val pm25: Double? = null, val pm10: Double? = null)
+data class AirQuality(
+    val usAqi: Int,
+    val pm25: Double? = null,
+    val pm10: Double? = null,
+    /** The coming hours, for the air quality page. */
+    val hourly: List<AirHour> = emptyList(),
+)
+
+@Serializable
+data class AirHour(val epochSec: Long, val usAqi: Int, val pm25: Double? = null, val pm10: Double? = null)
 
 @Serializable
 enum class Condition {

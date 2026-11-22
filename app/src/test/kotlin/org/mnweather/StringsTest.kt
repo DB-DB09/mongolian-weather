@@ -22,6 +22,8 @@ class StringsTest {
             assertEquals(5, s.uvLevels.size)
             assertEquals(6, s.aqiLevels.size)
             assertEquals(8, s.compass.size)
+            assertEquals(s.aqiLevels.size, s.aqiAdvice.size)
+            assertEquals(s.uvLevels.size, s.uvAdvice.size)
         }
     }
 
@@ -35,7 +37,7 @@ class StringsTest {
         val cyrillic = Regex("\\p{IsCyrillic}")
         val text = with(Traditional) {
             listOf(appName, settings, search, today, hourly, daily, feelsLike, windUnit, pressureUnit) +
-                conditions.values + weekdays + uvLevels + aqiLevels + compass
+                conditions.values + weekdays + uvLevels + aqiLevels + compass + aqiAdvice + uvAdvice
         }
         text.forEach { assertFalse("Cyrillic in: $it", cyrillic.containsMatchIn(it)) }
     }

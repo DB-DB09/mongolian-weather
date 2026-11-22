@@ -144,6 +144,8 @@ class NamemSource(
                     // A three-hour block is day or night by its middle.
                     isDay = isDay(start + 5400),
                     precipPct = h.precipChance.double()?.toInt(),
+                    feelsLikeC = h.feelsLike.double(),
+                    windMs = h.wind.double(),
                 )
             }.sortedBy { it.epochSec }
 
@@ -326,6 +328,8 @@ private data class NamemBlockDto(
     @SerialName("tem") val temp: JsonElement? = null,
     @SerialName("pre_code") val code: JsonElement? = null,
     @SerialName("pre_prob") val precipChance: JsonElement? = null,
+    @SerialName("tem_feels") val feelsLike: JsonElement? = null,
+    @SerialName("wnd") val wind: JsonElement? = null,
 )
 
 @Serializable

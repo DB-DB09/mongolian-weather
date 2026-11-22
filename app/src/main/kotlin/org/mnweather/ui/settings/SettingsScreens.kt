@@ -663,7 +663,7 @@ private fun BackHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     val s = LocalStrings.current
     if (s.vertical) {
         Row(Modifier.fillMaxSize()) {

@@ -42,13 +42,15 @@ private fun ColorScheme.toOled() = copy(
 fun MnWeatherTheme(theme: AppTheme, design: DesignStyle, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Material You's palette from the wallpaper on Android 12 and later; a plain blue before that.
+    val darkAccent = if (dynamic) dynamicDarkColorScheme(context) else FallbackDark
     val scheme = when (design) {
-        DesignStyle.LINEAR -> LinearColors
+        DesignStyle.LINEAR -> linearColors(darkAccent)
         DesignStyle.CARDBOARD -> CardboardColors
         DesignStyle.RETRO -> retroColors(theme)
         DesignStyle.MATERIAL3 -> when (theme) {
-            AppTheme.OLED -> (if (dynamic) dynamicDarkColorScheme(context) else FallbackDark).toOled()
-            AppTheme.DARK -> if (dynamic) dynamicDarkColorScheme(context) else FallbackDark
+            AppTheme.OLED -> darkAccent.toOled()
+            AppTheme.DARK -> darkAccent
             AppTheme.LIGHT -> if (dynamic) dynamicLightColorScheme(context) else FallbackLight
         }
     }

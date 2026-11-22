@@ -141,15 +141,22 @@ val LocalDesign = staticCompositionLocalOf { Material3Tokens }
 
 // ---- Colors ----
 
-/** Monochrome with one cool accent and hairline borders. OLED only, so the background is true black. */
-internal val LinearColors = darkColorScheme(
-    primary = Color(0xFF7B83F0),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF1B1C33),
-    onPrimaryContainer = Color(0xFFD9DBFF),
+/**
+ * Monochrome surfaces and hairline borders on true black (OLED only). The accent isn't fixed:
+ * it comes from [accent], the Material You palette taken from the wallpaper on Android 12 and
+ * later, so Linear follows the system's colors like Material 3 does.
+ */
+internal fun linearColors(accent: ColorScheme): ColorScheme = LinearSurfaces.copy(
+    primary = accent.primary,
+    onPrimary = accent.onPrimary,
+    primaryContainer = accent.primaryContainer,
+    onPrimaryContainer = accent.onPrimaryContainer,
+    tertiaryContainer = accent.secondaryContainer,
+    onTertiaryContainer = accent.onSecondaryContainer,
+)
+
+private val LinearSurfaces = darkColorScheme(
     secondary = Color(0xFF8A8F98),
-    tertiaryContainer = Color(0xFF1B1C33),
-    onTertiaryContainer = Color(0xFFC3C7FF),
     background = Color.Black,
     onBackground = Color(0xFFEDEDEF),
     surface = Color.Black,
