@@ -1,6 +1,9 @@
 package org.mnweather.data
 
 import android.content.Context
+import android.util.AtomicFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.core.content.edit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -9,7 +12,8 @@ import java.io.File
 
 class SettingsStore(context: Context) : LocationKeyCache {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val cacheFile = File(context.filesDir, "last-weather.json")
+    /** Written through a temporary copy, so a crash mid-write never leaves half a file. */
+    private val cacheFile = AtomicFile(File(context.filesDir, "last-weather.json"))
     private val json = Json { ignoreUnknownKeys = true }
 
     fun load() = loadRaw().let { it.withTheme(it.theme) }
@@ -38,14 +42,23 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_PLACE, json.encodeToString(s.place))
     }
 
+    /** Small (a few kilobytes) and read in about 2 ms, so it's read directly to show at once. */
     fun loadWeather(placeId: String, source: SourceId): WeatherData? =
         runCatching {
-            val cached = json.decodeFromString<CachedWeather>(cacheFile.readText())
+            val cached = json.decodeFromString<CachedWeather>(cacheFile.readFully().decodeToString())
             cached.weather.takeIf { cached.placeId == placeId && it.sourceId == source.id }
         }.getOrNull()
 
-    fun saveWeather(placeId: String, weather: WeatherData) {
-        runCatching { cacheFile.writeText(json.encodeToString(CachedWeather(placeId, weather))) }
+    /** Encodes and writes off the main thread, so saving never holds up the screen. */
+    suspend fun saveWeather(placeId: String, weather: WeatherData) = withContext(Dispatchers.IO) {
+        val bytes = json.encodeToString(CachedWeather(placeId, weather)).encodeToByteArray()
+        val stream = runCatching { cacheFile.startWrite() }.getOrNull() ?: return@withContext
+        try {
+            stream.write(bytes)
+            cacheFile.finishWrite(stream)
+        } catch (_: java.io.IOException) {
+            cacheFile.failWrite(stream)
+        }
     }
 
     override fun get(placeId: String): String? = prefs.getString("accu_location_$placeId", null)

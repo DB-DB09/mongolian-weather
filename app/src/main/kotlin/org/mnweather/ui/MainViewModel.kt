@@ -79,32 +79,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
+            // When following the device, finding it runs alongside the download for the place
+            // already shown. A slow location fix (up to 12 s) used to hold up the weather;
+            // now it only matters if the device has actually moved.
+            val moved = if (state.value.settings.followLocation) async { movedPlace() } else null
             try {
-                if (state.value.settings.followLocation) followCurrentLocation()
                 val settings = state.value.settings
-                val weather = fetch(settings.place, sourceFor(settings.source))
-                store.saveWeather(settings.place.id, weather)
-                _state.update { it.copy(weather = weather, loading = false) }
+                show(settings.place, fetch(settings.place, sourceFor(settings.source)))
+                val place = moved?.await() ?: return@launch
+                // Moved: switch to the new place, with its saved data if any, then fetch it.
+                edit { it.copy(place = place) }
+                val s = state.value.settings
+                _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source), loading = true) }
+                show(place, fetch(place, sourceFor(s.source)))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: FetchException) {
+                moved?.cancel()
                 _state.update { it.copy(loading = false, error = e.kind) }
             }
         }
     }
 
-    /** Moves the followed place when the device has moved more than a couple of kilometres. */
-    private suspend fun followCurrentLocation() {
+    /** Shows new weather at once, then saves it in the background. */
+    private suspend fun show(place: Place, weather: WeatherData) {
+        _state.update { it.copy(weather = weather, loading = false) }
+        store.saveWeather(place.id, weather)
+    }
+
+    /**
+     * The place to switch to if the device has moved more than a couple of kilometres
+     * from the followed place, or null to stay.
+     */
+    private suspend fun movedPlace(): Place? {
         // Permission turned off in Android settings: stop claiming to follow, keep the last place.
         if (!locator.hasPermission()) {
             edit { it.copy(followLocation = false) }
-            return
+            return null
         }
-        val location = locator.locate() ?: return
+        val location = locator.locate() ?: return null
         val current = state.value.settings.place
-        if (distanceKm(current.lat, current.lon, location.latitude, location.longitude) < FOLLOW_MOVE_KM) return
-        val place = locator.placeFor(location.latitude, location.longitude)
-        edit { it.copy(place = place) }
+        if (distanceKm(current.lat, current.lon, location.latitude, location.longitude) < FOLLOW_MOVE_KM) return null
+        return locator.placeFor(location.latitude, location.longitude)
     }
 
     /** Finds the device, switches to following it, and calls [onFound] so the screen can close. */

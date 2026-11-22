@@ -28,9 +28,12 @@ internal val sourceJson = Json {
     coerceInputValues = true
 }
 
-/** Plain GET that converts failures to [FetchError], so URLs and keys never reach the UI. */
-class Http(private val client: OkHttpClient = sharedClient) {
-    suspend fun get(url: String): String = withContext(Dispatchers.IO) {
+/**
+ * Plain GET that converts failures to [FetchError], so URLs and keys never reach the UI.
+ * Open so tests can stand in a fake server.
+ */
+open class Http(private val client: OkHttpClient = sharedClient) {
+    open suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { response ->
                 when {

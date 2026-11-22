@@ -2,6 +2,8 @@
 
 package org.mnweather.source
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
@@ -28,13 +30,20 @@ class AccuWeatherSource(
         val key = apiKey().trim().ifEmpty { throw FetchException(FetchError.NO_KEY) }
         val auth = "apikey=$key&language=en&details=true"
         val location = resolveLocation(place, key)
-        return parse(
-            location = location,
-            currentBody = http.get("$BASE/currentconditions/v1/${location.Key}?$auth"),
-            dailyBody = http.get("$BASE/forecasts/v1/daily/5day/${location.Key}?$auth&metric=true"),
-            hourlyBody = http.get("$BASE/forecasts/v1/hourly/12hour/${location.Key}?$auth&metric=true"),
-            nowMillis = System.currentTimeMillis(),
-        )
+        // The three requests are independent, so they run at the same time:
+        // one round trip of waiting instead of three.
+        return coroutineScope {
+            val current = async { http.get("$BASE/currentconditions/v1/${location.Key}?$auth") }
+            val daily = async { http.get("$BASE/forecasts/v1/daily/5day/${location.Key}?$auth&metric=true") }
+            val hourly = async { http.get("$BASE/forecasts/v1/hourly/12hour/${location.Key}?$auth&metric=true") }
+            parse(
+                location = location,
+                currentBody = current.await(),
+                dailyBody = daily.await(),
+                hourlyBody = hourly.await(),
+                nowMillis = System.currentTimeMillis(),
+            )
+        }
     }
 
     /** Looking up a location spends quota, so its result is kept per place. */

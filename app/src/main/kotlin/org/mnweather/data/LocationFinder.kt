@@ -15,6 +15,8 @@ import android.os.CancellationSignal
 import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -105,8 +107,12 @@ class LocationFinder(private val context: Context) {
      */
     suspend fun placeFor(lat: Double, lon: Double): Place {
         Places.nearest(lat, lon, NEAREST_CITY_KM)?.let { return it.copy(lat = lat, lon = lon) }
-        val english = geocode(lat, lon, Locale.ENGLISH)
-        val mongolian = geocode(lat, lon, Locale.forLanguageTag("mn"))
+        // Both names at once: each lookup can take a network round trip.
+        val (english, mongolian) = coroutineScope {
+            val en = async { geocode(lat, lon, Locale.ENGLISH) }
+            val mn = async { geocode(lat, lon, Locale.forLanguageTag("mn")) }
+            en.await() to mn.await()
+        }
         return Place(
             nameEn = english?.label() ?: coordinateLabel(lat, lon),
             nameCyrl = mongolian?.label()?.takeIf { name -> name.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC } },
