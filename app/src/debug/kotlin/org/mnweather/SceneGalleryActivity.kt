@@ -26,21 +26,27 @@ import org.mnweather.ui.scene.WeatherScene
 /**
  * Debug builds only: every picture on one screen, for reviewing the artwork.
  *   adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
- * Pages: bands (temperature, day), night (temperature, night), conditions,
- * landmarks (day), landmarks-night, landmarks-snow, usa, usa-night.
+ * Pages: bands (temperature, day), night (temperature, night), conditions, and
+ * landmarks, nine per screen: --ei part 0|1|2|3, plus --ez night true or --ez snow true.
  */
 class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val usa = Landmark.entries.dropWhile { it != Landmark.STATUE_OF_LIBERTY }.takeWhile { it != Landmark.TOWN }
-        val specs = when (intent.getStringExtra("page")) {
+        val page = intent.getStringExtra("page").orEmpty()
+        // Landmarks: nine per screen. --ei part N picks the screen, --ez night / --ez snow the weather.
+        val part = intent.getIntExtra("part", 0)
+        val night = intent.getBooleanExtra("night", false)
+        val snow = intent.getBooleanExtra("snow", false)
+        val specs = when (page) {
             "night" -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = false) }
             "conditions" -> Condition.entries.map { SceneSpec(it, TempBand.MILD, isDay = true) }
-            "landmarks" -> Landmark.entries.map { SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it) }
-            "landmarks-night" -> Landmark.entries.map { SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it) }
-            "usa" -> usa.map { SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it) }
-            "usa-night" -> usa.map { SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it) }
-            "landmarks-snow" -> Landmark.entries.map { SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, it) }
+            "landmarks" -> Landmark.entries.chunked(9).getOrElse(part) { emptyList() }.map {
+                when {
+                    snow -> SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, it)
+                    night -> SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it)
+                    else -> SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it)
+                }
+            }
             else -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = true) }
         }
         setContent {
@@ -54,9 +60,9 @@ class SceneGalleryActivity : ComponentActivity() {
                             Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp))) {
                                 WeatherScene(spec, Modifier.fillMaxSize(), animated = false)
                                 Text(
-                                    when {
-                                        intent.getStringExtra("page") == "conditions" -> spec.condition.name
-                                        intent.getStringExtra("page").orEmpty().let { it.startsWith("landmarks") || it.startsWith("usa") } -> spec.landmark.name
+                                    when (page) {
+                                        "conditions" -> spec.condition.name
+                                        "landmarks" -> spec.landmark.name
                                         else -> spec.band.name
                                     },
                                     color = Color.White,

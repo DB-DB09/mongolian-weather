@@ -10,10 +10,14 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import org.mnweather.data.Condition
 import org.mnweather.data.Landmark
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.cosh
+import kotlin.math.sin
 import kotlin.math.min
 
 /**
@@ -22,7 +26,7 @@ import kotlin.math.min
  * Colors darken at night and grey under cloud, the same way the hills do, while windows
  * and floodlit parts glow at night.
  */
-internal fun DrawScope.drawLandmark(spec: SceneSpec) {
+internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
     val p = Pen(size.width * 0.27f, size.height * 0.86f, min(size.width, size.height) * 0.1f, spec)
     when (spec.landmark) {
         Landmark.GER -> Unit // drawn by drawGer, which also adds stove smoke
@@ -42,6 +46,18 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec) {
         Landmark.WILLIS_TOWER -> willisTower(p)
         Landmark.PALMS -> palms(p)
         Landmark.SKYLINE -> skyline(p)
+        Landmark.TOKYO_TOWER -> tokyoTower(p)
+        Landmark.TORII -> toriiAndFuji(p)
+        Landmark.N_SEOUL_TOWER -> nSeoulTower(p)
+        Landmark.KOREAN_PALACE_GATE -> koreanPalaceGate(p)
+        Landmark.MOSQUE -> mosque(p)
+        Landmark.BURJ_KHALIFA -> burjKhalifa(p)
+        Landmark.BRANDENBURG_GATE -> brandenburgGate(p)
+        Landmark.SAGRADA_FAMILIA -> sagradaFamilia(p)
+        Landmark.CANAL_HOUSES -> canalHouses(p)
+        Landmark.WINDMILL -> windmill(p, t)
+        Landmark.ZAISAN -> zaisan(p)
+        Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
 }
@@ -442,7 +458,7 @@ private fun DrawScope.statueOfLiberty(p: Pen) {
 private fun DrawScope.goldenGate(p: Pen) {
     val orange = p.color(0xFFC0432F)
     val water = p.color(0xFF5F86A8)
-    box(p, -6f, -1.2f, 8f, 0.1f, water)
+    box(p, -30f, -1.2f, 30f, 0.1f, water)
     val deckY = 0.85f
     val towers = listOf(-1.1f, 1.7f)
     val top = 2.7f
@@ -636,4 +652,349 @@ private fun DrawScope.skyline(p: Pen) {
     }
     // A spire on the tallest.
     box(p, 0.28f, 2.7f, 0.32f, 3.2f, p.color(0xFF56616E))
+}
+
+// ---- Asia, the Middle East and Europe ----
+
+/**
+ * A rounded hill rising to [peak] at the centre, for buildings that stand on one.
+ * It takes the near hills' color, so it's green in summer and snowy in winter like them.
+ */
+private fun DrawScope.mound(p: Pen, half: Float, peak: Float) {
+    // A shade darker than the hills around it, so its outline still shows.
+    val c = lerp(landColors(p.spec).second, Color.Black, 0.14f)
+    val path = Path().apply {
+        val a = p.at(-half, -0.1f)
+        moveTo(a.x, a.y)
+        val c1 = p.at(-half * 0.45f, peak * 1.05f)
+        val top = p.at(0f, peak)
+        quadraticTo(c1.x, c1.y, top.x, top.y)
+        val c2 = p.at(half * 0.45f, peak * 1.05f)
+        val b = p.at(half, -0.1f)
+        quadraticTo(c2.x, c2.y, b.x, b.y)
+        close()
+    }
+    drawPath(path, c)
+}
+
+// Tokyo: Tokyo Tower, orange and white, lit at night.
+private fun DrawScope.tokyoTower(p: Pen) {
+    val orange = if (p.night) Color(0xFFFF7A3D) else p.color(0xFFE8562A)
+    val white = if (p.night) Color(0xFFFFE3C4) else p.color(0xFFF4F2EE)
+    val outline = pathOf(
+        p,
+        symmetric(listOf(-0.9f to 0f, -0.55f to 0.8f, -0.3f to 1.8f, -0.15f to 2.8f, -0.06f to 3.5f, -0.03f to 4.0f, 0f to 4.0f)),
+    )
+    val arch = Path().apply {
+        addOval(Rect(p.at(-0.5f, 0.5f), Size(1.0f * p.s, 1.0f * p.s)))
+    }
+    val tower = Path.combine(PathOperation.Difference, outline, arch)
+    drawPath(tower, orange)
+    // White bands near the top, as on the real tower.
+    clipPath(tower) {
+        listOf(2.3f to 2.5f, 3.15f to 3.3f, 3.65f to 3.78f).forEach { (y0, y1) -> box(p, -1f, y0, 1f, y1, white) }
+    }
+    val lattice = Color.White.copy(alpha = 0.3f)
+    drawLine(lattice, p.at(-0.45f, 1.05f), p.at(0.3f, 1.75f), 0.025f * p.s)
+    drawLine(lattice, p.at(0.45f, 1.05f), p.at(-0.3f, 1.75f), 0.025f * p.s)
+    box(p, -0.45f, 1.75f, 0.45f, 2.0f, white)
+    box(p, -0.4f, 1.8f, 0.4f, 1.92f, p.window)
+    box(p, -0.17f, 2.95f, 0.17f, 3.08f, white)
+    box(p, -0.02f, 4.0f, 0.02f, 4.3f, white)
+}
+
+// Japan: a torii gate with Mount Fuji behind.
+private fun DrawScope.toriiAndFuji(p: Pen) {
+    val mountain = p.color(0xFF6E7F99)
+    val snow = p.color(0xFFF4F6F9)
+    shape(p, mountain, -0.6f to 0.2f, 1.25f to 2.1f, 1.55f to 2.1f, 3.6f to 0.2f)
+    shape(
+        p, snow,
+        0.8f to 1.65f, 1.25f to 2.1f, 1.55f to 2.1f, 2.05f to 1.6f, 1.85f to 1.5f, 1.7f to 1.68f,
+        1.5f to 1.45f, 1.3f to 1.66f, 1.1f to 1.48f,
+    )
+    val red = p.color(0xFFD2462C)
+    val black = p.color(0xFF2B2B2B)
+    val x0 = -1.0f
+    val x1 = 0.2f
+    box(p, x0 - 0.08f, 0f, x0 + 0.08f, 1.6f, red)
+    box(p, x1 - 0.08f, 0f, x1 + 0.08f, 1.6f, red)
+    box(p, x0 - 0.3f, 1.28f, x1 + 0.3f, 1.4f, red)
+    box(p, (x0 + x1) / 2 - 0.07f, 1.4f, (x0 + x1) / 2 + 0.07f, 1.62f, red)
+    box(p, x0 - 0.38f, 1.62f, x1 + 0.38f, 1.74f, red)
+    // The black top beam, curving up at both ends.
+    shape(
+        p, black,
+        (x0 - 0.5f) to 1.86f, (x0 - 0.38f) to 1.74f, (x1 + 0.38f) to 1.74f, (x1 + 0.5f) to 1.86f,
+        (x1 + 0.45f) to 1.9f, (x0 - 0.45f) to 1.9f,
+    )
+}
+
+// Seoul: N Seoul Tower on Namsan.
+private fun DrawScope.nSeoulTower(p: Pen) {
+    mound(p, 1.9f, 0.85f)
+    val white = if (p.night) Color(0xFFD6DCF0) else p.color(0xFFEFF1F3)
+    box(p, -0.09f, 0.8f, 0.09f, 2.6f, white)
+    shape(p, white, *symmetric(listOf(-0.12f to 2.55f, -0.32f to 2.7f, -0.32f to 2.95f, -0.18f to 3.06f, 0f to 3.06f)).toTypedArray())
+    box(p, -0.3f, 2.76f, 0.3f, 2.86f, p.window)
+    // The mast, in red and white sections.
+    for (k in 0 until 6) {
+        val y = 3.06f + k * 0.14f
+        box(p, -0.025f, y, 0.025f, y + 0.14f, if (k % 2 == 0) p.color(0xFFD4453A) else white)
+    }
+    if (p.night) circle(p, Color(0xFFFF5A4A), 0f, 3.95f, 0.04f)
+}
+
+// South Korea: a palace gate, stone below and a two-roofed wooden pavilion above.
+private fun DrawScope.koreanPalaceGate(p: Pen) {
+    val stone = p.color(0xFFB8B2A6)
+    val wood = p.color(0xFF8E3B2F)
+    val teal = p.color(0xFF2E7D6E)
+    val roof = p.color(0xFF3D4246)
+    box(p, -1.45f, 0f, 1.45f, 0.75f, stone)
+    listOf(-0.6f, 0f, 0.6f).forEach { x ->
+        val dark = if (p.night) Color(0xFF6B5034) else p.color(0xFF4A4540)
+        box(p, x - 0.15f, 0f, x + 0.15f, 0.38f, dark)
+        circle(p, dark, x, 0.38f, 0.15f)
+    }
+    box(p, -0.95f, 0.75f, 0.95f, 1.1f, wood)
+    box(p, -0.95f, 1.03f, 0.95f, 1.1f, teal)
+    flaredRoof(p, roof, 1.4f, 1.08f, 0.85f, 1.32f)
+    box(p, -0.72f, 1.32f, 0.72f, 1.56f, wood)
+    box(p, -0.72f, 1.5f, 0.72f, 1.56f, teal)
+    flaredRoof(p, roof, 1.15f, 1.54f, 0.45f, 1.92f)
+    box(p, -0.5f, 1.9f, 0.5f, 1.96f, roof)
+}
+
+// Istanbul and Turkey: a great dome with half domes and minarets.
+private fun DrawScope.mosque(p: Pen) {
+    // Floodlit at night.
+    val stone = if (p.night) Color(0xFFCFC6B2) else p.color(0xFFD9D4C8)
+    val lead = if (p.night) Color(0xFF8E8A82) else p.color(0xFF8C9298)
+    listOf(-1.65f to 2.8f, -1.3f to 2.4f, 1.3f to 2.4f, 1.65f to 2.8f).forEach { (x, h) ->
+        box(p, x - 0.07f, 0f, x + 0.07f, h, stone)
+        box(p, x - 0.11f, h * 0.55f, x + 0.11f, h * 0.55f + 0.05f, stone)
+        box(p, x - 0.11f, h * 0.8f, x + 0.11f, h * 0.8f + 0.05f, stone)
+        shape(p, lead, (x - 0.08f) to h, (x + 0.08f) to h, x to (h + 0.42f))
+    }
+    drawOval(lead, p.at(-0.58f, 1.85f), Size(1.16f * p.s, 1.25f * p.s))
+    listOf(-0.75f, 0.75f).forEach { x -> drawOval(lead, p.at(x - 0.36f, 1.28f), Size(0.72f * p.s, 0.76f * p.s)) }
+    box(p, -1.2f, 0f, 1.2f, 0.9f, stone)
+    box(p, -0.56f, 0.9f, 0.56f, 1.22f, stone)
+    for (k in 0..6) {
+        val x = -0.42f + k * 0.14f
+        box(p, x - 0.025f, 0.98f, x + 0.025f, 1.14f, p.window)
+    }
+    for (k in 0..7) {
+        val x = -1.0f + k * 0.285f
+        box(p, x - 0.05f, 0.25f, x + 0.05f, 0.55f, p.window)
+    }
+    val gold = p.color(0xFFD9A93A)
+    box(p, -0.02f, 1.84f, 0.02f, 2.05f, gold)
+    circle(p, gold, 0f, 2.08f, 0.04f)
+}
+
+// Dubai and the UAE: Burj Khalifa, stepping in to a needle, with neighbours.
+private fun DrawScope.burjKhalifa(p: Pen) {
+    box(p, -1.35f, 0f, -0.85f, 1.25f, p.color(0xFF8F9BA8))
+    windowGrid(p, -1.32f, -0.88f, 0.05f, 1.2f, 3, 8, seed = 1)
+    box(p, 0.7f, 0f, 1.05f, 1.6f, p.color(0xFF7D8A99))
+    windowGrid(p, 0.73f, 1.02f, 0.05f, 1.55f, 2, 10, seed = 2)
+    box(p, 1.12f, 0f, 1.45f, 1.0f, p.color(0xFFA5B0BC))
+    windowGrid(p, 1.15f, 1.42f, 0.05f, 0.95f, 2, 6, seed = 3)
+    val steel = if (p.night) Color(0xFF9AA8BA) else p.color(0xFFC3CCD6)
+    val left = listOf(
+        -0.55f to 0f, -0.55f to 0.6f, -0.42f to 0.6f, -0.42f to 1.4f, -0.3f to 1.4f, -0.3f to 2.15f,
+        -0.2f to 2.15f, -0.2f to 2.8f, -0.12f to 2.8f, -0.12f to 3.35f, -0.06f to 3.35f, -0.04f to 3.8f,
+        -0.012f to 4.4f, 0f to 4.4f,
+    )
+    drawPath(pathOf(p, symmetric(left)), steel)
+    // The shaded side.
+    val right = left.reversed().map { (x, y) -> -x to y } + listOf(0f to 0f)
+    drawPath(pathOf(p, right), Color.Black.copy(alpha = 0.12f))
+    if (p.night) {
+        for (k in 0 until 14) {
+            val y = 0.2f + k * 0.24f
+            val half = left.lastOrNull { it.second <= y }?.first?.let { -it } ?: 0.1f
+            box(p, -half * 0.7f, y, half * 0.7f, y + 0.04f, Color(0xFFFFD58A).copy(alpha = 0.8f))
+        }
+    }
+}
+
+// Berlin and Germany: the Brandenburg Gate with the Quadriga.
+private fun DrawScope.brandenburgGate(p: Pen) {
+    val sandstone = if (p.night) Color(0xFFCDB98A) else p.color(0xFFD8C7A0)
+    val shade = if (p.night) Color(0xFFAE9B6E) else p.color(0xFFBFAE86)
+    val bronze = p.color(0xFF4F6B5E)
+    box(p, -1.6f, 0f, 1.6f, 0.12f, shade)
+    listOf(-1.3f, -0.78f, -0.26f, 0.26f, 0.78f, 1.3f).forEach { x ->
+        box(p, x - 0.09f, 0.12f, x + 0.09f, 1.3f, sandstone)
+        drawLine(shade, p.at(x, 0.15f), p.at(x, 1.27f), 0.02f * p.s)
+    }
+    box(p, -1.6f, 1.3f, 1.6f, 1.62f, sandstone)
+    box(p, -1.6f, 1.3f, 1.6f, 1.36f, shade)
+    shape(p, sandstone, -1.0f to 1.62f, 1.0f to 1.62f, 0.85f to 1.82f, -0.85f to 1.82f)
+    // The Quadriga: four horses, a chariot and Victoria with her staff.
+    listOf(-0.62f, -0.42f).forEach { x ->
+        drawOval(bronze, p.at(x - 0.17f, 2.06f), Size(0.36f * p.s, 0.14f * p.s))
+        drawLine(bronze, p.at(x - 0.12f, 2.0f), p.at(x - 0.22f, 2.22f), 0.06f * p.s, StrokeCap.Round)
+        circle(p, bronze, x - 0.24f, 2.25f, 0.05f)
+        listOf(-0.12f, 0.1f).forEach { dx -> drawLine(bronze, p.at(x + dx, 1.96f), p.at(x + dx, 1.82f), 0.03f * p.s) }
+    }
+    box(p, -0.25f, 1.82f, 0.12f, 2.05f, bronze)
+    box(p, -0.04f, 2.05f, 0.06f, 2.38f, bronze)
+    circle(p, bronze, 0.01f, 2.44f, 0.06f)
+    drawLine(bronze, p.at(0.08f, 2.2f), p.at(0.08f, 2.7f), 0.025f * p.s)
+    circle(p, bronze, 0.08f, 2.72f, 0.05f)
+}
+
+// Barcelona and Spain: the Sagrada Família's spires.
+private fun DrawScope.sagradaFamilia(p: Pen) {
+    val stone = if (p.night) Color(0xFFC9B48A) else p.color(0xFFCDB894)
+    val dark = if (p.night) Color(0xFF7A6240) else p.color(0xFF8A7656)
+    val top = p.color(0xFFC9A13A)
+    listOf(
+        Triple(-1.05f, 2.2f, 0.22f), Triple(-0.72f, 2.6f, 0.24f), Triple(-0.4f, 2.4f, 0.22f),
+        Triple(0.4f, 2.45f, 0.22f), Triple(0.72f, 2.7f, 0.24f), Triple(1.05f, 2.25f, 0.22f),
+        Triple(0f, 3.4f, 0.32f),
+    ).forEach { (x, h, w) ->
+        shape(p, stone, (x - w / 2) to 0.8f, (x + w / 2) to 0.8f, (x + w * 0.16f) to h, (x - w * 0.16f) to h)
+        var y = 1.0f
+        while (y < h - 0.3f) {
+            box(p, x - 0.02f, y, x + 0.02f, y + 0.08f, dark)
+            y += 0.24f
+        }
+        circle(p, top, x, h + 0.04f, w * 0.2f)
+    }
+    circle(p, Color.White, 0f, 3.5f, 0.05f)
+    box(p, -1.3f, 0f, 1.3f, 0.9f, stone)
+    listOf(-0.6f, 0f, 0.6f).forEach { x ->
+        shape(p, dark, (x - 0.17f) to 0f, (x + 0.17f) to 0f, (x + 0.17f) to 0.48f, x to 0.75f, (x - 0.17f) to 0.48f)
+    }
+}
+
+// Amsterdam: tall, narrow gabled houses along a canal.
+private fun DrawScope.canalHouses(p: Pen) {
+    // Wide enough to reach both edges of any screen.
+    box(p, -30f, -0.5f, 30f, 0f, p.color(0xFF4E6E86))
+    listOf(
+        Triple(1.55f, 0xFF7A4A35, 0), Triple(1.85f, 0xFF4A3A33, 1), Triple(1.4f, 0xFFE8DCC4, 2),
+        Triple(1.75f, 0xFF9B4E3A, 1), Triple(1.6f, 0xFF5E6B5E, 0), Triple(1.9f, 0xFF7A4A35, 2),
+        Triple(1.45f, 0xFFD9C9A8, 1),
+    ).forEachIndexed { i, (h, color, gable) ->
+        val x0 = -1.75f + i * 0.5f
+        val x1 = x0 + 0.48f
+        val mid = (x0 + x1) / 2
+        val c = p.color(color)
+        box(p, x0, 0f, x1, h, c)
+        when (gable) {
+            // Step gable.
+            0 -> {
+                box(p, x0 + 0.07f, h, x1 - 0.07f, h + 0.14f, c)
+                box(p, x0 + 0.15f, h + 0.14f, x1 - 0.15f, h + 0.28f, c)
+            }
+            // Neck gable with a rounded top.
+            1 -> {
+                box(p, x0 + 0.12f, h, x1 - 0.12f, h + 0.26f, c)
+                circle(p, c, mid, h + 0.26f, 0.12f)
+            }
+            // Simple pointed gable.
+            else -> shape(p, c, x0 to h, x1 to h, mid to (h + 0.3f))
+        }
+        windowGrid(p, x0 + 0.04f, x1 - 0.04f, 0.1f, h - 0.05f, 2, (h / 0.32f).toInt(), seed = i * 5)
+        box(p, mid - 0.015f, h + 0.02f, mid + 0.015f, h + 0.12f, p.color(0xFF2E2622))
+        // Reflection in the canal.
+        box(p, x0 + 0.04f, -0.42f, x1 - 0.04f, -0.04f, c.copy(alpha = 0.25f))
+    }
+}
+
+// The Netherlands: a windmill with turning sails, and tulips in spring and summer weather.
+private fun DrawScope.windmill(p: Pen, t: Float) {
+    if (p.spec.band.ordinal >= org.mnweather.data.TempBand.MILD.ordinal && !p.night) {
+        val tulips = listOf(0xFFE0413A, 0xFFF2C230, 0xFFE86FA0, 0xFFF08A2E)
+        for (row in 0 until 3) {
+            var x = -2.4f + row * 0.1f
+            while (x < 2.6f) {
+                val k = ((x * 10).toInt() + row) and 3
+                circle(p, p.color(tulips[row % tulips.size]).let { if (k == 0) p.color(tulips[(row + 1) % 4]) else it }, x, -0.12f - row * 0.14f, 0.045f)
+                x += 0.13f
+            }
+        }
+    }
+    val body = p.color(0xFF5A4A3E)
+    val cap = p.color(0xFF3E3129)
+    shape(p, body, -0.48f to 0f, 0.48f to 0f, 0.3f to 1.6f, -0.3f to 1.6f)
+    box(p, -0.55f, 0.55f, 0.55f, 0.62f, cap)
+    box(p, -0.12f, 0f, 0.12f, 0.35f, p.color(0xFF2E2622))
+    box(p, -0.07f, 0.85f, 0.07f, 1.05f, p.window)
+    shape(p, cap, -0.36f to 1.6f, 0.36f to 1.6f, 0.25f to 1.85f, 0f to 1.95f, -0.25f to 1.85f)
+    val hub = p.at(0f, 1.72f)
+    val sail = p.color(0xFFE8E2D4).copy(alpha = 0.9f)
+    val arm = p.color(0xFF4A3B30)
+    val turn = 2 * PI.toFloat() * t * 3
+    for (k in 0 until 4) {
+        val a = turn + k * PI.toFloat() / 2
+        val d = Offset(cos(a), -sin(a))
+        val side = Offset(-d.y, d.x)
+        val len = 1.25f * p.s
+        drawLine(arm, hub, hub + d * len, 0.05f * p.s, StrokeCap.Round)
+        val path = Path().apply {
+            val a0 = hub + d * (0.25f * p.s)
+            val a1 = hub + d * len
+            moveTo(a0.x, a0.y)
+            lineTo(a1.x, a1.y)
+            val b1 = a1 + side * (0.22f * p.s)
+            val b0 = a0 + side * (0.22f * p.s)
+            lineTo(b1.x, b1.y)
+            lineTo(b0.x, b0.y)
+            close()
+        }
+        drawPath(path, sail)
+    }
+    drawCircle(arm, 0.07f * p.s, hub)
+}
+
+// Ulaanbaatar: the Zaisan memorial, a painted ring on a hilltop with a tall pillar.
+private fun DrawScope.zaisan(p: Pen) {
+    mound(p, 2.1f, 1.35f)
+    shape(p, p.color(0xFFE6E2D8), -0.16f to -0.1f, 0.16f to -0.1f, 0.06f to 1.32f, -0.06f to 1.32f)
+    val cream = if (p.night) Color(0xFFCFC9B8) else p.color(0xFFEDE8DC)
+    box(p, -0.72f, 1.3f, 0.72f, 1.64f, cream)
+    // The mural band, in panels of color.
+    val mural = listOf(0xFFB5452B, 0xFF2F5597, 0xFFE0B04A, 0xFF3F8A4E, 0xFF2F5597, 0xFFB5452B)
+    mural.forEachIndexed { i, c ->
+        val x = -0.66f + i * (1.32f / mural.size)
+        box(p, x, 1.37f, x + 1.32f / mural.size - 0.02f, 1.57f, p.color(c))
+    }
+    box(p, -0.07f, 1.64f, 0.07f, 2.7f, cream)
+    val gold = if (p.night) Color(0xFFFFC94D) else p.color(0xFFE0B04A)
+    circle(p, gold, 0f, 2.78f, 0.1f)
+}
+
+// Tsonjin Boldog: Chinggis Khaan on horseback, in steel, on a round columned base.
+private fun DrawScope.chinggisStatue(p: Pen) {
+    // Darker than snow, so the base and statue still stand out in a white winter.
+    val base = if (p.night) Color(0xFFC9C3B6) else p.color(0xFFC6BFB0)
+    val baseShade = if (p.night) Color(0xFF9E9888) else p.color(0xFF978F7E)
+    box(p, -1.25f, 0f, 1.25f, 0.9f, base)
+    for (k in 0..9) {
+        val x = -1.1f + k * 0.245f
+        box(p, x - 0.03f, 0.08f, x + 0.03f, 0.78f, baseShade)
+    }
+    box(p, -1.3f, 0.82f, 1.3f, 0.92f, baseShade)
+    val steel = if (p.night) Color(0xFFBFC8D4) else p.color(0xFF98A2AE)
+    val steelShade = if (p.night) Color(0xFF8E98A6) else p.color(0xFF6C7684)
+    // Horse: legs, body, neck and head, and tail.
+    listOf(-0.42f to steelShade, -0.3f to steel, 0.32f to steelShade, 0.44f to steel).forEach { (x, c) ->
+        drawLine(c, p.at(x, 1.35f), p.at(x + 0.02f, 0.92f), 0.07f * p.s, StrokeCap.Round)
+    }
+    drawOval(steel, p.at(-0.58f, 1.68f), Size(1.16f * p.s, 0.44f * p.s))
+    shape(p, steel, 0.35f to 1.6f, 0.52f to 1.98f, 0.76f to 2.0f, 0.8f to 1.88f, 0.62f to 1.8f, 0.56f to 1.5f)
+    drawLine(steelShade, p.at(-0.56f, 1.55f), p.at(-0.72f, 1.1f), 0.06f * p.s, StrokeCap.Round)
+    // Rider with the golden whip.
+    box(p, -0.12f, 1.62f, 0.12f, 2.15f, steel)
+    circle(p, steel, 0f, 2.26f, 0.11f)
+    shape(p, steelShade, -0.13f to 2.3f, 0.13f to 2.3f, 0f to 2.45f)
+    drawLine(steel, p.at(0.1f, 2.02f), p.at(0.42f, 2.22f), 0.06f * p.s, StrokeCap.Round)
+    drawLine(p.color(0xFFE0B04A), p.at(0.42f, 2.22f), p.at(0.62f, 2.0f), 0.025f * p.s, StrokeCap.Round)
 }

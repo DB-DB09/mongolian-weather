@@ -80,7 +80,7 @@ fun DrawScope.drawScene(spec: SceneSpec, t: Float) {
     drawClouds(spec, t)
     if (spec.condition == Condition.THUNDERSTORM) drawLightning(t)
     drawLand(spec)
-    if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec)
+    if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec, t)
     drawPrecipitation(spec, t)
     if (spec.band == TempBand.EXTREME_COLD && !spec.condition.isOvercast) drawDiamondDust(t)
     if (spec.condition == Condition.WIND) drawWindLines(t)
@@ -228,7 +228,7 @@ private fun DrawScope.drawLightning(t: Float) {
 }
 
 /** Far hill, near hill, then ground, with colors following the season's temperature. */
-private fun landColors(spec: SceneSpec): Triple<Color, Color, Color> {
+internal fun landColors(spec: SceneSpec): Triple<Color, Color, Color> {
     // Falling snow means settled snow, even when the air is just above freezing.
     val band = if (spec.condition.isSnowy && spec.band > TempBand.FREEZING) TempBand.FREEZING else spec.band
     val day = when (band) {

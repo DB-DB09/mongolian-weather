@@ -38,16 +38,36 @@ class LandmarksTest {
     }
 
     @Test
+    fun asiaEuropeAndUlaanbaatar() {
+        assertEquals(Landmark.ZAISAN, Landmarks.forPlace(Places.ULAANBAATAR))
+        assertEquals(Landmark.CHINGGIS_STATUE, Landmarks.forPlace(at(47.80, 107.53, "MN")))
+        assertEquals(Landmark.TOKYO_TOWER, Landmarks.forPlace(at(35.6895, 139.69171, "JP")))
+        assertEquals(Landmark.TORII, Landmarks.forPlace(at(34.69374, 135.50218, "JP"))) // Osaka
+        assertEquals(Landmark.N_SEOUL_TOWER, Landmarks.forPlace(at(37.566, 126.9784, "KR")))
+        assertEquals(Landmark.KOREAN_PALACE_GATE, Landmarks.forPlace(at(35.10168, 129.03004, "KR"))) // Busan
+        assertEquals(Landmark.MOSQUE, Landmarks.forPlace(at(41.01384, 28.94966, "TR")))
+        assertEquals(Landmark.MOSQUE, Landmarks.forPlace(at(39.91987, 32.85427, "TR"))) // Ankara
+        assertEquals(Landmark.BURJ_KHALIFA, Landmarks.forPlace(at(25.07725, 55.30927, "AE")))
+        assertEquals(Landmark.BRANDENBURG_GATE, Landmarks.forPlace(at(52.52437, 13.41053, "DE")))
+        assertEquals(Landmark.BRANDENBURG_GATE, Landmarks.forPlace(at(48.13743, 11.57549, "DE"))) // Munich
+        assertEquals(Landmark.SAGRADA_FAMILIA, Landmarks.forPlace(at(41.38879, 2.15899, "ES")))
+        assertEquals(Landmark.CANAL_HOUSES, Landmarks.forPlace(at(52.37403, 4.88969, "NL")))
+        assertEquals(Landmark.WINDMILL, Landmarks.forPlace(at(51.9225, 4.47917, "NL"))) // Rotterdam
+    }
+
+    @Test
     fun otherPlacesFallBackToTheirCountry() {
         assertEquals(Landmark.PAGODA, Landmarks.forPlace(Places.china.first { it.nameEn == "Shanghai" }))
         assertEquals(Landmark.ONION_DOMES, Landmarks.forPlace(Places.russia.first { it.nameEn == "Novosibirsk" }))
         assertEquals(Landmark.COLOSSEUM, Landmarks.forPlace(at(45.4642, 9.19, "IT"))) // Milan
-        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(35.6762, 139.6503, "JP")))
+        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(-1.28333, 36.81667, "KE"))) // Nairobi
     }
 
     @Test
     fun steppeRegionsKeepTheGer() {
-        Places.mongolia.forEach { assertEquals(it.nameEn, Landmark.GER, Landmarks.forPlace(it)) }
+        // Every Mongolian city except the capital, including Zuunmod 24 km from it.
+        Places.mongolia.filter { it != Places.ULAANBAATAR }
+            .forEach { assertEquals(it.nameEn, Landmark.GER, Landmarks.forPlace(it)) }
         listOf("Hohhot", "Hailar", "Xilinhot").forEach { name ->
             assertEquals(name, Landmark.GER, Landmarks.forPlace(Places.china.first { it.nameEn == name }))
         }
