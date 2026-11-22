@@ -22,6 +22,22 @@ class LandmarksTest {
     }
 
     @Test
+    fun americanCities() {
+        // Coordinates as Open-Meteo's search returns them.
+        assertEquals(Landmark.STATUE_OF_LIBERTY, Landmarks.forPlace(at(40.71427, -74.00597, "US")))
+        assertEquals(Landmark.GOLDEN_GATE, Landmarks.forPlace(at(37.77493, -122.41942, "US")))
+        assertEquals(Landmark.CAPITOL, Landmarks.forPlace(at(38.89511, -77.03637, "US")))
+        assertEquals(Landmark.SPACE_NEEDLE, Landmarks.forPlace(at(47.60621, -122.33207, "US")))
+        assertEquals(Landmark.GATEWAY_ARCH, Landmarks.forPlace(at(38.62727, -90.19789, "US")))
+        assertEquals(Landmark.WILLIS_TOWER, Landmarks.forPlace(at(41.85003, -87.65005, "US")))
+        assertEquals(Landmark.PALMS, Landmarks.forPlace(at(34.05223, -118.24368, "US")))
+        assertEquals(Landmark.PALMS, Landmarks.forPlace(at(25.77427, -80.19366, "US")))
+        // Other American cities get the skyline; London, Ontario is in Canada and gets the houses.
+        assertEquals(Landmark.SKYLINE, Landmarks.forPlace(at(29.76328, -95.36327, "US"))) // Houston
+        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(42.98339, -81.23304, "CA")))
+    }
+
+    @Test
     fun otherPlacesFallBackToTheirCountry() {
         assertEquals(Landmark.PAGODA, Landmarks.forPlace(Places.china.first { it.nameEn == "Shanghai" }))
         assertEquals(Landmark.ONION_DOMES, Landmarks.forPlace(Places.russia.first { it.nameEn == "Novosibirsk" }))

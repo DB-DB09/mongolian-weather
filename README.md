@@ -14,9 +14,12 @@ inspired by Pixel Weather, and the data sources were informed by
   and Italy), Big Ben (London and the UK), Eiffel Tower (Paris and France), a pagoda for the
   rest of China, a golden-domed church for the rest of Russia, the ger for Mongolia,
   Kazakhstan and nearby Mongolian regions, and a few houses everywhere else.
+  In the USA: Statue of Liberty (New York), Golden Gate Bridge (San Francisco), Capitol
+  (Washington, D.C.), Space Needle (Seattle), Gateway Arch (St. Louis), Willis Tower
+  (Chicago), palm trees (Los Angeles, Miami, Honolulu) and a downtown skyline elsewhere.
   See `data/Landmarks.kt`; preview them all with
   `adb shell am start -n org.mnweather/.SceneGalleryActivity --es page landmarks` (also
-  `landmarks-night`, `landmarks-snow`) on a debug build.
+  `landmarks-night`, `landmarks-snow`, `usa`, `usa-night`) on a debug build.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.

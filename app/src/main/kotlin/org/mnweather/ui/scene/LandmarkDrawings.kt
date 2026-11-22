@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import org.mnweather.data.Condition
 import org.mnweather.data.Landmark
+import kotlin.math.cosh
 import kotlin.math.min
 
 /**
@@ -33,6 +34,14 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec) {
         Landmark.COLOSSEUM -> colosseum(p)
         Landmark.BIG_BEN -> bigBen(p)
         Landmark.EIFFEL_TOWER -> eiffelTower(p)
+        Landmark.STATUE_OF_LIBERTY -> statueOfLiberty(p)
+        Landmark.GOLDEN_GATE -> goldenGate(p)
+        Landmark.CAPITOL -> capitol(p)
+        Landmark.SPACE_NEEDLE -> spaceNeedle(p)
+        Landmark.GATEWAY_ARCH -> gatewayArch(p)
+        Landmark.WILLIS_TOWER -> willisTower(p)
+        Landmark.PALMS -> palms(p)
+        Landmark.SKYLINE -> skyline(p)
         Landmark.TOWN -> town(p)
     }
 }
@@ -373,4 +382,258 @@ private fun DrawScope.town(p: Pen) {
         shape(p, p.color(colors.second), (x - half - 0.08f) to h, (x + half + 0.08f) to h, x to (h + w * 0.45f))
         box(p, x - 0.09f, h * 0.45f, x + 0.09f, h * 0.75f, p.window)
     }
+}
+
+// ---- United States ----
+
+/** Rows and columns of windows: dark by day; at night most are lit, in a fixed pattern. */
+private fun DrawScope.windowGrid(p: Pen, x0: Float, x1: Float, y0: Float, y1: Float, cols: Int, rows: Int, seed: Int = 0) {
+    val cw = (x1 - x0) / cols
+    val rh = (y1 - y0) / rows
+    val unlit = p.color(0xFF3E444C).copy(alpha = 0.55f)
+    for (c in 0 until cols) {
+        for (r in 0 until rows) {
+            val lit = p.night && (c * 7 + r * 13 + seed) % 5 != 0
+            val color = if (lit) Color(0xFFFFD58A) else if (p.night) Color.Transparent else unlit
+            val x = x0 + c * cw
+            val y = y0 + r * rh
+            box(p, x + cw * 0.25f, y + rh * 0.25f, x + cw * 0.75f, y + rh * 0.7f, color)
+        }
+    }
+}
+
+// New York: the Statue of Liberty on her pedestal.
+private fun DrawScope.statueOfLiberty(p: Pen) {
+    val stone = p.color(0xFFC9BBA0)
+    val stoneShade = p.color(0xFFB2A385)
+    val copper = p.color(0xFF6FA58F)
+    val copperShade = p.color(0xFF578C77)
+    val flame = if (p.night) Color(0xFFFFC94D) else p.color(0xFFE8B04A)
+    box(p, -1.0f, 0f, 1.0f, 0.18f, stoneShade)
+    box(p, -0.38f, 0.18f, 0.38f, 1.2f, stone)
+    box(p, -0.46f, 1.12f, 0.46f, 1.28f, stoneShade)
+    box(p, -0.1f, 0.45f, 0.1f, 0.85f, p.window)
+    // Robe, tablet arm and the raised torch arm.
+    shape(p, copper, -0.27f to 1.28f, 0.27f to 1.28f, 0.17f to 2.3f, -0.17f to 2.3f)
+    drawLine(copperShade, p.at(-0.06f, 1.32f), p.at(-0.03f, 2.2f), 0.03f * p.s)
+    drawLine(copperShade, p.at(0.1f, 1.32f), p.at(0.07f, 2.2f), 0.03f * p.s)
+    box(p, -0.34f, 1.85f, -0.14f, 2.18f, copperShade)
+    drawLine(copper, p.at(0.12f, 2.22f), p.at(0.3f, 3.0f), 0.11f * p.s, StrokeCap.Round)
+    box(p, 0.25f, 2.98f, 0.37f, 3.08f, copper)
+    if (p.night) {
+        drawCircle(
+            Brush.radialGradient(listOf(flame.copy(alpha = 0.5f), Color.Transparent), p.at(0.31f, 3.16f), 0.5f * p.s),
+            0.5f * p.s,
+            p.at(0.31f, 3.16f),
+        )
+    }
+    circle(p, flame, 0.31f, 3.15f, 0.08f)
+    // Head with the seven-rayed crown.
+    circle(p, copper, 0f, 2.42f, 0.12f)
+    for (k in 0 until 7) {
+        val a = Math.toRadians(20.0 + k * 23.0)
+        val dx = kotlin.math.cos(a).toFloat()
+        val dy = kotlin.math.sin(a).toFloat()
+        drawLine(copper, p.at(dx * 0.1f, 2.45f + dy * 0.1f), p.at(dx * 0.26f, 2.45f + dy * 0.26f), 0.035f * p.s, StrokeCap.Round)
+    }
+}
+
+// San Francisco: the Golden Gate Bridge over the water.
+private fun DrawScope.goldenGate(p: Pen) {
+    val orange = p.color(0xFFC0432F)
+    val water = p.color(0xFF5F86A8)
+    box(p, -6f, -1.2f, 8f, 0.1f, water)
+    val deckY = 0.85f
+    val towers = listOf(-1.1f, 1.7f)
+    val top = 2.7f
+    // Main cable between the towers, and the side cables down to the shore.
+    val cable = Path().apply {
+        val a = p.at(-5f, deckY + 0.1f)
+        moveTo(a.x, a.y)
+        val c0 = p.at(-2.4f, deckY + 0.4f)
+        val t0 = p.at(towers[0], top)
+        quadraticTo(c0.x, c0.y, t0.x, t0.y)
+        val mid = p.at((towers[0] + towers[1]) / 2, deckY - 1.0f)
+        val t1 = p.at(towers[1], top)
+        quadraticTo(mid.x, mid.y, t1.x, t1.y)
+        val c1 = p.at(3.2f, deckY + 0.4f)
+        val b = p.at(6f, deckY + 0.1f)
+        quadraticTo(c1.x, c1.y, b.x, b.y)
+    }
+    // Hangers: thin vertical lines from cable to deck across the main span.
+    var x = towers[0] + 0.15f
+    while (x < towers[1] - 0.1f) {
+        val u = (x - towers[0]) / (towers[1] - towers[0])
+        // The quadratic's height at u, with its control point at deckY - 1.0.
+        val y = (1 - u) * (1 - u) * top + 2 * u * (1 - u) * (deckY - 1.0f) + u * u * top
+        drawLine(orange.copy(alpha = 0.7f), p.at(x, deckY), p.at(x, y), 0.015f * p.s)
+        x += 0.14f
+    }
+    drawPath(cable, orange, style = Stroke(0.05f * p.s))
+    box(p, -6f, deckY - 0.1f, 8f, deckY, orange)
+    towers.forEach { t ->
+        box(p, t - 0.2f, -0.2f, t - 0.08f, top, orange)
+        box(p, t + 0.08f, -0.2f, t + 0.2f, top, orange)
+        listOf(1.35f, 1.95f, 2.5f).forEach { y -> box(p, t - 0.2f, y, t + 0.2f, y + 0.1f, orange) }
+    }
+    if (p.night) {
+        var lx = -5f
+        while (lx < 6f) {
+            circle(p, Color(0xFFFFD58A), lx, deckY + 0.03f, 0.025f)
+            lx += 0.3f
+        }
+    }
+}
+
+// Washington, D.C.: the Capitol.
+private fun DrawScope.capitol(p: Pen) {
+    // Floodlit at night, so it stays pale instead of darkening with the hills.
+    val white = if (p.night) Color(0xFFD9D3C3) else p.color(0xFFF2F0EA)
+    val shade = if (p.night) Color(0xFFB3AC9A) else p.color(0xFFD6D2C8)
+    box(p, -2.0f, 0f, 2.0f, 0.55f, white)
+    box(p, -2.0f, 0.5f, 2.0f, 0.58f, shade)
+    windowGrid(p, -1.9f, -0.75f, 0.05f, 0.5f, 6, 2, seed = 1)
+    windowGrid(p, 0.75f, 1.9f, 0.05f, 0.5f, 6, 2, seed = 4)
+    box(p, -0.7f, 0f, 0.7f, 0.8f, white)
+    for (k in 0..6) {
+        val x = -0.54f + k * 0.18f
+        box(p, x - 0.025f, 0.05f, x + 0.025f, 0.72f, shade)
+    }
+    shape(p, shade, -0.55f to 0.8f, 0.55f to 0.8f, 0f to 1.0f)
+    // The dome: a tall oval half hidden by the colonnaded drum below it.
+    drawOval(white, p.at(-0.46f, 2.0f), Size(0.92f * p.s, 1.1f * p.s))
+    box(p, -0.5f, 0.95f, 0.5f, 1.45f, white)
+    for (k in 0..8) {
+        val x = -0.44f + k * 0.11f
+        box(p, x - 0.018f, 1.0f, x + 0.018f, 1.4f, shade)
+    }
+    box(p, -0.52f, 1.4f, 0.52f, 1.47f, shade)
+    box(p, -0.07f, 1.96f, 0.07f, 2.18f, white)
+    circle(p, shade, 0f, 2.22f, 0.05f)
+}
+
+// Seattle: the Space Needle.
+private fun DrawScope.spaceNeedle(p: Pen) {
+    val white = p.color(0xFFEEF0F2)
+    val shade = p.color(0xFFC9CED4)
+    val gold = p.color(0xFFD9A441)
+    val tower = pathOf(
+        p,
+        symmetric(listOf(-0.45f to 0f, -0.07f to 1.55f, -0.07f to 2.0f, -0.16f to 2.6f, 0f to 2.6f)),
+    )
+    val gap = pathOf(p, listOf(-0.3f to 0f, 0.3f to 0f, 0f to 1.25f))
+    drawPath(Path.combine(PathOperation.Difference, tower, gap), white)
+    // The waist ring.
+    box(p, -0.25f, 1.48f, 0.25f, 1.55f, shade)
+    // The saucer top house.
+    shape(p, white, *symmetric(listOf(-0.32f to 2.55f, -0.8f to 2.72f, -0.74f to 2.84f, -0.28f to 2.98f, 0f to 2.98f)).toTypedArray())
+    box(p, -0.62f, 2.7f, 0.62f, 2.76f, p.window)
+    shape(p, gold, -0.28f to 2.98f, 0.28f to 2.98f, 0.1f to 3.08f, -0.1f to 3.08f)
+    box(p, -0.02f, 3.08f, 0.02f, 3.6f, shade)
+}
+
+// St. Louis: the Gateway Arch, a weighted catenary.
+private fun DrawScope.gatewayArch(p: Pen) {
+    val steel = if (p.night) Color(0xFFB7C0CC) else p.color(0xFFC7CDD3)
+    val highlight = Color.White.copy(alpha = if (p.night) 0.15f else 0.45f)
+    fun curve(halfWidth: Float, height: Float, steps: Int = 30): List<Pair<Float, Float>> {
+        val k = 1.6f
+        val edge = cosh(k * halfWidth) - 1
+        return (0..steps).map { i ->
+            val x = -halfWidth + 2 * halfWidth * i / steps
+            x to height * (1 - (cosh(k * x) - 1) / edge)
+        }
+    }
+    val outer = curve(1.45f, 3.1f)
+    val inner = curve(1.2f, 2.85f).reversed()
+    drawPath(pathOf(p, outer + inner), steel)
+    // A light edge along the sunlit side.
+    val line = curve(1.33f, 2.98f)
+    for (i in 0 until line.size / 2) {
+        val (x0, y0) = line[i]
+        val (x1, y1) = line[i + 1]
+        drawLine(highlight, p.at(x0, y0), p.at(x1, y1), 0.03f * p.s)
+    }
+}
+
+// Chicago: Willis Tower, black and stepped, with two antennas.
+private fun DrawScope.willisTower(p: Pen) {
+    val black = p.color(0xFF2D2F33)
+    val grey = p.color(0xFF7D8590)
+    val greyLight = p.color(0xFFA4ABB4)
+    box(p, -1.25f, 0f, -0.65f, 1.1f, greyLight)
+    windowGrid(p, -1.2f, -0.7f, 0.05f, 1.05f, 3, 7, seed = 2)
+    box(p, 0.6f, 0f, 1.05f, 1.5f, grey)
+    windowGrid(p, 0.63f, 1.02f, 0.05f, 1.45f, 2, 9, seed = 3)
+    box(p, 1.1f, 0f, 1.55f, 0.85f, greyLight)
+    windowGrid(p, 1.13f, 1.52f, 0.05f, 0.8f, 2, 5, seed = 5)
+    box(p, -0.5f, 0f, 0.5f, 1.7f, black)
+    box(p, -0.5f, 1.7f, 0.2f, 2.4f, black)
+    box(p, -0.22f, 2.4f, 0.2f, 3.05f, black)
+    box(p, -0.22f, 3.05f, 0.0f, 3.3f, black)
+    windowGrid(p, -0.45f, 0.45f, 0.08f, 1.65f, 5, 12, seed = 7)
+    windowGrid(p, -0.45f, 0.15f, 1.75f, 2.35f, 3, 5, seed = 8)
+    windowGrid(p, -0.18f, 0.16f, 2.45f, 3.0f, 2, 4, seed = 9)
+    val antenna = p.color(0xFFE8E9EB)
+    box(p, -0.17f, 3.3f, -0.14f, 3.95f, antenna)
+    box(p, -0.05f, 3.3f, -0.02f, 3.85f, antenna)
+    if (p.night) {
+        circle(p, Color(0xFFFF5A4A), -0.155f, 3.97f, 0.04f)
+        circle(p, Color(0xFFFF5A4A), -0.035f, 3.87f, 0.04f)
+    }
+}
+
+/** A palm tree whose trunk leans [lean] and whose crown is [height] above the ground. */
+private fun DrawScope.palm(p: Pen, x: Float, height: Float, lean: Float) {
+    val trunk = p.color(0xFF8A6A4A)
+    val leaf = p.color(0xFF3F8A4E)
+    val top = p.at(x + lean, height)
+    val trunkPath = Path().apply {
+        val b = p.at(x, 0f)
+        moveTo(b.x, b.y)
+        val c = p.at(x + lean * 0.2f, height * 0.6f)
+        quadraticTo(c.x, c.y, top.x, top.y)
+    }
+    drawPath(trunkPath, trunk, style = Stroke(0.09f * p.s, cap = StrokeCap.Round))
+    // Fronds arc out from the crown and droop at the ends.
+    listOf(-0.75f to -0.35f, -0.55f to 0.05f, -0.15f to 0.25f, 0.2f to 0.22f, 0.6f to 0.0f, 0.8f to -0.4f).forEach { (dx, dy) ->
+        val frond = Path().apply {
+            moveTo(top.x, top.y)
+            val c = p.at(x + lean + dx * 0.6f, height + 0.3f + dy * 0.3f)
+            val end = p.at(x + lean + dx, height + dy)
+            quadraticTo(c.x, c.y, end.x, end.y)
+        }
+        drawPath(frond, leaf, style = Stroke(0.07f * p.s, cap = StrokeCap.Round))
+    }
+    circle(p, p.color(0xFF6B4A2E), x + lean, height - 0.03f, 0.06f)
+}
+
+// Los Angeles, Miami and Honolulu: palms in front of low pastel buildings.
+private fun DrawScope.palms(p: Pen) {
+    box(p, -1.7f, 0f, -0.5f, 0.6f, p.color(0xFFF1D9A6))
+    windowGrid(p, -1.65f, -0.55f, 0.05f, 0.55f, 5, 2, seed = 1)
+    box(p, 0.2f, 0f, 1.7f, 0.85f, p.color(0xFFE8B4A8))
+    windowGrid(p, 0.25f, 1.65f, 0.05f, 0.8f, 6, 3, seed = 6)
+    box(p, 0.2f, 0.85f, 1.7f, 0.92f, p.color(0xFFF7F1E6))
+    palm(p, -1.1f, 1.9f, 0.25f)
+    palm(p, 0.05f, 2.4f, -0.2f)
+    palm(p, 1.0f, 1.6f, 0.15f)
+}
+
+// Any other American city: downtown towers of different heights.
+private fun DrawScope.skyline(p: Pen) {
+    listOf(
+        Triple(-1.7f to -1.2f, 1.2f, 0xFF9AA3AD),
+        Triple(-1.15f to -0.6f, 2.1f, 0xFF6F7A87),
+        Triple(-0.55f to -0.05f, 1.55f, 0xFFB5BCC4),
+        Triple(0.0f to 0.6f, 2.7f, 0xFF56616E),
+        Triple(0.65f to 1.1f, 1.8f, 0xFF8792A0),
+        Triple(1.15f to 1.7f, 1.0f, 0xFFA7AFB8),
+    ).forEachIndexed { i, (span, h, color) ->
+        val (x0, x1) = span
+        box(p, x0, 0f, x1, h, p.color(color))
+        windowGrid(p, x0 + 0.04f, x1 - 0.04f, 0.06f, h - 0.08f, 3, (h / 0.16f).toInt(), seed = i * 3)
+    }
+    // A spire on the tallest.
+    box(p, 0.28f, 2.7f, 0.32f, 3.2f, p.color(0xFF56616E))
 }

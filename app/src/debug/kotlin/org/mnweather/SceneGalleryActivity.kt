@@ -27,16 +27,19 @@ import org.mnweather.ui.scene.WeatherScene
  * Debug builds only: every picture on one screen, for reviewing the artwork.
  *   adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
  * Pages: bands (temperature, day), night (temperature, night), conditions,
- * landmarks (day), landmarks-night, landmarks-snow.
+ * landmarks (day), landmarks-night, landmarks-snow, usa, usa-night.
  */
 class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val usa = Landmark.entries.dropWhile { it != Landmark.STATUE_OF_LIBERTY }.takeWhile { it != Landmark.TOWN }
         val specs = when (intent.getStringExtra("page")) {
             "night" -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = false) }
             "conditions" -> Condition.entries.map { SceneSpec(it, TempBand.MILD, isDay = true) }
             "landmarks" -> Landmark.entries.map { SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it) }
             "landmarks-night" -> Landmark.entries.map { SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it) }
+            "usa" -> usa.map { SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it) }
+            "usa-night" -> usa.map { SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it) }
             "landmarks-snow" -> Landmark.entries.map { SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, it) }
             else -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = true) }
         }
@@ -53,7 +56,7 @@ class SceneGalleryActivity : ComponentActivity() {
                                 Text(
                                     when {
                                         intent.getStringExtra("page") == "conditions" -> spec.condition.name
-                                        intent.getStringExtra("page").orEmpty().startsWith("landmarks") -> spec.landmark.name
+                                        intent.getStringExtra("page").orEmpty().let { it.startsWith("landmarks") || it.startsWith("usa") } -> spec.landmark.name
                                         else -> spec.band.name
                                     },
                                     color = Color.White,

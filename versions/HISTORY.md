@@ -18,6 +18,7 @@
 | v0.8.1-code-review-fixes | 2026-11-22 | Code review fixes: possible location crash on Android 8–11, location/city race, refresh on return, old data shown as current, AccuWeather "Now" label, sun position. 26 tests. |
 | v0.8.2-second-review | 2026-11-22 | Second review: "Updated" shows the date for old data; following stops when location permission is revoked. 26 tests. |
 | v0.9.0-city-pictures | 2026-11-22 | City and country pictures: Temple of Heaven, pagoda, Saint Basil's, onion-dome church, Bayterek, Colosseum, Big Ben, Eiffel Tower, ger, town. Screenshots included. 30 tests. |
+| v0.10.0-usa-cities | 2026-11-22 | US city pictures: Statue of Liberty, Golden Gate, Capitol, Space Needle, Gateway Arch, Willis Tower, palms, skyline. Screenshots included. 31 tests. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

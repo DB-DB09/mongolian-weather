@@ -20,6 +20,22 @@ enum class Landmark {
     BIG_BEN,
     /** Paris and France. */
     EIFFEL_TOWER,
+    /** New York: the Statue of Liberty. */
+    STATUE_OF_LIBERTY,
+    /** San Francisco: the Golden Gate Bridge. */
+    GOLDEN_GATE,
+    /** Washington, D.C.: the Capitol. */
+    CAPITOL,
+    /** Seattle: the Space Needle. */
+    SPACE_NEEDLE,
+    /** St. Louis: the Gateway Arch. */
+    GATEWAY_ARCH,
+    /** Chicago: Willis Tower and its neighbours. */
+    WILLIS_TOWER,
+    /** Los Angeles, Miami and Honolulu: palm trees and low pastel buildings. */
+    PALMS,
+    /** The rest of the United States: downtown skyscrapers. */
+    SKYLINE,
     /** Anywhere without its own picture: a few low houses. */
     TOWN,
 }
@@ -37,6 +53,15 @@ object Landmarks {
         CityPicture(41.9028, 12.4964, Landmark.COLOSSEUM), // Rome
         CityPicture(51.5074, -0.1278, Landmark.BIG_BEN), // London
         CityPicture(48.8566, 2.3522, Landmark.EIFFEL_TOWER), // Paris
+        CityPicture(40.7128, -74.0060, Landmark.STATUE_OF_LIBERTY), // New York
+        CityPicture(37.7749, -122.4194, Landmark.GOLDEN_GATE), // San Francisco
+        CityPicture(38.9072, -77.0369, Landmark.CAPITOL), // Washington, D.C.
+        CityPicture(47.6062, -122.3321, Landmark.SPACE_NEEDLE), // Seattle
+        CityPicture(38.6270, -90.1994, Landmark.GATEWAY_ARCH), // St. Louis
+        CityPicture(41.8781, -87.6298, Landmark.WILLIS_TOWER), // Chicago
+        CityPicture(34.0522, -118.2437, Landmark.PALMS), // Los Angeles
+        CityPicture(25.7617, -80.1918, Landmark.PALMS), // Miami
+        CityPicture(21.3069, -157.8583, Landmark.PALMS), // Honolulu
     )
 
     /** Built-in cities outside Mongolia where the ger belongs: Inner Mongolia, Buryatia, Tuva, Kalmykia. */
@@ -54,6 +79,7 @@ object Landmarks {
         "IT" to Landmark.COLOSSEUM,
         "GB" to Landmark.BIG_BEN,
         "FR" to Landmark.EIFFEL_TOWER,
+        "US" to Landmark.SKYLINE,
     )
 
     fun forPlace(place: Place): Landmark {
