@@ -65,7 +65,8 @@ private const val LOOP_MILLIS = 24_000
 
 private val OpenSky = setOf(Condition.CLEAR, Condition.PARTLY_CLOUDY, Condition.WIND, Condition.HAZE)
 
-private val Condition.isOvercast: Boolean
+/** Cloud or precipitation covers the sky: no sun, moon or stars, and the land greys a little. */
+internal val Condition.isOvercast: Boolean
     get() = this !in OpenSky
 
 private val Condition.isSnowy: Boolean

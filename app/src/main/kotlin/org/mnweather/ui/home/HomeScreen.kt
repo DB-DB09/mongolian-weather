@@ -1,7 +1,6 @@
 package org.mnweather.ui.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +97,24 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 
+/** The time the home screen is drawn for. Ticks every minute; see [rememberMinuteClock]. */
+private val LocalNowMillis = compositionLocalOf { System.currentTimeMillis() }
+
+/**
+ * The current time, updated on each new minute, so that while the app stays open the hours
+ * shown, the "Now" label and the sun's position move on instead of freezing at first draw.
+ */
+@Composable
+private fun rememberMinuteClock(): Long {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(60_000 - System.currentTimeMillis() % 60_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
 @Composable
 fun HomeScreen(
     state: UiState,
@@ -104,10 +123,12 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
 ) {
     val s = LocalStrings.current
-    val weather = state.weather?.trimmedTo(System.currentTimeMillis())
+    val now = rememberMinuteClock()
+    val weather = state.weather?.trimmedTo(now)
     val placeName = state.settings.place.displayName(state.settings.lang)
     val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
 
+    CompositionLocalProvider(LocalNowMillis provides now) {
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
@@ -135,6 +156,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -400,7 +422,7 @@ private fun HourCells(w: WeatherData) {
     fun norm(t: Double) = if (hi == lo) 0.5f else ((t - lo) / (hi - lo)).toFloat()
 
     val anyRain = w.hourly.any { (it.precipPct ?: 0) > 0 }
-    val nowSec = System.currentTimeMillis() / 1000
+    val nowSec = LocalNowMillis.current / 1000
     w.hourly.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -420,12 +442,12 @@ private fun HourCells(w: WeatherData) {
                 val here = norm(h.tempC)
                 val mid = Offset(size.width / 2, y(here))
                 w.hourly.getOrNull(i - 1)?.let {
-                    drawLine(lineColor, Offset(0f, y((here + norm(it.tempC)) / 2)), mid, 3f, StrokeCap.Round)
+                    drawLine(lineColor, Offset(0f, y((here + norm(it.tempC)) / 2)), mid, 1.25.dp.toPx(), StrokeCap.Round)
                 }
                 w.hourly.getOrNull(i + 1)?.let {
-                    drawLine(lineColor, mid, Offset(size.width, y((here + norm(it.tempC)) / 2)), 3f, StrokeCap.Round)
+                    drawLine(lineColor, mid, Offset(size.width, y((here + norm(it.tempC)) / 2)), 1.25.dp.toPx(), StrokeCap.Round)
                 }
-                drawCircle(lineColor, 4.5f, mid)
+                drawCircle(lineColor, 1.75.dp.toPx(), mid)
             }
             if (anyRain) {
                 Text(
@@ -545,7 +567,7 @@ private fun metricTiles(w: WeatherData): List<Metric> {
     val set = today?.sunsetSec
     if (rise != null && set != null) {
         tiles += Metric(s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
-            SunArc(rise, set, System.currentTimeMillis() / 1000, it)
+            SunArc(rise, set, LocalNowMillis.current / 1000, it)
         }
     }
     c.pressureHpa?.let { tiles += Metric(s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
@@ -798,6 +820,7 @@ private fun LoadingPlaceholders() {
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "loading-alpha",
     )
+    val s = LocalStrings.current
     val color = MaterialTheme.colorScheme.surfaceContainerHigh
     val design = LocalDesign.current
     Column(
@@ -805,7 +828,7 @@ private fun LoadingPlaceholders() {
             .fillMaxSize()
             .padding(start = 12.dp, end = 12.dp)
             .graphicsLayer { alpha = pulse }
-            .semantics { contentDescription = "loading" },
+            .semantics { contentDescription = s.loading },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(360.dp).designSurface(color, design.hero))

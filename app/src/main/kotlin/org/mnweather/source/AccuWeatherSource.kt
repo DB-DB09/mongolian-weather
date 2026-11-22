@@ -5,6 +5,7 @@ package org.mnweather.source
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
 import org.mnweather.data.Day
@@ -28,14 +29,17 @@ class AccuWeatherSource(
 
     override suspend fun fetch(place: Place): WeatherData {
         val key = apiKey().trim().ifEmpty { throw FetchException(FetchError.NO_KEY) }
-        val auth = "apikey=$key&language=en&details=true"
         val location = resolveLocation(place, key)
         // The three requests are independent, so they run at the same time:
         // one round trip of waiting instead of three.
         return coroutineScope {
-            val current = async { http.get("$BASE/currentconditions/v1/${location.Key}?$auth") }
-            val daily = async { http.get("$BASE/forecasts/v1/daily/5day/${location.Key}?$auth&metric=true") }
-            val hourly = async { http.get("$BASE/forecasts/v1/hourly/12hour/${location.Key}?$auth&metric=true") }
+            val current = async { http.get(url("currentconditions/v1/${location.Key}", key, "details" to "true")) }
+            val daily = async {
+                http.get(url("forecasts/v1/daily/5day/${location.Key}", key, "details" to "true", "metric" to "true"))
+            }
+            val hourly = async {
+                http.get(url("forecasts/v1/hourly/12hour/${location.Key}", key, "details" to "true", "metric" to "true"))
+            }
             parse(
                 location = location,
                 currentBody = current.await(),
@@ -53,14 +57,21 @@ class AccuWeatherSource(
             if (parts.size == 2) return AccuLocation(parts[0], AccuTimeZone(parts[1]))
         }
         val location = decode<AccuLocation>(
-            http.get(
-                "$BASE/locations/v1/cities/geoposition/search" +
-                    "?apikey=$key&language=en&details=false&q=${place.lat},${place.lon}",
-            ),
+            http.get(url("locations/v1/cities/geoposition/search", key, "details" to "false", "q" to "${place.lat},${place.lon}")),
         )
         locationKeys.put(place.id, "${location.Key}|${location.TimeZone.Name}")
         return location
     }
+
+    /** Every value is URL-encoded, so a pasted key with stray characters can't break the request. */
+    private fun url(path: String, key: String, vararg params: Pair<String, String>): String =
+        BASE.toHttpUrl().newBuilder()
+            .addPathSegments(path)
+            .addQueryParameter("apikey", key)
+            .addQueryParameter("language", "en")
+            .apply { params.forEach { (name, value) -> addQueryParameter(name, value) } }
+            .build()
+            .toString()
 
     companion object {
         private const val BASE = "https://dataservice.accuweather.com"

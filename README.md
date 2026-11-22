@@ -87,6 +87,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
+| City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |
 | Open-Meteo and AccuWeather | `source/` |

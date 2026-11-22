@@ -3,7 +3,6 @@ package org.mnweather
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mnweather.data.Places
 import org.mnweather.source.AccuWeatherSource
@@ -38,12 +37,10 @@ class ParallelFetchTest {
     fun accuRequestsRunTogether() = runBlocking {
         val server = SlowServer(millis = 400)
         val source = AccuWeatherSource(apiKey = { "key" }, locationKeys = cachedKey, http = server)
-        val started = System.nanoTime()
         val weather = source.fetch(Places.ULAANBAATAR)
-        val tookMillis = (System.nanoTime() - started) / 1_000_000
         assertEquals(-5.0, weather.current.tempC, 0.0)
+        // All three were waiting at once. Checked by count, not by a stopwatch, so a slow
+        // machine can't make the test fail.
         assertEquals(3, server.mostAtOnce.get())
-        // One round trip of waiting (400 ms), not three (1200 ms).
-        assertTrue("took $tookMillis ms", tookMillis < 900)
     }
 }

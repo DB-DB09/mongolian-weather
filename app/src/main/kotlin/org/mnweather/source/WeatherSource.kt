@@ -1,14 +1,17 @@
 package org.mnweather.source
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.mnweather.data.Place
 import org.mnweather.data.WeatherData
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 interface WeatherSource {
     suspend fun fetch(place: Place): WeatherData
@@ -33,19 +36,41 @@ internal val sourceJson = Json {
  * Open so tests can stand in a fake server.
  */
 open class Http(private val client: OkHttpClient = sharedClient) {
-    open suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        try {
-            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                when {
-                    response.isSuccessful -> response.body.string()
-                    response.code == 401 || response.code == 403 -> throw FetchException(FetchError.BAD_KEY)
-                    // AccuWeather answers 503 when a key's daily quota is used up.
-                    response.code == 429 || response.code == 503 -> throw FetchException(FetchError.QUOTA)
-                    else -> throw FetchException(FetchError.SERVER)
-                }
-            }
-        } catch (_: IOException) {
-            throw FetchException(FetchError.NETWORK)
+    open suspend fun get(url: String): String {
+        val request = try {
+            Request.Builder().url(url).build()
+        } catch (_: IllegalArgumentException) {
+            throw FetchException(FetchError.SERVER)
+        }
+        val call = client.newCall(request)
+        // Asynchronous, so cancelling the coroutine (another city picked, screen left)
+        // cancels the request itself instead of leaving a thread waiting on the network.
+        return suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        cont.resumeWithException(FetchException(FetchError.NETWORK))
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        val result = try {
+                            response.use { r ->
+                                when {
+                                    r.isSuccessful -> Result.success(r.body.string())
+                                    r.code == 401 || r.code == 403 -> Result.failure(FetchException(FetchError.BAD_KEY))
+                                    // AccuWeather answers 503 when a key's daily quota is used up.
+                                    r.code == 429 || r.code == 503 -> Result.failure(FetchException(FetchError.QUOTA))
+                                    else -> Result.failure(FetchException(FetchError.SERVER))
+                                }
+                            }
+                        } catch (_: IOException) {
+                            Result.failure(FetchException(FetchError.NETWORK))
+                        }
+                        cont.resumeWith(result)
+                    }
+                },
+            )
         }
     }
 

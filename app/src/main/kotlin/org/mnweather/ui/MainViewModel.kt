@@ -80,8 +80,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             // When following the device, finding it runs alongside the download for the place
-            // already shown. A slow location fix (up to 12 s) used to hold up the weather;
-            // now it only matters if the device has actually moved.
+            // already shown, so a slow location fix (up to 12 s) never holds up the weather.
+            // Only if the device has moved does a second download follow.
             val moved = if (state.value.settings.followLocation) async { movedPlace() } else null
             try {
                 val settings = state.value.settings

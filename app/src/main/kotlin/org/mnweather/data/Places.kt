@@ -1,8 +1,9 @@
 package org.mnweather.data
 
 /**
- * Mongolian cities built into the app. Open-Meteo's geocoder returns nothing
- * for Cyrillic queries, so this list is what makes Cyrillic search work.
+ * Cities built into the app: Mongolia, China, Russia and Kazakhstan, with Mongolian names.
+ * Open-Meteo's geocoder returns nothing for Cyrillic queries, so these lists are what make
+ * Cyrillic search work.
  */
 object Places {
     val ULAANBAATAR = Place("Ulaanbaatar", "Улаанбаатар", "ᠤᠯᠠᠭᠠᠨᠪᠠᠭᠠᠲᠤᠷ", 47.9184, 106.9177, country = "MN")
@@ -99,11 +100,11 @@ object Places {
     )
 
     /** Built-in cities by country, in the order the search screen lists them. */
-    val byCountry: List<Pair<String, List<Place>>> get() =
+    val byCountry: List<Pair<String, List<Place>>> =
         listOf("MN" to mongolia, "CN" to china, "RU" to russia, "KZ" to kazakhstan)
 
     /** Every built-in city. */
-    val all: List<Place> get() = byCountry.flatMap { it.second }
+    val all: List<Place> = byCountry.flatMap { it.second }
 
     fun searchBuiltIn(query: String): List<Place> {
         val q = query.trim()

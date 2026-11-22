@@ -4,10 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -66,17 +66,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -145,10 +140,7 @@ private fun Option(
                 .alpha(if (enabled) 1f else 0.45f)
                 .background(if (selected) colors.primaryContainer.copy(alpha = 0.45f) else colors.surfaceContainer)
                 .clickable(enabled = enabled, onClick = onClick)
-                .semantics {
-                    role = Role.RadioButton
-                    this.selected = selected
-                }
+                .semantics { choiceSemantics(showIndicator, selected) }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -166,13 +158,10 @@ private fun Option(
                 borderColor = if (selected) colors.primary else design.border ?: colors.surfaceContainerHighest,
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .semantics {
-                role = Role.RadioButton
-                this.selected = selected
-            }
+            .semantics { choiceSemantics(showIndicator, selected) }
             .padding(16.dp)
     val check: @Composable () -> Unit = {
-        if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
+        if (showIndicator && selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
     }
     if (LocalStrings.current.vertical) {
         Column(
@@ -193,6 +182,15 @@ private fun Option(
             check()
         }
     }
+}
+
+/**
+ * Choices (language, theme…) are announced as radio buttons with their state; plain
+ * actions without an indicator, like a search result, as buttons.
+ */
+private fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.choiceSemantics(isChoice: Boolean, selected: Boolean) {
+    role = if (isChoice) Role.RadioButton else Role.Button
+    if (isChoice) this.selected = selected
 }
 
 /** True inside [OptionGroup], where options draw as list rows rather than separate cards. */
@@ -255,16 +253,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun OptionModifier(): Modifier =
     if (LocalStrings.current.vertical) Modifier.heightIn(max = 280.dp) else Modifier.fillMaxWidth()
-
-/** Lays out a group of choices: stacked normally, side by side for vertical script. */
-@Composable
-private fun ChoiceGroup(content: @Composable () -> Unit) {
-    if (LocalStrings.current.vertical) {
-        Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-    }
-}
 
 /** A heading with smaller text after it, following the script direction. */
 @Composable
@@ -905,7 +893,7 @@ private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -
     val s = LocalStrings.current
     if (s.vertical) {
         places.forEach { place ->
-            Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp)) {
+            Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp), showIndicator = false) {
                 ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
             }
         }

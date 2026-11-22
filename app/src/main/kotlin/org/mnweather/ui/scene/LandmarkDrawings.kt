@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
-import org.mnweather.data.Condition
 import org.mnweather.data.Landmark
 import kotlin.math.PI
 import kotlin.math.cos
@@ -70,17 +69,13 @@ private class Pen(val cx: Float, val gy: Float, val s: Float, val spec: SceneSpe
     /** A building color under today's sky. */
     fun color(argb: Long): Color {
         var c = Color(argb)
-        if (spec.condition !in OPEN_SKY) c = lerp(c, Color(0xFF6B7380), 0.2f)
+        if (spec.condition.isOvercast) c = lerp(c, Color(0xFF6B7380), 0.2f)
         if (night) c = lerp(c, Color(0xFF0B1226), 0.6f)
         return c
     }
 
     /** Dark glass by day, warm light at night. */
     val window get() = if (night) Color(0xFFFFC56B) else color(0xFF4A4540)
-
-    private companion object {
-        val OPEN_SKY = setOf(Condition.CLEAR, Condition.PARTLY_CLOUDY, Condition.WIND, Condition.HAZE)
-    }
 }
 
 private fun DrawScope.box(p: Pen, x0: Float, y0: Float, x1: Float, y1: Float, c: Color) =
