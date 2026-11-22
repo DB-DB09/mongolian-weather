@@ -29,12 +29,7 @@ internal val sourceJson = Json {
 }
 
 /** Plain GET that converts failures to [FetchError], so URLs and keys never reach the UI. */
-class Http(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build(),
-) {
+class Http(private val client: OkHttpClient = sharedClient) {
     suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { response ->
@@ -49,5 +44,13 @@ class Http(
         } catch (_: IOException) {
             throw FetchException(FetchError.NETWORK)
         }
+    }
+
+    private companion object {
+        /** One client for every source, so they share connections and threads. */
+        val sharedClient: OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
     }
 }

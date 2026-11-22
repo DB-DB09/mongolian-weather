@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.mnweather.data.AppTheme
 import org.mnweather.i18n.LocalStrings
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private fun App(vm: MainViewModel) {
         val state by vm.state.collectAsStateWithLifecycle()
         val theme = state.settings.theme
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppVisible() }
 
         LaunchedEffect(theme) {
             val transparent = Color.Transparent.toArgb()

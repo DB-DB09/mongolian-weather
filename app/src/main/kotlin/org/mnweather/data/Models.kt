@@ -1,6 +1,8 @@
 package org.mnweather.data
 
 import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.ZoneId
 
 /** Weather every source maps into. A null value hides that part of the UI. */
 @Serializable
@@ -48,6 +50,23 @@ data class Day(
     val sunriseSec: Long? = null,
     val sunsetSec: Long? = null,
 )
+
+/** The place's own time zone, or the phone's if the name is unknown. */
+fun WeatherData.zone(): ZoneId = runCatching { ZoneId.of(timeZone) }.getOrDefault(ZoneId.systemDefault())
+
+/**
+ * Drops hours that have already ended and days before today, so saved data that's
+ * hours old never labels the past as "now" or shows yesterday's high and low.
+ */
+fun WeatherData.trimmedTo(nowMillis: Long): WeatherData {
+    val nowSec = nowMillis / 1000
+    val zone = zone()
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+    return copy(
+        hourly = hourly.filter { it.epochSec + 3600 > nowSec },
+        daily = daily.filter { !Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate().isBefore(today) },
+    )
+}
 
 @Serializable
 data class AirQuality(val usAqi: Int, val pm25: Double? = null, val pm10: Double? = null)

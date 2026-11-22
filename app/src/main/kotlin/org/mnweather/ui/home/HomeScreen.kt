@@ -46,7 +46,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -64,6 +64,8 @@ import org.mnweather.data.Hour
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
+import org.mnweather.data.trimmedTo
+import org.mnweather.data.zone
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
 import org.mnweather.i18n.aqiLevel
@@ -99,7 +101,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
 ) {
     val s = LocalStrings.current
-    val weather = state.weather
+    val weather = state.weather?.trimmedTo(System.currentTimeMillis())
     val placeName = state.settings.place.displayName(state.settings.lang)
 
     if (s.vertical) {
@@ -268,15 +270,14 @@ private val onSceneShadow = Shadow(Color(0x66000000), Offset(0f, 2f), 8f)
 
 private fun sceneFor(w: WeatherData) = SceneSpec(w.current.condition, TempBand.of(w.current.tempC), w.current.isDay)
 
-private fun Hour.label(zone: ZoneId, s: Strings, index: Int): String =
-    if (index == 0) s.now else DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(epochSec).atZone(zone))
+/** "Now" only for the hour that's under way; AccuWeather's list starts at the next hour. */
+private fun Hour.label(zone: ZoneId, s: Strings, nowSec: Long): String =
+    if (epochSec <= nowSec) s.now else DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(epochSec).atZone(zone))
 
 private fun Day.label(zone: ZoneId, s: Strings): String {
     val date = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
     return if (date == LocalDate.now(zone)) s.today else s.weekdays[date.dayOfWeek.value - 1]
 }
-
-private fun WeatherData.zone(): ZoneId = runCatching { ZoneId.of(timeZone) }.getOrDefault(ZoneId.systemDefault())
 
 private fun clock(sec: Long, zone: ZoneId) =
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(sec).atZone(zone))
@@ -297,10 +298,12 @@ private fun HorizontalContent(w: WeatherData, error: FetchError?) {
     ) {
         error?.let { StaleBanner(it, Modifier.fillMaxWidth()) }
         Hero(w)
-        Card {
-            Text(s.hourly, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+        if (w.hourly.isNotEmpty()) {
+            Card {
+                Text(s.hourly, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+            }
         }
         if (w.daily.isNotEmpty()) {
             Card {
@@ -387,10 +390,11 @@ private fun HourCells(w: WeatherData) {
     fun norm(t: Double) = if (hi == lo) 0.5f else ((t - lo) / (hi - lo)).toFloat()
 
     val anyRain = w.hourly.any { (it.precipPct ?: 0) > 0 }
+    val nowSec = System.currentTimeMillis() / 1000
     w.hourly.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                h.label(zone, s, i),
+                h.label(zone, s, nowSec),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -531,7 +535,7 @@ private fun metricTiles(w: WeatherData): List<Metric> {
     val set = today?.sunsetSec
     if (rise != null && set != null) {
         tiles += Metric(s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
-            SunArc(rise, set, w.fetchedAtMillis / 1000, it)
+            SunArc(rise, set, System.currentTimeMillis() / 1000, it)
         }
     }
     c.pressureHpa?.let { tiles += Metric(s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
@@ -657,8 +661,10 @@ private fun VerticalContent(w: WeatherData, error: FetchError?) {
             VerticalHero(w, Modifier.width(heroWidth).fillMaxHeight())
             // Forecasts stack to fill the tall screen; each scrolls sideways on its own.
             Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+                if (w.hourly.isNotEmpty()) {
+                    VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
+                        Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+                    }
                 }
                 if (w.daily.isNotEmpty()) {
                     VerticalSection(s.daily, Modifier.fillMaxWidth().weight(1f)) {
@@ -788,7 +794,7 @@ private fun LoadingPlaceholders() {
         Modifier
             .fillMaxSize()
             .padding(start = 12.dp, end = 12.dp)
-            .alpha(pulse)
+            .graphicsLayer { alpha = pulse }
             .semantics { contentDescription = "loading" },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

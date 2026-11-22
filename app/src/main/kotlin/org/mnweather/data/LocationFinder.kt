@@ -39,7 +39,8 @@ class LocationFinder(private val context: Context) {
         val providers = buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
-            add(LocationManager.GPS_PROVIDER)
+            // Before Android 12, GPS needs precise location permission, and asking without it throws.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.GPS_PROVIDER)
         }.filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
 
         // Age comes from the elapsed-time clock: a fix's wall-clock time can be wrong.
@@ -53,7 +54,16 @@ class LocationFinder(private val context: Context) {
         return withTimeoutOrNull(TOTAL_TIMEOUT_MILLIS) {
             var fresh: Location? = null
             for (provider in providers) {
-                fresh = withTimeoutOrNull(PROVIDER_TIMEOUT_MILLIS) { current(manager, provider) }
+                fresh = withTimeoutOrNull(PROVIDER_TIMEOUT_MILLIS) {
+                    // Permission can be revoked while the app is open; that counts as no fix.
+                    try {
+                        current(manager, provider)
+                    } catch (_: SecurityException) {
+                        null
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                }
                 if (fresh != null) break
             }
             fresh

@@ -58,8 +58,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
+    private var locateJob: Job? = null
 
-    init {
+    /**
+     * Called whenever the app comes to the foreground, including at launch, so data
+     * left from hours ago is updated without a pull. Data under 30 minutes old is kept.
+     */
+    fun onAppVisible() {
         if (state.value.settings.onboarded) refresh(force = false)
     }
 
@@ -68,6 +73,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val s = state.value
         val age = s.weather?.let { System.currentTimeMillis() - it.fetchedAtMillis }
         if (!force && age != null && age < FRESH_MILLIS) return
+        // Returning to the app shouldn't restart a refresh that's already under way.
+        if (!force && refreshJob?.isActive == true) return
 
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
@@ -97,7 +104,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Finds the device, switches to following it, and calls [onFound] so the screen can close. */
     fun useMyLocation(onFound: () -> Unit) {
-        viewModelScope.launch {
+        locateJob?.cancel()
+        locateJob = viewModelScope.launch {
             _state.update { it.copy(locating = true, locationProblem = null) }
             val location = locator.locate()
             if (location == null) {
@@ -169,6 +177,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectPlace(place: Place) {
+        // A city picked while "use my location" is still searching wins over the search.
+        locateJob?.cancel()
+        _state.update { it.copy(locating = false) }
         edit { it.copy(place = place, followLocation = false) }
         val s = state.value.settings
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
