@@ -41,6 +41,13 @@ inspired by Pixel Weather, and the data sources were informed by
   WHO sun advice for UV), a 24-hour chart, and more where the data allows: PM2.5 and PM10 and
   the AQI scale, coming days' UV, a wind compass, dew point, daylight length and the coming
   days' sun times, and the pressure trend.
+- **Week page:** tapping a day opens a trend of highs and lows across the days, and the chosen
+  day's feels-like range, precipitation chance and amount, strongest wind, UV and sun times.
+- **About pages:** each detail page links to an explanation of the measure: for air quality,
+  what PM2.5 and PM10 are, short- and long-term health effects, and which masks help, with a
+  drawn picture (N95/KN95/FFP2 versus surgical or cloth). Health content follows the WHO, US EPA
+  and US CDC/NIOSH, and each page names its sources. In traditional script these pages show the
+  Cyrillic text for now, with a note saying so.
 - **Home-screen widgets:** Clock and weather (4×2: time, date and today's weather), Today
   (2×2) and Forecast (4×2: current weather and five days), drawn over the place's weather
   picture. The clock is Android's own, so it keeps time without the app; the date follows
@@ -104,7 +111,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
 | Home-screen widgets | `widget/Widgets.kt`, `res/layout/widget_*.xml` |
-| Detail pages | `ui/detail/DetailScreen.kt` |
+| Detail, week and about pages | `ui/detail/`, text in `i18n/Explainers.kt` |
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |

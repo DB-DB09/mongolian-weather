@@ -57,6 +57,12 @@ data class Day(
     val uvMax: Double? = null,
     val sunriseSec: Long? = null,
     val sunsetSec: Long? = null,
+    val feelsMinC: Double? = null,
+    val feelsMaxC: Double? = null,
+    /** Rain and melted snow over the day. */
+    val precipMm: Double? = null,
+    val windMaxMs: Double? = null,
+    val windFromDeg: Double? = null,
 )
 
 /** The place's own time zone, or the phone's if the name is unknown. */

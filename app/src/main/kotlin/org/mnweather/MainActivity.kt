@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -40,6 +41,7 @@ import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.MainViewModel
 import org.mnweather.ui.detail.Detail
 import org.mnweather.ui.detail.DetailScreen
+import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.SearchScreen
@@ -77,11 +79,12 @@ class MainActivity : ComponentActivity() {
             ) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var detail by rememberSaveable { mutableStateOf(Detail.AIR) }
+                var day by rememberSaveable { mutableIntStateOf(0) }
                 val closeSettings = {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL) { screen = Screen.HOME }
+                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK) { screen = Screen.HOME }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
 
                 Box(
@@ -140,6 +143,12 @@ class MainActivity : ComponentActivity() {
                             detail = detail,
                             onBack = { screen = Screen.HOME },
                         )
+                        shown == Screen.WEEK -> WeekScreen(
+                            weather = state.weather,
+                            selected = day,
+                            onSelect = { day = it },
+                            onBack = { screen = Screen.HOME },
+                        )
                         shown == Screen.SEARCH -> SearchScreen(
                             lang = state.settings.lang,
                             query = state.query,
@@ -168,6 +177,10 @@ class MainActivity : ComponentActivity() {
                                 detail = it
                                 screen = Screen.DETAIL
                             },
+                            onOpenDay = {
+                                day = it
+                                screen = Screen.WEEK
+                            },
                         )
                     }
                     }
@@ -177,5 +190,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK }
 }

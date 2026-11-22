@@ -101,6 +101,9 @@ import kotlin.math.sin
 /** Opens a tile's detail page; provided by [HomeScreen]. */
 private val LocalOpenDetail = compositionLocalOf<(Detail) -> Unit> { {} }
 
+/** Opens the week page at a day (its index in the daily list); provided by [HomeScreen]. */
+private val LocalOpenDay = compositionLocalOf<(Int) -> Unit> { {} }
+
 /** The time the home screen is drawn for. Ticks every minute; see [rememberMinuteClock]. */
 private val LocalNowMillis = compositionLocalOf { System.currentTimeMillis() }
 
@@ -126,6 +129,7 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDetail: (Detail) -> Unit,
+    onOpenDay: (Int) -> Unit,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -133,7 +137,7 @@ fun HomeScreen(
     val placeName = state.settings.place.displayName(state.settings.lang)
     val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
 
-    CompositionLocalProvider(LocalNowMillis provides now, LocalOpenDetail provides onOpenDetail) {
+    CompositionLocalProvider(LocalNowMillis provides now, LocalOpenDetail provides onOpenDetail, LocalOpenDay provides onOpenDay) {
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
@@ -350,7 +354,10 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
                 val lo = w.daily.minOf { it.minC }
                 val hi = w.daily.maxOf { it.maxC }
                 val anyRain = w.daily.any { (it.precipPct ?: 0) > 0 }
-                w.daily.forEach { DayRow(it, zone, lo, hi, anyRain) }
+                val open = LocalOpenDay.current
+                w.daily.forEachIndexed { i, day ->
+                    DayRow(day, zone, lo, hi, anyRain, Modifier.clickable { open(i) })
+                }
             }
         }
         val tiles = metricTiles(w)
@@ -467,9 +474,9 @@ private fun HourCells(w: WeatherData) {
 }
 
 @Composable
-private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double, rainColumn: Boolean) {
+private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double, rainColumn: Boolean, modifier: Modifier) {
     val s = LocalStrings.current
-    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             d.label(zone, s),
             Modifier.width(78.dp),
@@ -715,7 +722,8 @@ private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchErro
                         Row(Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
                             val lo = w.daily.minOf { it.minC }
                             val hi = w.daily.maxOf { it.maxC }
-                            w.daily.forEach { DayColumn(it, zone, lo, hi) }
+                            val open = LocalOpenDay.current
+                            w.daily.forEachIndexed { i, day -> DayColumn(day, zone, lo, hi, Modifier.clickable { open(i) }) }
                         }
                     }
                 }
@@ -799,10 +807,10 @@ private fun VerticalSection(title: String, modifier: Modifier, content: @Composa
 }
 
 @Composable
-private fun DayColumn(d: Day, zone: ZoneId, lo: Double, hi: Double) {
+private fun DayColumn(d: Day, zone: ZoneId, lo: Double, hi: Double, modifier: Modifier) {
     val s = LocalStrings.current
     Column(
-        Modifier.fillMaxHeight().width(58.dp),
+        modifier.fillMaxHeight().width(58.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

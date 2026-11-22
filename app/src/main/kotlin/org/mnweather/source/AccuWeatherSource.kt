@@ -128,6 +128,15 @@ class AccuWeatherSource(
                         uvMax = d.AirAndPollen.firstOrNull { it.Name == "UVIndex" }?.Value?.toDouble(),
                         sunriseSec = d.Sun?.EpochRise,
                         sunsetSec = d.Sun?.EpochSet,
+                        feelsMinC = d.RealFeelTemperature?.Minimum?.Value,
+                        feelsMaxC = d.RealFeelTemperature?.Maximum?.Value,
+                        precipMm = listOfNotNull(d.Day?.TotalLiquid?.Value, d.Night?.TotalLiquid?.Value)
+                            .takeIf { it.isNotEmpty() }?.sum(),
+                        // The windier half of the day, and where that wind comes from.
+                        windMaxMs = listOfNotNull(d.Day?.Wind, d.Night?.Wind)
+                            .maxByOrNull { it.Speed?.Value ?: 0.0 }?.Speed?.Value?.let(::kmhToMs),
+                        windFromDeg = listOfNotNull(d.Day?.Wind, d.Night?.Wind)
+                            .maxByOrNull { it.Speed?.Value ?: 0.0 }?.Direction?.Degrees?.toDouble(),
                     )
                 },
                 fetchedAtMillis = nowMillis,
@@ -212,6 +221,7 @@ data class AccuDay(
     val EpochDate: Long,
     val Sun: AccuSun? = null,
     val Temperature: AccuTemperatureRange? = null,
+    val RealFeelTemperature: AccuTemperatureRange? = null,
     val Day: AccuHalfDay? = null,
     val Night: AccuHalfDay? = null,
     val AirAndPollen: List<AccuAirAndPollen> = emptyList(),
@@ -221,6 +231,12 @@ data class AccuDay(
 
 @Serializable data class AccuTemperatureRange(val Minimum: AccuValue? = null, val Maximum: AccuValue? = null)
 
-@Serializable data class AccuHalfDay(val Icon: Int? = null, val PrecipitationProbability: Int? = null)
+@Serializable
+data class AccuHalfDay(
+    val Icon: Int? = null,
+    val PrecipitationProbability: Int? = null,
+    val Wind: AccuHourWind? = null,
+    val TotalLiquid: AccuValue? = null,
+)
 
 @Serializable data class AccuAirAndPollen(val Name: String? = null, val Value: Int? = null)

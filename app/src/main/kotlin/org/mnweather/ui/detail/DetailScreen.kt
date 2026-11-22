@@ -1,6 +1,20 @@
 package org.mnweather.ui.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import org.mnweather.data.AppLang
+import org.mnweather.i18n.Topic
+import org.mnweather.i18n.explainer
+import org.mnweather.i18n.stringsFor
+import org.mnweather.ui.text.VerticalText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -79,9 +93,16 @@ fun Detail.title(s: Strings): String = when (this) {
 @Composable
 fun DetailScreen(weather: WeatherData?, detail: Detail, onBack: () -> Unit) {
     val s = LocalStrings.current
+    var about by rememberSaveable { mutableStateOf(false) }
+    BackHandler(about) { about = false }
+    if (about) {
+        ScreenFrame("${s.about} · ${detail.title(s)}", onBack = { about = false }) { AboutPage(Topic.valueOf(detail.name)) }
+        return
+    }
     ScreenFrame(detail.title(s), onBack) {
         val w = weather?.trimmedTo(System.currentTimeMillis()) ?: return@ScreenFrame
         DetailLayout {
+            AboutLink(detail.title(s)) { about = true }
             when (detail) {
                 Detail.AIR -> AirDetail(w)
                 Detail.UV -> UvDetail(w)
@@ -98,7 +119,7 @@ fun DetailScreen(weather: WeatherData?, detail: Detail, onBack: () -> Unit) {
 // ---- Layout: cards stack down the page, or run left to right for vertical script ----
 
 @Composable
-private fun DetailLayout(content: @Composable () -> Unit) {
+internal fun DetailLayout(content: @Composable () -> Unit) {
     if (LocalStrings.current.vertical) {
         Row(
             Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()).padding(12.dp),
@@ -113,7 +134,7 @@ private fun DetailLayout(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun DetailCard(title: String? = null, content: @Composable () -> Unit) {
+internal fun DetailCard(title: String? = null, content: @Composable () -> Unit) {
     if (LocalStrings.current.vertical) {
         Row(
             Modifier.fillMaxHeight().designSurface().padding(16.dp),
@@ -135,7 +156,7 @@ private fun DetailCard(title: String? = null, content: @Composable () -> Unit) {
 
 /** The big value, then its level and what it means. */
 @Composable
-private fun Summary(value: String, level: String?, explanation: String?, levelColor: Color? = null) {
+internal fun Summary(value: String, level: String?, explanation: String?, levelColor: Color? = null) {
     val vertical = LocalStrings.current.vertical
     DetailCard {
         Text(value, style = MaterialTheme.typography.displaySmall)
@@ -157,7 +178,7 @@ private fun Summary(value: String, level: String?, explanation: String?, levelCo
 
 /** A label and its value: side by side normally, label above value for vertical script. */
 @Composable
-private fun InfoRow(label: String, value: String, highlight: Boolean = false, dot: Color? = null) {
+internal fun InfoRow(label: String, value: String, highlight: Boolean = false, dot: Color? = null) {
     val weight = if (highlight) FontWeight.SemiBold else FontWeight.Normal
     if (LocalStrings.current.vertical) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -333,6 +354,67 @@ private fun VisibilityDetail(w: WeatherData) {
     )
 }
 
+// ---- About pages ----
+
+/** A card that opens the page explaining this measure. */
+@Composable
+private fun AboutLink(title: String, onClick: () -> Unit) {
+    val s = LocalStrings.current
+    val content: @Composable () -> Unit = {
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        ScriptText("${s.about} · $title", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    }
+    val modifier = Modifier.designSurface().clickable(onClick = onClick).padding(16.dp)
+    if (s.vertical) {
+        Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    } else {
+        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    }
+}
+
+/**
+ * What a measure is and what it means for health. The text is horizontal in every script:
+ * traditional script shows the Cyrillic text, with a note saying so.
+ */
+@Composable
+private fun AboutPage(topic: Topic) {
+    val s = LocalStrings.current
+    val textLang = if (s.lang == AppLang.TRADITIONAL) AppLang.CYRILLIC else s.lang
+    val text = explainer(topic, textLang)
+    val captions = stringsFor(textLang)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (s.explainerScriptNote.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                VerticalText(s.explainerScriptNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        text.sections.forEach { section ->
+            Column(
+                Modifier.fillMaxWidth().designSurface().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(section.heading, style = MaterialTheme.typography.titleSmall)
+                if (section.showMasks) MaskPicture(captions)
+                section.body.forEach { line ->
+                    if (line.startsWith("•")) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("•", style = MaterialTheme.typography.bodyMedium)
+                            Text(line.removePrefix("•").trim(), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        Text(line, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        Text(text.sources, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 // ---- Chart ----
 
 private class ChartPoint(val epochSec: Long, val value: Double)
@@ -458,15 +540,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawArrow(center: O
 
 // ---- Small helpers ----
 
-private fun clock(sec: Long, zone: ZoneId): String =
+internal fun clock(sec: Long, zone: ZoneId): String =
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(sec).atZone(zone))
 
-private fun duration(seconds: Long, s: Strings): String {
+internal fun duration(seconds: Long, s: Strings): String {
     val minutes = seconds / 60
     return "${minutes / 60} ${s.hourUnit} ${minutes % 60} ${s.minuteUnit}"
 }
 
-private fun dayName(epochSec: Long, zone: ZoneId, s: Strings): String {
+internal fun dayName(epochSec: Long, zone: ZoneId, s: Strings): String {
     val date = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
     return if (date == LocalDate.now(zone)) s.today else s.weekdays[date.dayOfWeek.value - 1]
 }

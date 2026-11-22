@@ -13,6 +13,7 @@ import org.mnweather.data.Condition
  * The traditional spellings are drafts that a fluent reader should review.
  */
 data class Strings(
+    val lang: AppLang,
     val vertical: Boolean,
     val appName: String,
     val settings: String,
@@ -66,6 +67,13 @@ data class Strings(
     val pressureSteady: String,
     val noHourly: String,
     val scale: String,
+    val precipitation: String,
+    val precipChance: String,
+    val mmUnit: String,
+    val notEnough: String,
+    val maskSurgical: String,
+    /** Shown on explainer pages in traditional script, whose text is in Cyrillic for now. */
+    val explainerScriptNote: String,
     /** Health advice for each US AQI level, from the US EPA's guidance. */
     val aqiAdvice: List<String>,
     /** Sun protection for each UV level, from the WHO's guidance. */
@@ -136,6 +144,7 @@ private const val CREDITS =
         "Font: Noto Sans Mongolian (SIL OFL 1.1)."
 
 val Cyrillic = Strings(
+    lang = AppLang.CYRILLIC,
     vertical = false,
     appName = "Цаг агаар",
     settings = "Тохиргоо",
@@ -189,6 +198,12 @@ val Cyrillic = Strings(
     pressureSteady = "Тогтвортой",
     noHourly = "Энэ эх сурвалж цаг тутмын мэдээ өгдөггүй.",
     scale = "Түвшин",
+    precipitation = "Хур тунадас",
+    precipChance = "Хур тунадасны магадлал",
+    mmUnit = "мм",
+    notEnough = "Хангалтгүй",
+    maskSurgical = "Мэс заслын, даавуун",
+    explainerScriptNote = "",
     aqiAdvice = listOf(
         "Агаарын чанар сайн. Гадаа байхад тохиромжтой.",
         "Ихэнх хүнд тохиромжтой. Онцгой мэдрэг хүмүүс гадаа удаан ачаалал багасгах нь зүйтэй.",
@@ -277,6 +292,7 @@ val Cyrillic = Strings(
 )
 
 val Traditional = Cyrillic.copy(
+    lang = AppLang.TRADITIONAL,
     vertical = true,
     appName = "ᠴᠠᠭ ᠠᠭᠠᠷ",
     settings = "ᠲᠣᠬᠢᠷᠭᠠᠭ᠎ᠠ",
@@ -329,6 +345,12 @@ val Traditional = Cyrillic.copy(
     pressureSteady = "ᠲᠣᠭᠲᠠᠪᠤᠷᠢᠲᠠᠢ",
     noHourly = "ᠴᠠᠭ\u202Fᠤᠨ ᠮᠡᠳᠡᠭᠡ ᠦᠭᠡᠢ",
     scale = "ᠲᠦᠪᠰᠢᠨ",
+    precipitation = "ᠬᠤᠷ ᠲᠤᠨᠠᠳᠠᠰᠤ",
+    precipChance = "ᠬᠤᠷ ᠲᠤᠨᠠᠳᠠᠰᠤ\u202Fᠶᠢᠨ ᠮᠠᠭᠠᠳᠯᠠᠯ",
+    mmUnit = "mm",
+    notEnough = "ᠬᠠᠩᠭᠠᠯᠲᠠ ᠦᠭᠡᠢ",
+    maskSurgical = "ᠡᠮᠨᠡᠯᠭᠡ\u202Fᠶᠢᠨ ᠮᠠᠰᠺ",
+    explainerScriptNote = "ᠺᠢᠷᠢᠯ ᠦᠰᠦᠭ\u202Fᠢᠶᠡᠷ",
     aqiAdvice = listOf(
         "ᠭᠠᠳᠠᠨ\u180Eᠠ ᠪᠠᠢᠬᠤ\u202Fᠳᠤ ᠰᠠᠢᠨ",
         "ᠮᠡᠳᠡᠷᠡᠮᠲᠡᠭᠡᠢ ᠬᠦᠮᠦᠨ ᠪᠣᠯᠭᠣᠮᠵᠢᠯᠠᠬᠤ",
@@ -422,6 +444,7 @@ val Traditional = Cyrillic.copy(
 )
 
 val English = Strings(
+    lang = AppLang.ENGLISH,
     vertical = false,
     appName = "Weather",
     settings = "Settings",
@@ -475,6 +498,12 @@ val English = Strings(
     pressureSteady = "Steady",
     noHourly = "This source doesn't give hour-by-hour values for this.",
     scale = "Scale",
+    precipitation = "Precipitation",
+    precipChance = "Chance of precipitation",
+    mmUnit = "mm",
+    notEnough = "Not enough",
+    maskSurgical = "Surgical or cloth",
+    explainerScriptNote = "",
     aqiAdvice = listOf(
         "Air quality is good. A fine time to be outside.",
         "Fine for most people. Unusually sensitive people should consider less prolonged exertion outdoors.",

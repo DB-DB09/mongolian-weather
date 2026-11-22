@@ -192,6 +192,9 @@ class NamemSource(
                     precipPct = listOfNotNull(d.nightChance.double(), d.dayChance.double()).maxOrNull()?.toInt(),
                     sunriseSec = sun?.first,
                     sunsetSec = sun?.second,
+                    feelsMinC = listOfNotNull(d.nightFeels.double(), d.dayFeels.double()).minOrNull(),
+                    feelsMaxC = listOfNotNull(d.nightFeels.double(), d.dayFeels.double()).maxOrNull(),
+                    windMaxMs = listOfNotNull(d.nightWind.double(), d.dayWind.double()).maxOrNull(),
                 )
             }.sortedBy { it.epochSec }
 
@@ -343,4 +346,8 @@ private data class NamemDayDto(
     @SerialName("ww_d") val dayCode: JsonElement? = null,
     @SerialName("ww_n_per") val nightChance: JsonElement? = null,
     @SerialName("ww_d_per") val dayChance: JsonElement? = null,
+    @SerialName("tem_n_feel") val nightFeels: JsonElement? = null,
+    @SerialName("tem_d_feel") val dayFeels: JsonElement? = null,
+    @SerialName("wnd_n") val nightWind: JsonElement? = null,
+    @SerialName("wnd_d") val dayWind: JsonElement? = null,
 )
