@@ -184,8 +184,9 @@ private fun views(context: Context, manager: AppWidgetManager, id: Int, kind: Wi
         SceneSpec(it.current.condition, TempBand.of(it.current.tempC), it.current.isDay, data.landmark)
     } ?: SceneSpec(Condition.CLEAR, TempBand.MILD, isDay = true, landmark = data.landmark)
     val spec = when (kind) {
-        // The clock and date fill the left, so the building stands in the open middle.
-        WidgetKind.CLOCK -> base.copy(buildingX = 0.5f)
+        // The clock and date fill the left and the temperature the right, so the building
+        // and the sun or moon stand in the open middle.
+        WidgetKind.CLOCK -> base.copy(buildingX = 0.5f, sunX = 0.56f)
         // The temperature fills the top left, so the building stands to the right.
         WidgetKind.TODAY -> base.copy(buildingX = 0.7f)
         // Rows of days cover the whole picture, so no building.

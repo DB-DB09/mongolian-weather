@@ -1,0 +1,176 @@
+package org.mnweather.ui.detail
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.mnweather.i18n.ExplainerPicture
+import org.mnweather.i18n.Strings
+import org.mnweather.ui.home.AqiStops
+import org.mnweather.ui.home.UvStops
+import kotlin.math.min
+
+/** The picture for an explainer section, drawn in code like the app's other pictures. */
+@Composable
+internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
+    when (picture) {
+        ExplainerPicture.MASKS -> MaskPicture(s)
+        ExplainerPicture.AQI_SCALE -> ScaleTable(
+            listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").mapIndexed { i, range ->
+                Triple(AqiStops[i], range, s.aqiLevels[i])
+            },
+        )
+        ExplainerPicture.UV_SCALE -> ScaleTable(
+            listOf("0–2", "3–5", "6–7", "8–10", "11+").mapIndexed { i, range -> Triple(UvStops[i], range, s.uvLevels[i]) },
+        )
+        ExplainerPicture.FROSTBITE -> FrostbiteChart(s)
+        ExplainerPicture.LAYERS -> LayersPicture()
+    }
+}
+
+/** A color key: one row per level, with its range and name. */
+@Composable
+private fun ScaleTable(rows: List<Triple<Color, String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // The whole scale as one bar, then the key.
+        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
+            rows.forEach { (color, _, _) -> Box(Modifier.weight(1f).height(10.dp).background(color)) }
+        }
+        rows.forEach { (color, range, name) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(color))
+                Text(range, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+                Text(name, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private class FrostRow(val range: String, val minutes: String, val longest: Float, val color: Color)
+
+/**
+ * How soon exposed skin can freeze at each wind chill, after Environment and Climate Change
+ * Canada: bars shrink as the time does.
+ */
+@Composable
+private fun FrostbiteChart(s: Strings) {
+    val rows = listOf(
+        FrostRow("−28 … −39°", "10–30 ${s.minuteUnit}", 30f, Color(0xFF6FA8DC)),
+        FrostRow("−40 … −47°", "5–10 ${s.minuteUnit}", 10f, Color(0xFF4A7FC1)),
+        FrostRow("−48 … −54°", "2–5 ${s.minuteUnit}", 5f, Color(0xFF7457B8)),
+        FrostRow("−55° ↓", "< 2 ${s.minuteUnit}", 2f, Color(0xFF8E3B8E)),
+    )
+    val label = MaterialTheme.colorScheme.onSurface
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(132.dp)
+            .semantics { contentDescription = rows.joinToString(". ") { "${it.range}: ${it.minutes}" } },
+    ) {
+        val rangeWidth = 92.dp.toPx()
+        val timeWidth = 70.dp.toPx()
+        val barMax = size.width - rangeWidth - timeWidth
+        val rowH = size.height / rows.size
+        rows.forEachIndexed { i, r ->
+            val y = i * rowH
+            val rangeText = measurer.measure(r.range, style.copy(color = label))
+            drawText(rangeText, topLeft = Offset(0f, y + (rowH - rangeText.size.height) / 2))
+            val w = barMax * (r.longest / 30f)
+            drawRoundRect(r.color, Offset(rangeWidth, y + rowH * 0.22f), Size(w, rowH * 0.56f), CornerRadius(rowH * 0.2f))
+            val timeText = measurer.measure(r.minutes, style.copy(color = label, fontWeight = FontWeight.Bold))
+            drawText(timeText, topLeft = Offset(rangeWidth + w + 8.dp.toPx(), y + (rowH - timeText.size.height) / 2))
+        }
+    }
+}
+
+/** A person dressed in three layers, outermost largest, each numbered as in the text. */
+@Composable
+private fun LayersPicture() {
+    val outline = MaterialTheme.colorScheme.onSurfaceVariant
+    val badge = MaterialTheme.colorScheme.primary
+    val onBadge = MaterialTheme.colorScheme.onPrimary
+    val measurer = rememberTextMeasurer()
+    Canvas(Modifier.fillMaxWidth().height(190.dp).semantics { contentDescription = "1, 2, 3" }) {
+        val u = min(size.width, size.height) / 2.2f
+        val c = Offset(size.width * 0.42f, size.height * 0.56f)
+        val layers = listOf(
+            1.0f to Color(0xFF2F5A7A), // 3: wind- and snowproof shell
+            0.84f to Color(0xFFE08A3C), // 2: warm fleece or wool
+            0.7f to Color(0xFF9CC7E8), // 1: base layer
+        )
+        layers.forEach { (scale, color) -> drawTorso(c, u * scale, color) }
+        drawTorso(c, u * 0.58f, Color(0xFFE8C4A0)) // skin
+        // Head with a hat, and a scarf.
+        val head = c + Offset(0f, -u * 0.98f)
+        drawCircle(Color(0xFFE8C4A0), u * 0.26f, head)
+        drawArc(Color(0xFFC0392B), 180f, 180f, true, head - Offset(u * 0.28f, u * 0.3f), Size(u * 0.56f, u * 0.5f))
+        drawCircle(Color(0xFFC0392B), u * 0.07f, head + Offset(0f, -u * 0.3f))
+        drawRoundRect(Color(0xFF4E7F52), head + Offset(-u * 0.24f, u * 0.14f), Size(u * 0.48f, u * 0.16f), CornerRadius(u * 0.06f))
+        // Badges along the right edge of each layer, outermost first.
+        listOf(Triple("3", 1.0f, -0.45f), Triple("2", 0.84f, -0.05f), Triple("1", 0.7f, 0.35f)).forEach { (n, scale, dy) ->
+            val edge = c + Offset(u * 0.62f * scale, u * dy)
+            val at = Offset(size.width * 0.82f, edge.y)
+            drawLine(outline, edge, at, 1.5.dp.toPx(), StrokeCap.Round)
+            drawCircle(outline, 2.5.dp.toPx(), edge)
+            drawCircle(badge, 13.dp.toPx(), at)
+            val text = measurer.measure(n, TextStyle(color = onBadge, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+            drawText(text, topLeft = at - Offset(text.size.width / 2f, text.size.height / 2f))
+        }
+    }
+}
+
+/** Shoulders, body and arms, centred on [c], [r] across from the middle to the shoulder. */
+private fun DrawScope.drawTorso(c: Offset, r: Float, color: Color) {
+    val body = Path().apply {
+        moveTo(c.x - r * 0.5f, c.y - r * 0.7f)
+        lineTo(c.x + r * 0.5f, c.y - r * 0.7f)
+        quadraticTo(c.x + r * 0.66f, c.y - r * 0.66f, c.x + r * 0.62f, c.y - r * 0.4f)
+        lineTo(c.x + r * 0.55f, c.y + r * 0.8f)
+        lineTo(c.x - r * 0.55f, c.y + r * 0.8f)
+        lineTo(c.x - r * 0.62f, c.y - r * 0.4f)
+        quadraticTo(c.x - r * 0.66f, c.y - r * 0.66f, c.x - r * 0.5f, c.y - r * 0.7f)
+        close()
+    }
+    drawPath(body, color)
+    listOf(-1f, 1f).forEach { side ->
+        drawLine(
+            color,
+            Offset(c.x + side * r * 0.56f, c.y - r * 0.5f),
+            Offset(c.x + side * r * 0.86f, c.y + r * 0.55f),
+            r * 0.26f,
+            StrokeCap.Round,
+        )
+    }
+    drawPath(body, Color.Black.copy(alpha = 0.12f), style = Stroke(1.5f))
+}

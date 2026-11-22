@@ -3,18 +3,35 @@ package org.mnweather.i18n
 import org.mnweather.data.AppLang
 
 /**
- * The "About" pages behind each detail page: what a measure is and what it means for health.
+ * The "About" pages behind each detail page, and the weather guide's own topics: what a
+ * measure is, what it means for health, and what to do.
  *
- * Health statements follow the World Health Organization, the US EPA and the US CDC/NIOSH;
- * each page names its sources. Traditional script shows the Cyrillic text: long health advice
+ * Health statements follow the World Health Organization, the US EPA, the US CDC/NIOSH,
+ * the US National Weather Service and Environment and Climate Change Canada; each page
+ * names its sources. Traditional script shows the Cyrillic text: long health advice
  * needs a fluent writer of the script, and wrong advice would be worse than none.
  */
 class Explainer(val sections: List<ExplainerSection>, val sources: String)
 
 /** A heading and its paragraphs; lines starting with "•" are shown as a list. */
-class ExplainerSection(val heading: String, val body: List<String>, val showMasks: Boolean = false)
+class ExplainerSection(val heading: String, val body: List<String>, val picture: ExplainerPicture? = null)
 
-enum class Topic { AIR, UV, WIND, HUMIDITY, SUN, PRESSURE, VISIBILITY }
+/** Pictures drawn in code above a section's text. */
+enum class ExplainerPicture {
+    /** A sealing respirator beside a leaky surgical mask. */
+    MASKS,
+    /** The six US AQI levels with their ranges and colors. */
+    AQI_SCALE,
+    /** The five UV index levels with their ranges and colors. */
+    UV_SCALE,
+    /** How fast exposed skin can freeze at each wind chill. */
+    FROSTBITE,
+    /** Three layers of clothing, numbered as in the text. */
+    LAYERS,
+}
+
+/** The first seven match the detail pages; the rest are only in the weather guide. */
+enum class Topic { AIR, UV, WIND, HUMIDITY, SUN, PRESSURE, VISIBILITY, COLD_HEAT, PRECIPITATION, HAZARDS, FORECAST }
 
 fun explainer(topic: Topic, lang: AppLang): Explainer =
     if (lang == AppLang.ENGLISH) english(topic) else cyrillic(topic)
@@ -30,10 +47,28 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "What to do at each level",
+                listOf(
+                    "• Good: a fine day to be outside.",
+                    "• Moderate: people who are unusually sensitive to air pollution should consider shorter, easier activity outdoors.",
+                    "• Unhealthy for sensitive groups: children, older people and people with heart or lung disease should make outdoor activity shorter and easier.",
+                    "• Unhealthy: sensitive groups should avoid long or hard activity outdoors; everyone else should cut it down.",
+                    "• Very unhealthy: sensitive groups should avoid all physical activity outdoors; everyone else should avoid long or hard activity.",
+                    "• Hazardous: everyone should avoid all physical activity outdoors.",
+                ),
+                ExplainerPicture.AQI_SCALE,
+            ),
+            ExplainerSection(
                 "What PM2.5 and PM10 are",
                 listOf(
                     "PM2.5 are particles 2.5 micrometres across or smaller, about thirty times thinner than a hair. They reach deep into the lungs and can pass into the blood. PM10 are larger particles, such as dust, that mostly stay in the nose, throat and upper airways.",
                     "In Ulaanbaatar, coal and wood burned for heating are a main source in winter, along with traffic. In spring, dust storms raise PM10.",
+                ),
+            ),
+            ExplainerSection(
+                "Why winter air is worst",
+                listOf(
+                    "On calm winter nights, cold air settles in the Tuul valley under a layer of warmer air. Smoke from stoves can't rise through it and collects near the ground. That's why the air is usually worst on winter evenings and mornings, from December to February, and clears when the wind picks up.",
                 ),
             ),
             ExplainerSection(
@@ -55,12 +90,21 @@ private fun english(topic: Topic): Explainer = when (topic) {
                     "• Replace it when it's dirty, damaged or hard to breathe through.",
                     "• Respirators aren't made for young children. People with heart or lung disease should ask a doctor first, because respirators make breathing harder.",
                 ),
-                showMasks = true,
+                ExplainerPicture.MASKS,
             ),
             ExplainerSection(
                 "Indoors",
                 listOf(
                     "On bad days, keep windows closed and, if you can, run an air purifier with a HEPA filter. Smoking indoors and stoves without a chimney make indoor air worse.",
+                ),
+            ),
+            ExplainerSection(
+                "Carbon monoxide from stoves",
+                listOf(
+                    "A coal or wood stove that burns badly gives off carbon monoxide, a gas you can't see or smell. It causes headache, dizziness, weakness, nausea, vomiting, chest pain and confusion, and can kill people in their sleep.",
+                    "• Keep the chimney clear, and don't close its damper while the fire is still burning.",
+                    "• A carbon monoxide alarm warns you in time.",
+                    "• If you suspect it, get everyone into fresh air at once and call 103 for an ambulance.",
                 ),
             ),
         ),
@@ -73,8 +117,21 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 listOf("A measure of the sun's ultraviolet radiation, the kind that burns skin, on the World Health Organization's scale. From 3 up, protection is needed."),
             ),
             ExplainerSection(
+                "The scale",
+                listOf(
+                    "• Low (0–2): no protection needed for most people.",
+                    "• Moderate (3–5) and high (6–7): seek shade at midday, and wear a hat, sunglasses and sunscreen.",
+                    "• Very high (8–10) and extreme (11+): avoid being outside around midday; unprotected skin burns quickly.",
+                ),
+                ExplainerPicture.UV_SCALE,
+            ),
+            ExplainerSection(
                 "In Mongolia",
                 listOf("UV gets stronger with altitude, by about 10% for every 1,000 metres, and fresh snow reflects up to 80% of it. A cold, sunny day on the steppe can still burn."),
+            ),
+            ExplainerSection(
+                "Clouds don't stop it",
+                listOf("Up to 80% of UV passes through light cloud, so a hazy or lightly cloudy day can burn as easily as a clear one."),
             ),
             ExplainerSection(
                 "What it does",
@@ -92,6 +149,10 @@ private fun english(topic: Topic): Explainer = when (topic) {
                     "• Use sunscreen of SPF 30 or more, again every 2 hours and after sweating.",
                 ),
             ),
+            ExplainerSection(
+                "Vitamin D",
+                listOf("The skin makes vitamin D in sunlight, but little is needed: in summer, 5 to 15 minutes of sun on the hands, face and arms two or three times a week is enough for most people."),
+            ),
         ),
         "Source: World Health Organization.",
     )
@@ -105,15 +166,32 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
-                "In the cold",
-                listOf("Wind carries heat away from skin faster, so it feels colder than the temperature. That's the \"feels like\" value."),
+                "What each speed feels like",
+                listOf(
+                    "• Under 2 m/s: calm. Smoke rises almost straight up.",
+                    "• 2–5 m/s: you feel it on your face, and leaves rustle.",
+                    "• 6–10 m/s: dust and loose paper blow about, and small branches sway.",
+                    "• 11–17 m/s: strong. Large branches move, and walking into it is hard.",
+                    "• 18–24 m/s: gale. Twigs break off trees, and roofs can be damaged.",
+                    "• 25 m/s and more: storm. Trees come down and buildings are damaged.",
+                ),
             ),
             ExplainerSection(
-                "How strong",
-                listOf("From about 11 m/s the wind is strong, and from about 17 m/s it's a gale, on the Beaufort scale. In spring, strong winds raise dust storms in the Gobi."),
+                "In the cold",
+                listOf("Wind carries heat away from skin faster, so it feels colder than the temperature. That's the \"feels like\" value. See \"Cold and heat\" in the weather guide."),
+            ),
+            ExplainerSection(
+                "Dust storms",
+                listOf(
+                    "In spring, from March to May, strong winds over the dry Gobi and steppe raise dust storms. Visibility can drop below 1 km within minutes.",
+                    "• Stay indoors, and close the windows and the ger's roof flap.",
+                    "• Outside, an N95 or KN95 respirator and goggles protect the lungs and eyes.",
+                    "• Drivers should slow down with lights on, or stop well off the road.",
+                    "• Sudden spring storms have caught herders far from home: check the forecast before going out with the herd or on a long trip.",
+                ),
             ),
         ),
-        "Source: World Meteorological Organization (Beaufort scale).",
+        "Sources: World Meteorological Organization (Beaufort scale); US EPA.",
     )
     Topic.HUMIDITY -> Explainer(
         listOf(
@@ -126,8 +204,15 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 listOf("The temperature the air would have to cool to for dew or frost to form. It shows how much moisture is really in the air: a dew point of −18° means very dry air, whatever the percentage."),
             ),
             ExplainerSection(
+                "In the heat",
+                listOf("Humid air slows the evaporation of sweat, the body's way of cooling down. So heat feels worse, and is more dangerous, when it's humid."),
+            ),
+            ExplainerSection(
                 "Indoors",
-                listOf("Heated air in winter is often very dry, which dries skin, eyes and throat. Indoors, about 30–50% is comfortable and helps prevent mould."),
+                listOf(
+                    "Heated air in winter is often very dry, which dries skin, eyes and throat. Indoors, about 30–50% is comfortable.",
+                    "Above about 60% for long, mould grows. Water running down cold windows in winter is a sign the room is too humid for its cold surfaces: air the room briefly.",
+                ),
             ),
         ),
         "Source: US EPA.",
@@ -136,11 +221,15 @@ private fun english(topic: Topic): Explainer = when (topic) {
         listOf(
             ExplainerSection(
                 "Air pressure",
-                listOf("The weight of the air above, in hectopascals (hPa). The value is adjusted to sea level so that places at different heights can be compared. Ulaanbaatar, at about 1,350 metres, has a much lower actual pressure."),
+                listOf("The weight of the air above, in hectopascals (hPa). The value is adjusted to sea level so that places at different heights can be compared."),
             ),
             ExplainerSection(
                 "What changes mean",
                 listOf("Falling pressure often brings cloud, wind and precipitation. Rising pressure usually brings settled, clear weather. Mongolia's winter high, the Siberian High, is among the strongest on Earth, often above 1,040 hPa."),
+            ),
+            ExplainerSection(
+                "At altitude",
+                listOf("Ulaanbaatar is about 1,350 metres high, where the actual pressure is around 860 hPa: each breath holds about 15% less air than at sea level. Most people don't notice, but visitors may get out of breath sooner for the first few days."),
             ),
         ),
         "Source: World Meteorological Organization.",
@@ -149,10 +238,30 @@ private fun english(topic: Topic): Explainer = when (topic) {
         listOf(
             ExplainerSection(
                 "Visibility",
-                listOf("How far away a large, dark object can be clearly seen. Fog, snow, dust and smog reduce it. Fog, by definition, means visibility under 1 km."),
+                listOf("How far away a large, dark object can be clearly seen. Fog, snow, dust and smog reduce it."),
+            ),
+            ExplainerSection(
+                "What the distances mean",
+                listOf(
+                    "• Over 10 km: clear.",
+                    "• 1–10 km: reduced by mist, haze or smoke.",
+                    "• Under 1 km: fog, by definition, or thick dust or snow.",
+                    "• Under about 400 m: dense fog, dangerous for driving.",
+                ),
+            ),
+            ExplainerSection(
+                "Ice fog",
+                listOf("In very hard frost, below about −30°, water vapour from chimneys, cars and people freezes straight into tiny ice crystals. With the smoke trapped in the valley, this can hide Ulaanbaatar's streets on winter mornings."),
+            ),
+            ExplainerSection(
+                "Driving in poor visibility",
+                listOf(
+                    "• Slow down and leave much more distance to the car ahead.",
+                    "• Use dipped headlights and fog lights. High beams reflect off fog and make it harder to see.",
+                ),
             ),
         ),
-        "Source: World Meteorological Organization.",
+        "Sources: World Meteorological Organization; US National Weather Service.",
     )
     Topic.SUN -> Explainer(
         listOf(
@@ -162,7 +271,11 @@ private fun english(topic: Topic): Explainer = when (topic) {
             ),
             ExplainerSection(
                 "Through the year",
-                listOf("In Ulaanbaatar, daylight runs from about 8 hours 25 minutes at the winter solstice to about 16 hours at the summer solstice."),
+                listOf("In Ulaanbaatar, daylight runs from about 8 hours 25 minutes at the winter solstice to about 16 hours at the summer solstice. The Earth's axis is tilted by 23.4°, so in winter the northern half leans away from the sun."),
+            ),
+            ExplainerSection(
+                "Midday comes late",
+                listOf("The sun is highest at solar noon. In Ulaanbaatar that is between about 12:40 and 13:10, not 12:00, because the clock follows a time zone centred further east."),
             ),
             ExplainerSection(
                 "Twilight",
@@ -170,6 +283,166 @@ private fun english(topic: Topic): Explainer = when (topic) {
             ),
         ),
         "Calculated from the sun's position for each place.",
+    )
+    Topic.COLD_HEAT -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Feels like",
+                listOf("\"Feels like\" combines the temperature with wind, humidity and sunshine into what the air feels like on skin. In the cold, wind makes it feel colder; in the heat, humidity makes it feel hotter."),
+            ),
+            ExplainerSection(
+                "Frostbite",
+                listOf(
+                    "The colder it feels with the wind, the sooner bare skin freezes. Down to −27° frostbite is unlikely, though hours outside still risk hypothermia. From −28°, exposed skin can freeze in 10 to 30 minutes, and from −55° in under 2 minutes.",
+                    "Signs: first redness or pain; then white or greyish-yellow skin that feels unusually firm or waxy, and numbness. Ears, nose, cheeks, chin, fingers and toes go first.",
+                    "• Get somewhere warm, and warm the area with warm, not hot, water or with body heat, for example fingers in the armpits.",
+                    "• Don't rub or massage it.",
+                    "• Don't warm it at a stove or fire: numb skin burns easily.",
+                    "• See a doctor.",
+                ),
+                ExplainerPicture.FROSTBITE,
+            ),
+            ExplainerSection(
+                "Hypothermia",
+                listOf(
+                    "When the body loses heat faster than it makes it, its temperature falls below 35°. Signs: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech and drowsiness. Babies may have bright red, cold skin and very little energy.",
+                    "• Call 103 for an ambulance.",
+                    "• Move the person somewhere warm and take off wet clothing.",
+                    "• Warm the centre of the body first, the chest, neck, head and groin, with blankets or skin-to-skin contact.",
+                    "• Warm drinks help if they are awake, but no alcohol.",
+                ),
+            ),
+            ExplainerSection(
+                "Dressing for the cold",
+                listOf(
+                    "Several layers keep you warmer than one thick one, and you can take one off before you sweat.",
+                    "• 1. Next to the skin: wool or synthetic underwear. Not cotton, which holds sweat and chills you.",
+                    "• 2. In the middle: something warm, such as fleece, wool or down.",
+                    "• 3. Outside: a layer that keeps out wind and snow.",
+                    "• Add a hat, a scarf over the face, mittens (warmer than gloves) and warm, waterproof boots.",
+                    "• Alcohol makes you feel warmer but makes the body lose heat faster.",
+                ),
+                ExplainerPicture.LAYERS,
+            ),
+            ExplainerSection(
+                "Heat",
+                listOf(
+                    "Heat exhaustion: heavy sweating, cold, pale and clammy skin, a fast, weak pulse, nausea, cramps, tiredness, dizziness, headache, fainting. Move somewhere cool, loosen clothing, put cool, wet cloths on the body and sip water. Get help if they vomit, or it gets worse or lasts over an hour.",
+                    "Heat stroke is an emergency: a body temperature of 39.4° or more, hot, red skin, a fast, strong pulse, confusion or fainting. Call 103, move them somewhere cool and cool them down. Don't give them anything to drink.",
+                    "• Drink water through the day, and rest in the shade around midday.",
+                    "• Never leave a child or an animal in a parked car.",
+                ),
+            ),
+        ),
+        "Sources: US CDC; Environment and Climate Change Canada (wind chill).",
+    )
+    Topic.PRECIPITATION -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Chance of precipitation",
+                listOf("The chance that at least a little rain or snow, about 0.1 mm, falls where you are during that hour or day. 30% means that 3 times out of 10 in weather like this, some falls. It says nothing about how much or for how long."),
+            ),
+            ExplainerSection(
+                "Amounts",
+                listOf(
+                    "1 mm means 1 litre of water on each square metre.",
+                    "• Light rain: up to 2.5 mm an hour.",
+                    "• Moderate: 2.5–7.6 mm an hour.",
+                    "• Heavy: over 7.6 mm an hour.",
+                    "For snow, 1 mm of water makes roughly 1 cm of fresh snow, and more when it's very cold and the snow is dry and powdery.",
+                ),
+            ),
+            ExplainerSection(
+                "In Mongolia",
+                listOf(
+                    "Most of the year's rain falls in summer, from June to August, while winters are dry.",
+                    "Short, heavy summer downpours can send floods down dry riverbeds and gullies, including in Ulaanbaatar's ger districts. Never camp or park in a dry riverbed.",
+                ),
+            ),
+            ExplainerSection(
+                "Thunderstorms",
+                listOf(
+                    "When thunder roars, go indoors: lightning can strike up to about 16 km from a storm.",
+                    "• Safe: a building with wiring and plumbing, or a car with a metal roof and the windows closed.",
+                    "• Not safe: tents and small shelters, including a ger without a lightning rod.",
+                    "• If you're caught outside, get off hills and ridges, away from lone trees, water, wire fences and power lines. On the open steppe, a person on a horse may be the tallest thing around.",
+                    "• Wait 30 minutes after the last thunder before going out again.",
+                ),
+            ),
+        ),
+        "Sources: US National Weather Service; American Meteorological Society; Open-Meteo.",
+    )
+    Topic.HAZARDS -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Dzud",
+                listOf(
+                    "A winter disaster in which livestock can't reach or find enough grass and die in large numbers. It often follows a dry summer that left little hay.",
+                    "• White dzud: snow too deep to graze through.",
+                    "• Black dzud: no snow at all, so no water for the animals.",
+                    "• Iron dzud: a thaw then a freeze seals the pasture under ice.",
+                    "• Cold dzud: long spells of extreme cold.",
+                    "Forecasts of heavy snow and long cold spells give herders time to prepare fodder and shelter.",
+                ),
+            ),
+            ExplainerSection(
+                "Blizzards",
+                listOf(
+                    "Snow with strong wind, mostly in late winter and spring, can bring visibility close to zero.",
+                    "• Don't set out when one is forecast.",
+                    "• If you're stuck in a car, stay with it. Run the engine for about 10 minutes an hour for heat, with a window slightly open and the exhaust pipe clear of snow, so carbon monoxide can't build up.",
+                ),
+            ),
+            ExplainerSection(
+                "Dust storms",
+                listOf("In spring; see \"Wind\". Stay indoors, and outside wear an N95 or KN95 respirator and goggles."),
+            ),
+            ExplainerSection(
+                "Flash floods and thunderstorms",
+                listOf("In summer; see \"Precipitation\". Keep out of dry riverbeds, and go indoors when you hear thunder."),
+            ),
+            ExplainerSection(
+                "Extreme cold and heat",
+                listOf("Winter nights in northern valleys can fall below −40°, and summer days in the Gobi can pass 40°. See \"Cold and heat\"."),
+            ),
+            ExplainerSection(
+                "Ice",
+                listOf(
+                    "Packed snow and thin ice make roads and pavements slippery all winter, worst around 0°, when the surface is wet.",
+                    "• Walk slowly with short steps and your weight over your feet, and keep your hands out of your pockets.",
+                    "• Drive gently: brake, steer and speed up softly, and leave much more distance.",
+                ),
+            ),
+        ),
+        "Sources: United Nations OCHA and FAO (dzud); US National Weather Service; US CDC.",
+    )
+    Topic.FORECAST -> Explainer(
+        listOf(
+            ExplainerSection(
+                "How a forecast is made",
+                listOf(
+                    "Supercomputers start from millions of measurements, from weather stations, balloons, satellites and aircraft, and work out how the atmosphere will change using the laws of physics. These are weather models. Centres around the world run their own, such as ECMWF in Europe, DWD in Germany and NOAA in the United States.",
+                    "Open-Meteo picks the best of these models for each place. NAMEM's forecasts are made by Mongolia's own forecasters. AccuWeather makes its own forecasts.",
+                ),
+            ),
+            ExplainerSection(
+                "How far ahead to trust it",
+                listOf(
+                    "• Up to 5 days: right about 90% of the time.",
+                    "• 7 days: about 80%.",
+                    "• 10 days and more: only about half the time. Use these days for the trend: warmer or colder, wetter or drier.",
+                    "Temperatures are easier to forecast than the exact time and place of a shower.",
+                ),
+            ),
+            ExplainerSection(
+                "Why it can differ from your street",
+                listOf(
+                    "Models divide the land into squares several kilometres across, and give one value for each. Valleys, hills and the city itself change the weather inside a square. On calm winter nights, cold air pools in valleys such as Ulaanbaatar's, so it can be colder there than forecast.",
+                    "Check again closer to the time: forecasts are updated several times a day.",
+                ),
+            ),
+        ),
+        "Sources: US NOAA; ECMWF; Open-Meteo.",
     )
 }
 
@@ -184,10 +457,28 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "Түвшин бүрт юу хийх вэ",
+                listOf(
+                    "• Сайн: гадаа байхад тохиромжтой өдөр.",
+                    "• Дунд: агаарын бохирдолд онцгой мэдрэг хүмүүс гадаа хийх үйл ажиллагаагаа богиносгож, хөнгөвчлөх талаар бодоорой.",
+                    "• Эмзэг бүлэгт хортой: хүүхэд, ахмад настан, зүрх, уушгины өвчтэй хүмүүс гадаа хийх үйл ажиллагаагаа богиносгож, хөнгөвчлөөрэй.",
+                    "• Хортой: эмзэг бүлэг гадаа удаан эсвэл хүнд ачаалалтай үйл ажиллагаанаас зайлсхийж, бусад нь багасгаарай.",
+                    "• Маш хортой: эмзэг бүлэг гадаа ямар ч биеийн хүчний ажил хийхээс зайлсхийж, бусад нь удаан эсвэл хүнд ачаалалтай үйл ажиллагаанаас зайлсхийгээрэй.",
+                    "• Аюултай: хүн бүр гадаа ямар ч биеийн хүчний ажил хийхээс зайлсхийгээрэй.",
+                ),
+                ExplainerPicture.AQI_SCALE,
+            ),
+            ExplainerSection(
                 "PM2.5 ба PM10 гэж юу вэ",
                 listOf(
                     "PM2.5 нь 2.5 микрометр ба түүнээс жижиг тоосонцор бөгөөд үснээс 30 орчим дахин нарийн. Уушгины гүнд хүрч, цусанд ч нэвтэрч чаддаг. PM10 нь тоос шороо мэт томхон тоосонцор бөгөөд ихэвчлэн хамар, хоолой, амьсгалын дээд замд үлддэг.",
                     "Улаанбаатарт өвлийн улиралд халаалтад түлдэг нүүрс, түлээ нь тээврийн хэрэгслийн хамт гол эх үүсвэр болдог. Хавар шороон шуурга PM10-ыг нэмэгдүүлдэг.",
+                ),
+            ),
+            ExplainerSection(
+                "Өвөл агаар яагаад хамгийн муу байдаг вэ",
+                listOf(
+                    "Салхигүй өвлийн шөнө хүйтэн агаар Туулын хөндийд дулаан агаарын давхаргын доор тунадаг. Зуухны утаа түүнийг нэвтэлж дээшилж чадахгүй тул газрын ойролцоо хуримтлагддаг. Тиймээс агаар 12-р сараас 2-р сарын хооронд, өвлийн орой, өглөө хамгийн муу байдаг бөгөөд салхи босоход цэвэрширдэг.",
                 ),
             ),
             ExplainerSection(
@@ -209,12 +500,21 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                     "• Бохирдсон, гэмтсэн эсвэл амьсгалахад хүнд болсон бол солино.",
                     "• Респиратор бага насны хүүхдэд зориулагдаагүй. Зүрх, уушгины өвчтэй хүмүүс амьсгалахад хүндрэл учруулдаг тул эхлээд эмчээс зөвлөгөө аваарай.",
                 ),
-                showMasks = true,
+                ExplainerPicture.MASKS,
             ),
             ExplainerSection(
                 "Гэр дотор",
                 listOf(
                     "Агаар муу өдөр цонхоо хааж, боломжтой бол HEPA шүүлтүүртэй агаар цэвэршүүлэгч ажиллуулаарай. Гэр дотор тамхи татах, яндангүй зуух дотоод агаарыг улам муутгадаг.",
+                ),
+            ),
+            ExplainerSection(
+                "Зуухны угаарын хий",
+                listOf(
+                    "Муу шатаж буй нүүрс, түлээний зуух нүдэнд харагдахгүй, үнэргүй угаарын хий (дутуу исэл) ялгаруулдаг. Энэ нь толгой өвдөх, толгой эргэх, сульдах, дотор муухайрах, бөөлжих, цээж өвдөх, ухаан балартахад хүргэж, унтаж буй хүнийг амь насаар хохироож болно.",
+                    "• Яндангаа цэвэр байлгаж, гал бүрэн унтраагүй байхад яндангийн хаалтыг бүү хаа.",
+                    "• Угаарын хийн мэдрэгч дохиолол цаг тухайд нь сэрэмжлүүлнэ.",
+                    "• Сэжиг төрвөл бүх хүнийг нэн даруй цэвэр агаарт гаргаж, 103 дугаарт түргэн тусламж дуудаарай.",
                 ),
             ),
         ),
@@ -227,8 +527,21 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 listOf("Арьсыг түлдэг нарны хэт ягаан туяаг Дэлхийн эрүүл мэндийн байгууллагын хэмжүүрээр илэрхийлдэг. 3 ба түүнээс дээш үед хамгаалалт хэрэгтэй."),
             ),
             ExplainerSection(
+                "Хэмжүүр",
+                listOf(
+                    "• Бага (0–2): ихэнх хүнд хамгаалалт шаардлагагүй.",
+                    "• Дунд (3–5) ба өндөр (6–7): үд дунд сүүдэрт байж, малгай, нарны шил, нарны тос хэрэглээрэй.",
+                    "• Маш өндөр (8–10) ба хэт өндөр (11+): үд дунд гадаа байхаас зайлсхий. Хамгаалалтгүй арьс хурдан түлэгддэг.",
+                ),
+                ExplainerPicture.UV_SCALE,
+            ),
+            ExplainerSection(
                 "Монголд",
                 listOf("Хэт ягаан туяа өндөрлөгт хүчтэй: 1000 метр тутамд 10 орчим хувиар нэмэгддэг. Шинэ цас түүний 80 хүртэлх хувийг ойлгодог. Тиймээс хүйтэн нартай өдөр ч тал нутагт арьс түлэгдэж болно."),
+            ),
+            ExplainerSection(
+                "Үүл түүнийг хаадаггүй",
+                listOf("Хэт ягаан туяаны 80 хүртэлх хувь нимгэн үүлийг нэвтэрдэг тул бүүдгэр эсвэл багавтар үүлтэй өдөр ч цэлмэг өдрийнх шиг түлэгдэж болно."),
             ),
             ExplainerSection(
                 "Нөлөө",
@@ -246,6 +559,10 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                     "• SPF 30 ба түүнээс дээш нарны тос түрхэж, 2 цаг тутам болон хөлрөсний дараа дахин түрхэх.",
                 ),
             ),
+            ExplainerSection(
+                "Д аминдэм",
+                listOf("Арьс нарны гэрэлд Д аминдэм үүсгэдэг ч бага хэмжээ хангалттай: зун долоо хоногт 2–3 удаа гар, нүүр, шуугаа 5–15 минут наранд гаргах нь ихэнх хүнд хангалттай."),
+            ),
         ),
         "Эх сурвалж: Дэлхийн эрүүл мэндийн байгууллага.",
     )
@@ -259,15 +576,32 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
-                "Хүйтэнд",
-                listOf("Салхи арьснаас дулааныг хурдан зөөдөг тул температураасаа илүү хүйтэн мэдрэгддэг. Энэ нь \"мэдрэгдэх\" температур юм."),
+                "Хурд бүр ямар мэдрэгддэг вэ",
+                listOf(
+                    "• 2 м/с-ээс бага: тайван. Утаа бараг босоо дээшилнэ.",
+                    "• 2–5 м/с: нүүрэнд мэдрэгдэж, навч шаржигнана.",
+                    "• 6–10 м/с: тоос шороо, цаас хийсч, жижиг мөчир найгана.",
+                    "• 11–17 м/с: хүчтэй. Том мөчир хөдөлж, салхины эсрэг алхахад хэцүү.",
+                    "• 18–24 м/с: шуурга. Модны мөчир хугарч, дээвэр гэмтэж болно.",
+                    "• 25 м/с ба түүнээс дээш: хүчтэй шуурга. Мод унаж, барилга гэмтэнэ.",
+                ),
             ),
             ExplainerSection(
-                "Хүч",
-                listOf("Бофортын хэмжүүрээр 11 м/с орчмоос салхи хүчтэй, 17 м/с орчмоос шуурга болно. Хавар Говьд хүчтэй салхи шороон шуурга босгодог."),
+                "Хүйтэнд",
+                listOf("Салхи арьснаас дулааныг хурдан зөөдөг тул температураасаа илүү хүйтэн мэдрэгддэг. Энэ нь \"мэдрэгдэх\" температур юм. Лавлахын \"Хүйтэн ба халуун\" хэсгийг үзээрэй."),
+            ),
+            ExplainerSection(
+                "Шороон шуурга",
+                listOf(
+                    "Хавар, 3-р сараас 5-р сарын хооронд хуурай Говь, тал нутагт хүчтэй салхи шороон шуурга босгодог. Үзэгдэх орчин хэдхэн минутад 1 км-ээс бага болж болно.",
+                    "• Гэртээ байж, цонх болон гэрийн өрхөө хаа.",
+                    "• Гадаа N95 эсвэл KN95 респиратор, хамгаалалтын шил уушги, нүдийг хамгаална.",
+                    "• Жолооч гэрлээ асааж хурдаа сааруулах, эсвэл замаас хол зогсох хэрэгтэй.",
+                    "• Хаврын гэнэтийн шуурга малчдыг гэрээсээ хол байхад нь гэнэдүүлж байсан: мал хариулах, хол явахаасаа өмнө цаг агаарын мэдээг шалгаарай.",
+                ),
             ),
         ),
-        "Эх сурвалж: Дэлхийн цаг уурын байгууллага (Бофортын хэмжүүр).",
+        "Эх сурвалж: Дэлхийн цаг уурын байгууллага (Бофортын хэмжүүр); АНУ-ын EPA.",
     )
     Topic.HUMIDITY -> Explainer(
         listOf(
@@ -280,8 +614,15 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 listOf("Агаар хэдэн хэм хүртэл хөрвөл шүүдэр, цан тогтохыг заана. Энэ нь агаарт бодитоор хэр их чийг байгааг харуулдаг: −18° шүүдэр цэг бол хувь хэд ч байсан маш хуурай агаар."),
             ),
             ExplainerSection(
+                "Халуунд",
+                listOf("Чийглэг агаар биеийг хөргөдөг хөлсний ууршилтыг удаашруулдаг. Тиймээс чийглэг үед халуун илүү хүнд мэдрэгдэж, илүү аюултай болдог."),
+            ),
+            ExplainerSection(
                 "Гэр дотор",
-                listOf("Өвөл халаалттай агаар ихэвчлэн маш хуурай байдаг нь арьс, нүд, хоолойг хатаадаг. Гэр дотор 30–50% нь тав тухтай бөгөөд хөгц үүсэхээс сэргийлдэг."),
+                listOf(
+                    "Өвөл халаалттай агаар ихэвчлэн маш хуурай байдаг нь арьс, нүд, хоолойг хатаадаг. Гэр дотор 30–50% нь тав тухтай.",
+                    "60 орчим хувиас дээш удаан байвал хөгц үүсдэг. Өвөл хүйтэн цонхоор ус гоожих нь өрөөний агаар хүйтэн гадаргуудаа хэт чийглэг байгаагийн шинж: өрөөгөө богино хугацаанд агааржуулаарай.",
+                ),
             ),
         ),
         "Эх сурвалж: АНУ-ын EPA.",
@@ -290,11 +631,15 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
         listOf(
             ExplainerSection(
                 "Агаарын даралт",
-                listOf("Дээрх агаарын жин бөгөөд гектопаскалаар (hPa) хэмждэг. Өөр өөр өндөрт буй газруудыг харьцуулах боломжтой болгох үүднээс далайн түвшинд шилжүүлсэн утгыг харуулна. 1350 орчим метрийн өндөрт орших Улаанбаатарын бодит даралт үүнээс хамаагүй бага."),
+                listOf("Дээрх агаарын жин бөгөөд гектопаскалаар (hPa) хэмждэг. Өөр өөр өндөрт буй газруудыг харьцуулах боломжтой болгох үүднээс далайн түвшинд шилжүүлсэн утгыг харуулна."),
             ),
             ExplainerSection(
                 "Өөрчлөлт юу гэсэн үг вэ",
                 listOf("Даралт буурах нь ихэвчлэн үүл, салхи, хур тунадас авчирдаг. Өсөх нь ихэвчлэн тогтуун, цэлмэг цаг агаар авчирдаг. Монголд өвөл тогтдог Сибирийн антициклон дэлхийн хамгийн хүчтэйн нэг бөгөөд ихэвчлэн 1040 hPa-аас давдаг."),
+            ),
+            ExplainerSection(
+                "Өндөрлөгт",
+                listOf("Улаанбаатар 1350 орчим метрийн өндөрт оршдог бөгөөд бодит даралт нь 860 hPa орчим: амьсгал бүрт далайн түвшнийхээс 15 орчим хувиар бага агаар орно. Ихэнх хүн үүнийг мэдэрдэггүй ч зочид эхний хэдэн өдөр илүү хурдан амьсгаадаж болно."),
             ),
         ),
         "Эх сурвалж: Дэлхийн цаг уурын байгууллага.",
@@ -303,10 +648,30 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
         listOf(
             ExplainerSection(
                 "Үзэгдэх орчин",
-                listOf("Том, бараан биетийг хэр хол зайнаас тод харж болохыг заана. Манан, цас, тоос шороо, утаа униар үүнийг багасгадаг. Манан гэдэг нь тодорхойлолтоор үзэгдэх орчин 1 км-ээс бага байхыг хэлнэ."),
+                listOf("Том, бараан биетийг хэр хол зайнаас тод харж болохыг заана. Манан, цас, тоос шороо, утаа униар үүнийг багасгадаг."),
+            ),
+            ExplainerSection(
+                "Зай юу гэсэн үг вэ",
+                listOf(
+                    "• 10 км-ээс дээш: тунгалаг.",
+                    "• 1–10 км: униар, бүүдгэр эсвэл утаанаас болж багассан.",
+                    "• 1 км-ээс бага: тодорхойлолтоор манан, эсвэл өтгөн тоос, цас.",
+                    "• 400 орчим м-ээс бага: өтгөн манан, жолоодоход аюултай.",
+                ),
+            ),
+            ExplainerSection(
+                "Мөсөн манан",
+                listOf("−30 орчим хэмээс доош хахир хүйтэнд яндан, машин, хүнээс гарсан усны уур шууд жижиг мөсөн талст болж хөлддөг. Хөндийд түгжигдсэн утаатай хамт энэ нь өвлийн өглөө Улаанбаатарын гудамжийг бүрхэж болно."),
+            ),
+            ExplainerSection(
+                "Үзэгдэх орчин муу үед жолоодох",
+                listOf(
+                    "• Хурдаа сааруулж, урдах машинаас хамаагүй хол зай бариарай.",
+                    "• Ойрын гэрэл, манангийн гэрэл хэрэглээрэй. Холын гэрэл мананд ойж, харагдах байдлыг улам муутгадаг.",
+                ),
             ),
         ),
-        "Эх сурвалж: Дэлхийн цаг уурын байгууллага.",
+        "Эх сурвалж: Дэлхийн цаг уурын байгууллага; АНУ-ын Цаг уурын үндэсний алба.",
     )
     Topic.SUN -> Explainer(
         listOf(
@@ -316,7 +681,11 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
             ),
             ExplainerSection(
                 "Жилийн туршид",
-                listOf("Улаанбаатарт өдрийн урт өвлийн туйлд 8 цаг 25 орчим минут, зуны туйлд 16 цаг орчим байдаг."),
+                listOf("Улаанбаатарт өдрийн урт өвлийн туйлд 8 цаг 25 орчим минут, зуны туйлд 16 цаг орчим байдаг. Дэлхийн тэнхлэг 23.4°-аар хазайсан тул өвөл хойд хагас бөмбөрцөг нарнаас хазайсан байдаг."),
+            ),
+            ExplainerSection(
+                "Үд оройтдог",
+                listOf("Нар жинхэнэ үдэд хамгийн өндөрт гардаг. Улаанбаатарт энэ нь 12:00 биш, 12:40-өөс 13:10 орчмын хооронд байдаг, учир нь цаг нь илүү зүүн талд төвтэй цагийн бүсийг баримталдаг."),
             ),
             ExplainerSection(
                 "Үүр, бүрэнхий",
@@ -324,5 +693,165 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
             ),
         ),
         "Байршил бүрийн нарны байрлалаас тооцоолсон.",
+    )
+    Topic.COLD_HEAT -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Мэдрэгдэх температур",
+                listOf("\"Мэдрэгдэх\" температур нь агаарын температурыг салхи, чийгшил, нарны гэрэлтэй нэгтгэж, арьсанд хэр мэдрэгдэхийг илэрхийлдэг. Хүйтэнд салхи илүү хүйтэн, халуунд чийгшил илүү халуун мэдрэгдүүлдэг."),
+            ),
+            ExplainerSection(
+                "Хөлдөлт",
+                listOf(
+                    "Салхитай хамт хүйтэн мэдрэгдэх тусам ил арьс хурдан хөлддөг. −27° хүртэл хөлдөх магадлал бага ч олон цаг гадаа байвал даарч хөрөх эрсдэлтэй. −28°-аас ил арьс 10–30 минутад, −55°-аас 2 минут хүрэхгүй хугацаанд хөлдөж болно.",
+                    "Шинж тэмдэг: эхлээд улайх эсвэл өвдөх; дараа нь арьс цагаан эсвэл саарал шаргал болж, хэвийн бусаар хатуу, лав мэт болж, мэдээ алдана. Чих, хамар, хацар, эрүү, гар, хөлийн хуруу хамгийн түрүүнд хөлддөг.",
+                    "• Дулаан газар орж, хөлдсөн хэсгийг халуун биш бүлээн усаар эсвэл биеийн дулаанаар, жишээ нь хуруугаа сугандаа хийж дулаацуул.",
+                    "• Үрж, иллэж болохгүй.",
+                    "• Зуух, галд бүү ээ: мэдээ алдсан арьс амархан түлэгддэг.",
+                    "• Эмчид үзүүлээрэй.",
+                ),
+                ExplainerPicture.FROSTBITE,
+            ),
+            ExplainerSection(
+                "Даарч хөрөх (гипотерми)",
+                listOf(
+                    "Бие дулаанаа үйлдвэрлэхээсээ хурдан алдахад биеийн температур 35°-аас доош унадаг. Шинж тэмдэг: чичрэх, туйлдах, ухаан балартах, гар болхи болох, санах ой муудах, хэл ээдрэх, нойрмоглох. Нялх хүүхдийн арьс тод улаан, хүйтэн болж, маш сульдаж болно.",
+                    "• 103 дугаарт түргэн тусламж дуудаарай.",
+                    "• Хүнийг дулаан газар оруулж, нойтон хувцсыг нь тайл.",
+                    "• Эхлээд биеийн төв хэсэг буюу цээж, хүзүү, толгой, цавийг хөнжлөөр эсвэл арьсаар нь арьсанд хүргэж дулаацуул.",
+                    "• Ухаантай бол бүлээн ундаа өг, харин согтууруулах ундаа бүү өг.",
+                ),
+            ),
+            ExplainerSection(
+                "Хүйтэнд хэрхэн хувцаслах вэ",
+                listOf(
+                    "Нэг зузаан хувцаснаас хэд хэдэн давхарга илүү дулаан бөгөөд хөлрөхөөсөө өмнө нэгийг нь тайлж болно.",
+                    "• 1. Арьсанд ойр: ноосон эсвэл синтетик дотуур хувцас. Хөвөн даавуу хөлс шингээж, даруулдаг тул тохиромжгүй.",
+                    "• 2. Дунд нь: ноолуур, ноос эсвэл өд сөдтэй дулаан хувцас.",
+                    "• 3. Гадна нь: салхи, цас нэвтрүүлдэггүй давхарга.",
+                    "• Малгай, нүүрээ ороох ороолт, бээлий (хуруутайгаас сарвуутай нь дулаан), дулаан, ус нэвтэрдэггүй гутал нэм.",
+                    "• Согтууруулах ундаа дулаан мэт санагдуулдаг ч бие дулаанаа илүү хурдан алдахад хүргэдэг.",
+                ),
+                ExplainerPicture.LAYERS,
+            ),
+            ExplainerSection(
+                "Халуун",
+                listOf(
+                    "Халуунд ядрах: их хөлрөх, арьс хүйтэн, цайвар, чийглэг болох, судасны цохилт түргэн сул, дотор муухайрах, булчин татах, ядрах, толгой эргэх, толгой өвдөх, ухаан алдах. Сэрүүн газар орж, хувцсаа сулруулж, биедээ сэрүүн нойтон даавуу тавьж, ус балгаарай. Бөөлжвөл, улам дордвол эсвэл нэг цагаас удаан үргэлжилбэл тусламж аваарай.",
+                    "Халуун цохилт яаралтай тусламж шаарддаг: биеийн температур 39.4° ба түүнээс дээш, арьс халуун, улаан, судасны цохилт түргэн хүчтэй, ухаан балартах эсвэл алдах. 103 дугаарт залгаж, хүнийг сэрүүн газар оруулж хөргөөрэй. Юу ч бүү уулга.",
+                    "• Өдрийн турш ус ууж, үд дунд сүүдэрт амраарай.",
+                    "• Зогсоосон машинд хүүхэд, амьтныг хэзээ ч бүү орхи.",
+                ),
+            ),
+        ),
+        "Эх сурвалж: АНУ-ын CDC; Канадын Байгаль орчин, уур амьсгалын өөрчлөлтийн яам (салхины хүйтрэл).",
+    )
+    Topic.PRECIPITATION -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Хур тунадас орох магадлал",
+                listOf("Тухайн цаг эсвэл өдөрт таны байгаа газар 0.1 мм орчим ч гэсэн бороо, цас орох магадлал. 30% гэдэг нь ийм цаг агаарт 10 удаагийн 3-т нь бага ч гэсэн тунадас ордог гэсэн үг. Хэр их, хэр удаан орохыг заадаггүй."),
+            ),
+            ExplainerSection(
+                "Хэмжээ",
+                listOf(
+                    "1 мм гэдэг нь нэг хавтгай дөрвөлжин метр тутамд 1 литр ус гэсэн үг.",
+                    "• Бага зэргийн бороо: цагт 2.5 мм хүртэл.",
+                    "• Дунд зэргийн: цагт 2.5–7.6 мм.",
+                    "• Хүчтэй: цагт 7.6 мм-ээс их.",
+                    "Цасны хувьд 1 мм ус ойролцоогоор 1 см шинэ цас болдог бөгөөд маш хүйтэнд цас хуурай, сэвсгэр байх тул түүнээс их болдог.",
+                ),
+            ),
+            ExplainerSection(
+                "Монголд",
+                listOf(
+                    "Жилийн хур тунадасны ихэнх нь зун, 6-р сараас 8-р сарын хооронд ордог бол өвөл хуурай байдаг.",
+                    "Зуны богино хугацааны аадар бороо хуурай гол, жалгаар үер буулгаж болно, үүнд Улаанбаатарын гэр хороолол ч хамаарна. Хуурай голын ёроолд хэзээ ч бүү буудаллаж, машинаа бүү зогсоо.",
+                ),
+            ),
+            ExplainerSection(
+                "Аянга цахилгаантай бороо",
+                listOf(
+                    "Аянга нүргэлбэл байранд ор: аянга шуурганаас 16 орчим км хүртэл зайд буудаг.",
+                    "• Аюулгүй: цахилгааны утас, ус хангамжтай барилга, эсвэл цонхоо хаасан төмөр дээвэртэй машин.",
+                    "• Аюултай: майхан, жижиг саравч, үүнд аянга зайлуулагчгүй гэр ч хамаарна.",
+                    "• Гадаа байвал толгод, нуруунаас бууж, ганц мод, ус, төмөр хашаа, цахилгааны шугамаас хол бай. Задгай талд морьтой хүн хамгийн өндөр биет болж болно.",
+                    "• Сүүлчийн аянга нүргэлснээс хойш 30 минут хүлээж байж гадагш гар.",
+                ),
+            ),
+        ),
+        "Эх сурвалж: АНУ-ын Цаг уурын үндэсний алба; Америкийн цаг уурын нийгэмлэг; Open-Meteo.",
+    )
+    Topic.HAZARDS -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Зуд",
+                listOf(
+                    "Мал бэлчээрийн өвсөнд хүрч чадахгүй эсвэл хангалттай өвс олохгүй, их хэмжээгээр хорогддог өвлийн гамшиг. Ихэвчлэн өвс тэжээл бага бэлтгэгдсэн ган гачигтай зуны дараа болдог.",
+                    "• Цагаан зуд: цас хэт зузаан тул мал бэлчиж чадахгүй.",
+                    "• Хар зуд: огт цасгүй тул малд ус байхгүй.",
+                    "• Төмөр зуд: гэсэж, дахин хөлдсөнөөр бэлчээр мөсөн бүрхүүлд дарагдана.",
+                    "• Хүйтэн зуд: удаан үргэлжлэх хахир хүйтэн.",
+                    "Их цас, удаан хүйтрэлийн урьдчилсан мэдээ малчдад өвс тэжээл, хашаа хороогоо бэлдэх хугацаа олгодог.",
+                ),
+            ),
+            ExplainerSection(
+                "Цасан шуурга",
+                listOf(
+                    "Хүчтэй салхитай цас голдуу өвлийн сүүл, хавар болж, үзэгдэх орчныг бараг тэг болгодог.",
+                    "• Цасан шуурга болно гэсэн мэдээтэй бол бүү гар.",
+                    "• Машинтайгаа гацвал машинаасаа бүү холд. Цагт 10 орчим минут хөдөлгүүрээ асааж дулаацах ба угаарын хий хуримтлагдахгүйн тулд цонхоо бага зэрэг онгойлгож, яндангийн хоолойг цаснаас цэвэрлээрэй.",
+                ),
+            ),
+            ExplainerSection(
+                "Шороон шуурга",
+                listOf("Хавар болдог; \"Салхи\" хэсгийг үзээрэй. Гэртээ байж, гадаа N95 эсвэл KN95 респиратор, хамгаалалтын шил зүүгээрэй."),
+            ),
+            ExplainerSection(
+                "Үер ба аянга цахилгаан",
+                listOf("Зун болдог; \"Хур тунадас\" хэсгийг үзээрэй. Хуурай голын ёроолоос хол байж, аянга нүргэлбэл байранд ороорой."),
+            ),
+            ExplainerSection(
+                "Хахир хүйтэн ба аагим халуун",
+                listOf("Хойд нутгийн хөндийд өвлийн шөнө −40°-аас доош, Говьд зуны өдөр 40°-аас дээш гарч болно. \"Хүйтэн ба халуун\" хэсгийг үзээрэй."),
+            ),
+            ExplainerSection(
+                "Мөстөлт",
+                listOf(
+                    "Дагтаршсан цас, нимгэн мөс өвлийн турш зам, явган хүний замыг гулгаатай болгодог бөгөөд гадаргуу нойтон байдаг 0° орчимд хамгийн аюултай.",
+                    "• Богино алхмаар аажуу алхаж, жингээ хөл дээрээ төвлөрүүлж, гараа халааснаасаа гаргаж яваарай.",
+                    "• Зөөлөн жолоод: тоормос, жолоо, хурдаа аажмаар өөрчилж, хамаагүй хол зай бариарай.",
+                ),
+            ),
+        ),
+        "Эх сурвалж: НҮБ-ын OCHA, FAO (зуд); АНУ-ын Цаг уурын үндэсний алба; АНУ-ын CDC.",
+    )
+    Topic.FORECAST -> Explainer(
+        listOf(
+            ExplainerSection(
+                "Урьдчилсан мэдээ хэрхэн гардаг вэ",
+                listOf(
+                    "Супер компьютерууд цаг уурын станц, бөмбөлөг, хиймэл дагуул, онгоцны сая сая хэмжилтээс эхлэн физикийн хуулиар агаар мандал хэрхэн өөрчлөгдөхийг тооцоолдог. Эдгээрийг цаг агаарын загвар гэдэг. Европын ECMWF, Германы DWD, АНУ-ын NOAA зэрэг дэлхийн төвүүд өөр өөрийн загвартай.",
+                    "Open-Meteo байршил бүрт эдгээр загварын хамгийн сайныг сонгодог. Цаг уур, орчны шинжилгээний газрын (NAMEM) мэдээг Монголын өөрийн синоптикчид гаргадаг. AccuWeather өөрийн мэдээг гаргадаг.",
+                ),
+            ),
+            ExplainerSection(
+                "Хэр холын мэдээнд итгэх вэ",
+                listOf(
+                    "• 5 хоног хүртэл: 90 орчим хувь нь зөв.",
+                    "• 7 хоног: 80 орчим хувь.",
+                    "• 10 хоног ба түүнээс дээш: зөвхөн тал орчим нь зөв. Эдгээр өдрийг ерөнхий хандлагаар нь харах хэрэгтэй: дулаарах уу, хүйтрэх үү, чийглэг үү, хуурай юу.",
+                    "Бороо яг хэзээ, хаана орохоос температурыг урьдчилан хэлэх нь илүү амархан.",
+                ),
+            ),
+            ExplainerSection(
+                "Танай гудамжнаас яагаад зөрж болох вэ",
+                listOf(
+                    "Загварууд газрыг хэдэн километрийн хэмжээтэй дөрвөлжинд хувааж, тус бүрд нэг утга гаргадаг. Хөндий, толгод, хот өөрөө дөрвөлжин доторх цаг агаарыг өөрчилдөг. Салхигүй өвлийн шөнө хүйтэн агаар Улаанбаатар шиг хөндийд тунадаг тул тэнд мэдээнээс илүү хүйтэн байж болно.",
+                    "Цаг ойртох үед дахин шалгаарай: мэдээг өдөрт хэд хэдэн удаа шинэчилдэг.",
+                ),
+            ),
+        ),
+        "Эх сурвалж: АНУ-ын NOAA; ECMWF; Open-Meteo.",
     )
 }

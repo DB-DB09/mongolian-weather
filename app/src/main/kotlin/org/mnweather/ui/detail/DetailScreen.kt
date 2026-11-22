@@ -358,7 +358,7 @@ private fun VisibilityDetail(w: WeatherData) {
 
 /** A card that opens the page explaining this measure. */
 @Composable
-private fun AboutLink(title: String, onClick: () -> Unit) {
+internal fun AboutLink(title: String, onClick: () -> Unit) {
     val s = LocalStrings.current
     val content: @Composable () -> Unit = {
         Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -377,7 +377,7 @@ private fun AboutLink(title: String, onClick: () -> Unit) {
  * traditional script shows the Cyrillic text, with a note saying so.
  */
 @Composable
-private fun AboutPage(topic: Topic) {
+internal fun AboutPage(topic: Topic) {
     val s = LocalStrings.current
     val textLang = if (s.lang == AppLang.TRADITIONAL) AppLang.CYRILLIC else s.lang
     val text = explainer(topic, textLang)
@@ -398,12 +398,15 @@ private fun AboutPage(topic: Topic) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(section.heading, style = MaterialTheme.typography.titleSmall)
-                if (section.showMasks) MaskPicture(captions)
+                section.picture?.let { ExplainerPictureView(it, captions) }
                 section.body.forEach { line ->
                     if (line.startsWith("•")) {
+                        // A numbered item ("• 1. …") shows its number in place of the bullet.
+                        val item = line.removePrefix("•").trim()
+                        val number = Regex("^(\\d+)\\.\\s").find(item)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("•", style = MaterialTheme.typography.bodyMedium)
-                            Text(line.removePrefix("•").trim(), style = MaterialTheme.typography.bodyMedium)
+                            Text(number?.groupValues?.get(1)?.plus(".") ?: "•", style = MaterialTheme.typography.bodyMedium)
+                            Text(number?.let { item.substring(it.range.last + 1) } ?: item, style = MaterialTheme.typography.bodyMedium)
                         }
                     } else {
                         Text(line, style = MaterialTheme.typography.bodyMedium)

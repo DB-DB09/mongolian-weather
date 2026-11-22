@@ -40,6 +40,8 @@ data class SceneSpec(
     val buildingX: Float = 0.27f,
     /** False for a plain landscape, where text covers the whole picture. */
     val showBuilding: Boolean = true,
+    /** Where the sun or moon stands, as a fraction of the width; widgets move it clear of their text. */
+    val sunX: Float = 0.76f,
 )
 
 /**
@@ -80,14 +82,24 @@ fun DrawScope.drawScene(spec: SceneSpec, t: Float) {
     drawSky(spec)
     if (!spec.isDay && !spec.condition.isOvercast) drawStars(t)
     if (!spec.condition.isOvercast) {
-        if (spec.isDay) drawSun(spec.band, t) else drawMoon()
+        if (spec.isDay) drawSun(spec, t) else drawMoon(spec)
     }
+    drawCityGlow(spec)
     drawClouds(spec, t)
     if (spec.condition == Condition.THUNDERSTORM) drawLightning(t)
-    drawLand(spec)
+    drawMountains(spec)
+    val (far, near, ground) = landColors(spec)
+    drawHill(FarHill, far)
+    drawFarLayer(spec, t)
+    drawHill(NearHill, near)
+    drawMidLayer(spec, t)
+    drawHill(Ground, ground)
+    drawGroundDetail(spec)
     if (spec.showBuilding) {
         if (spec.landmark == Landmark.GER) drawGer(spec, t) else drawLandmark(spec, t)
     }
+    drawForeground(spec, t)
+    drawBirds(spec, t)
     drawPrecipitation(spec, t)
     if (spec.band == TempBand.EXTREME_COLD && !spec.condition.isOvercast) drawDiamondDust(t)
     if (spec.condition == Condition.WIND) drawWindLines(t)
@@ -128,12 +140,13 @@ private fun DrawScope.drawStars(t: Float) {
     }
 }
 
-private fun DrawScope.sunCenter() = Offset(size.width * 0.76f, size.height * 0.24f)
+private fun DrawScope.sunCenter(spec: SceneSpec) = Offset(size.width * spec.sunX, size.height * 0.24f)
 
 private fun DrawScope.sceneUnit() = min(size.width, size.height)
 
-private fun DrawScope.drawSun(band: TempBand, t: Float) {
-    val c = sunCenter()
+private fun DrawScope.drawSun(spec: SceneSpec, t: Float) {
+    val band = spec.band
+    val c = sunCenter(spec)
     val hot = band == TempBand.HOT || band == TempBand.WARM
     val r = sceneUnit() * if (band == TempBand.HOT) 0.13f else 0.1f
     val core = when (band) {
@@ -165,8 +178,8 @@ private fun DrawScope.drawSun(band: TempBand, t: Float) {
     }
 }
 
-private fun DrawScope.drawMoon() {
-    val c = sunCenter()
+private fun DrawScope.drawMoon(spec: SceneSpec) {
+    val c = sunCenter(spec)
     val r = sceneUnit() * 0.085f
     drawCircle(
         Brush.radialGradient(listOf(Color(0x40DDE6FF), Color.Transparent), c, r * 3f),
@@ -256,24 +269,14 @@ internal fun landColors(spec: SceneSpec): Triple<Color, Color, Color> {
     return Triple(shade(day.first), shade(day.second), shade(day.third))
 }
 
-private fun DrawScope.drawLand(spec: SceneSpec) {
-    val (far, near, ground) = landColors(spec)
-    drawHill(0.70f, 0.040f, 1.3f, 0.2f, far)
-    drawHill(0.76f, 0.028f, 2.1f, 1.7f, near)
-    drawHill(0.84f, 0.012f, 1.7f, 3.1f, ground)
-}
-
-private fun DrawScope.drawHill(base: Float, amp: Float, waves: Float, phase: Float, color: Color) {
+private fun DrawScope.drawHill(hill: Hill, color: Color) {
     val path = Path().apply {
         moveTo(0f, size.height)
         val steps = 40
         for (i in 0..steps) {
-            val u = i / steps.toFloat()
-            lineTo(
-                u * size.width,
-                // Height follows the narrower side, so tall screens don't get steep spikes.
-                size.height * base + sceneUnit() * 1.15f * amp * sin(2 * PI.toFloat() * waves * u + phase),
-            )
+            val x = i / steps.toFloat() * size.width
+            // Height follows the narrower side, so tall screens don't get steep spikes.
+            lineTo(x, hillY(hill, x))
         }
         lineTo(size.width, size.height)
         close()
@@ -333,6 +336,29 @@ private fun DrawScope.drawGer(spec: SceneSpec, t: Float) {
         Offset(cx - s * 0.16f, groundY - s * 0.44f),
         Size(s * 0.32f, s * 0.48f),
         androidx.compose.ui.geometry.CornerRadius(s * 0.03f),
+    )
+    // A solar panel leaning on its stand and a satellite dish, as by most herders' gers today.
+    val frame = if (dim) Color(0xFF3A404C) else Color(0xFF6B6F76)
+    val panel = Path().apply {
+        moveTo(cx + s * 1.25f, groundY)
+        lineTo(cx + s * 1.42f, groundY - s * 0.5f)
+        lineTo(cx + s * 1.88f, groundY - s * 0.5f)
+        lineTo(cx + s * 1.72f, groundY)
+        close()
+    }
+    drawLine(frame, Offset(cx + s * 1.8f, groundY - s * 0.26f), Offset(cx + s * 1.9f, groundY), s * 0.04f)
+    drawPath(panel, if (dim) Color(0xFF1C2440) else Color(0xFF2B4A7A))
+    drawPath(panel, frame, style = Stroke(s * 0.03f))
+    drawLine(frame, Offset(cx + s * 1.34f, groundY - s * 0.25f), Offset(cx + s * 1.8f, groundY - s * 0.25f), s * 0.015f)
+    val dish = Offset(cx - s * 1.22f, groundY - s * 0.62f)
+    drawLine(frame, Offset(dish.x + s * 0.05f, groundY), Offset(dish.x + s * 0.05f, dish.y), s * 0.035f)
+    drawArc(
+        if (dim) Color(0xFF8A90A0) else Color(0xFFE8E8E4),
+        startAngle = 100f,
+        sweepAngle = 180f,
+        useCenter = true,
+        topLeft = Offset(dish.x - s * 0.16f, dish.y - s * 0.16f),
+        size = Size(s * 0.32f, s * 0.32f),
     )
 }
 

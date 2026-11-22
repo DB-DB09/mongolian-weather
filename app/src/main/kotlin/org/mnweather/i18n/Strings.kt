@@ -74,6 +74,11 @@ data class Strings(
     val maskSurgical: String,
     /** Shown on explainer pages in traditional script, whose text is in Cyrillic for now. */
     val explainerScriptNote: String,
+    /** The weather guide: every explainer in one list. */
+    val guide: String,
+    val coldAndHeat: String,
+    val hazards: String,
+    val forecasts: String,
     /** Health advice for each US AQI level, from the US EPA's guidance. */
     val aqiAdvice: List<String>,
     /** Sun protection for each UV level, from the WHO's guidance. */
@@ -204,6 +209,10 @@ val Cyrillic = Strings(
     notEnough = "Хангалтгүй",
     maskSurgical = "Мэс заслын, даавуун",
     explainerScriptNote = "",
+    guide = "Цаг агаарын лавлах",
+    coldAndHeat = "Хүйтэн ба халуун",
+    hazards = "Аюултай үзэгдэл",
+    forecasts = "Урьдчилсан мэдээ",
     aqiAdvice = listOf(
         "Агаарын чанар сайн. Гадаа байхад тохиромжтой.",
         "Ихэнх хүнд тохиромжтой. Онцгой мэдрэг хүмүүс гадаа удаан ачаалал багасгах нь зүйтэй.",
@@ -351,6 +360,10 @@ val Traditional = Cyrillic.copy(
     notEnough = "ᠬᠠᠩᠭᠠᠯᠲᠠ ᠦᠭᠡᠢ",
     maskSurgical = "ᠡᠮᠨᠡᠯᠭᠡ\u202Fᠶᠢᠨ ᠮᠠᠰᠺ",
     explainerScriptNote = "ᠺᠢᠷᠢᠯ ᠦᠰᠦᠭ\u202Fᠢᠶᠡᠷ",
+    guide = "ᠴᠠᠭ ᠠᠭᠠᠷ\u202Fᠤᠨ ᠯᠠᠪᠯᠠᠬᠤ",
+    coldAndHeat = "ᠬᠦᠢᠲᠡᠨ ᠪᠠ ᠬᠠᠯᠠᠭᠤᠨ",
+    hazards = "ᠠᠶᠤᠯᠲᠠᠢ ᠦᠵᠡᠭᠳᠡᠯ",
+    forecasts = "ᠤᠷᠢᠳᠴᠢᠯᠠᠭᠰᠠᠨ ᠮᠡᠳᠡᠭᠡ",
     aqiAdvice = listOf(
         "ᠭᠠᠳᠠᠨ\u180Eᠠ ᠪᠠᠢᠬᠤ\u202Fᠳᠤ ᠰᠠᠢᠨ",
         "ᠮᠡᠳᠡᠷᠡᠮᠲᠡᠭᠡᠢ ᠬᠦᠮᠦᠨ ᠪᠣᠯᠭᠣᠮᠵᠢᠯᠠᠬᠤ",
@@ -504,6 +517,10 @@ val English = Strings(
     notEnough = "Not enough",
     maskSurgical = "Surgical or cloth",
     explainerScriptNote = "",
+    guide = "Weather guide",
+    coldAndHeat = "Cold and heat",
+    hazards = "Dangerous weather",
+    forecasts = "About forecasts",
     aqiAdvice = listOf(
         "Air quality is good. A fine time to be outside.",
         "Fine for most people. Unusually sensitive people should consider less prolonged exertion outdoors.",

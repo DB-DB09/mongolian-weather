@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +42,7 @@ import org.mnweather.data.WeatherData
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
 import org.mnweather.i18n.LocalStrings
+import org.mnweather.i18n.Topic
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.ui.home.UvStops
@@ -54,6 +60,12 @@ import kotlin.math.roundToInt
 @Composable
 fun WeekScreen(weather: WeatherData?, selected: Int, onSelect: (Int) -> Unit, onBack: () -> Unit) {
     val s = LocalStrings.current
+    var about by rememberSaveable { mutableStateOf<Topic?>(null) }
+    BackHandler(about != null) { about = null }
+    about?.let { topic ->
+        ScreenFrame("${s.about} · ${topic.title(s)}", onBack = { about = null }) { AboutPage(topic) }
+        return
+    }
     ScreenFrame(s.daily, onBack) {
         val w = weather?.trimmedTo(System.currentTimeMillis()) ?: return@ScreenFrame
         if (w.daily.isEmpty()) return@ScreenFrame
@@ -62,6 +74,8 @@ fun WeekScreen(weather: WeatherData?, selected: Int, onSelect: (Int) -> Unit, on
         DetailLayout {
             DetailCard { WeekTrend(w.daily, zone, index, onSelect) }
             DayDetails(w.daily[index], zone)
+            AboutLink(s.precipitation) { about = Topic.PRECIPITATION }
+            AboutLink(s.coldAndHeat) { about = Topic.COLD_HEAT }
         }
     }
 }

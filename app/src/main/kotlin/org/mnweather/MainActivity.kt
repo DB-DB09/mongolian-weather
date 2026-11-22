@@ -41,6 +41,7 @@ import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.MainViewModel
 import org.mnweather.ui.detail.Detail
 import org.mnweather.ui.detail.DetailScreen
+import org.mnweather.ui.detail.GuideScreen
 import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
 import org.mnweather.ui.settings.OnboardingScreen
@@ -84,7 +85,9 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK) { screen = Screen.HOME }
+                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
+                    screen = Screen.HOME
+                }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
 
                 Box(
@@ -149,6 +152,7 @@ class MainActivity : ComponentActivity() {
                             onSelect = { day = it },
                             onBack = { screen = Screen.HOME },
                         )
+                        shown == Screen.GUIDE -> GuideScreen(onBack = { screen = Screen.HOME })
                         shown == Screen.SEARCH -> SearchScreen(
                             lang = state.settings.lang,
                             query = state.query,
@@ -181,6 +185,7 @@ class MainActivity : ComponentActivity() {
                                 day = it
                                 screen = Screen.WEEK
                             },
+                            onOpenGuide = { screen = Screen.GUIDE },
                         )
                     }
                     }
@@ -190,5 +195,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE }
 }

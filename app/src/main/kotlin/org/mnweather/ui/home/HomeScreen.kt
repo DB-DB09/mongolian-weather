@@ -65,6 +65,7 @@ import org.mnweather.data.Day
 import org.mnweather.data.Hour
 import org.mnweather.data.Landmark
 import org.mnweather.ui.detail.Detail
+import org.mnweather.ui.detail.GuideLink
 import org.mnweather.data.Landmarks
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
@@ -104,6 +105,9 @@ private val LocalOpenDetail = compositionLocalOf<(Detail) -> Unit> { {} }
 /** Opens the week page at a day (its index in the daily list); provided by [HomeScreen]. */
 private val LocalOpenDay = compositionLocalOf<(Int) -> Unit> { {} }
 
+/** Opens the weather guide; provided by [HomeScreen]. */
+private val LocalOpenGuide = compositionLocalOf<() -> Unit> { {} }
+
 /** The time the home screen is drawn for. Ticks every minute; see [rememberMinuteClock]. */
 private val LocalNowMillis = compositionLocalOf { System.currentTimeMillis() }
 
@@ -130,6 +134,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
+    onOpenGuide: () -> Unit,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -137,7 +142,12 @@ fun HomeScreen(
     val placeName = state.settings.place.displayName(state.settings.lang)
     val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
 
-    CompositionLocalProvider(LocalNowMillis provides now, LocalOpenDetail provides onOpenDetail, LocalOpenDay provides onOpenDay) {
+    CompositionLocalProvider(
+        LocalNowMillis provides now,
+        LocalOpenDetail provides onOpenDetail,
+        LocalOpenDay provides onOpenDay,
+        LocalOpenGuide provides onOpenGuide,
+    ) {
     if (s.vertical) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
@@ -368,6 +378,7 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        GuideLink(LocalOpenGuide.current, Modifier.fillMaxWidth())
         Text(
             "${s.updated} ${updatedText(w, w.zone())}",
             style = MaterialTheme.typography.labelMedium,
@@ -734,6 +745,7 @@ private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchErro
                     repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            GuideLink(LocalOpenGuide.current, Modifier.fillMaxHeight())
             Box(Modifier.fillMaxHeight().padding(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ScriptText(
