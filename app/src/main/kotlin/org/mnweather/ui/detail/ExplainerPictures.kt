@@ -52,6 +52,7 @@ internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
         ExplainerPicture.MASKS -> MaskPicture(s)
         ExplainerPicture.PM_SIZES -> ParticleSizes(s)
         ExplainerPicture.HIGH_LOW -> HighAndLow(s)
+        ExplainerPicture.SHADOW_RULE -> ShadowRule(s)
         ExplainerPicture.AQI_SCALE -> ScaleTable(
             listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").mapIndexed { i, range ->
                 Triple(AqiStops[i], range, s.aqiLevels[i])
@@ -272,6 +273,42 @@ private fun PressureCentre(label: String, condition: Condition, color: Color, cl
                 }
             }
             ConditionIcon(condition, isDay = true, modifier = Modifier.size(40.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color)
+    }
+}
+
+/**
+ * The shadow rule: the same person under a low sun, with a long shadow and low UV, and under a
+ * high sun, with a shadow shorter than they are and strong UV.
+ */
+@Composable
+private fun ShadowRule(s: Strings) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ShadowPanel(sunHigh = false, label = s.uvLevels[0], color = UvStops[0], modifier = Modifier.weight(1f))
+        ShadowPanel(sunHigh = true, label = s.uvLevels[3], color = UvStops[3], modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ShadowPanel(sunHigh: Boolean, label: String, color: Color, modifier: Modifier) {
+    // A light ground, so the shadow shows in dark themes too.
+    val ground = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface, 0.35f)
+    val person = MaterialTheme.colorScheme.onSurface
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = label }) {
+            val gy = size.height * 0.82f
+            drawRect(ground, Offset(0f, gy), Size(size.width, size.height - gy))
+            val px = size.width * (if (sunHigh) 0.5f else 0.3f)
+            val h = size.height * 0.46f
+            // The shadow lies on the ground away from the sun: long when it is low, short when high.
+            val shadow = if (sunHigh) h * 0.45f else h * 1.9f
+            drawOval(Color.Black.copy(alpha = 0.7f), Offset(px - 4.dp.toPx(), gy - 2.dp.toPx()), Size(shadow + 8.dp.toPx(), 12.dp.toPx()))
+            // A simple standing figure.
+            drawLine(person, Offset(px, gy), Offset(px, gy - h * 0.72f), 7.dp.toPx(), StrokeCap.Round)
+            drawCircle(person, h * 0.13f, Offset(px, gy - h * 0.88f))
+            val sun = if (sunHigh) Offset(px - 6.dp.toPx(), size.height * 0.12f) else Offset(size.width * 0.08f, gy - h * 0.55f)
+            drawCircle(Color(0xFFFFC94D), 11.dp.toPx(), sun)
         }
         Text(label, style = MaterialTheme.typography.labelLarge, color = color)
     }

@@ -24,6 +24,8 @@ enum class ExplainerPicture {
     PM_SIZES,
     /** A high and a low, with the wind turning around each. */
     HIGH_LOW,
+    /** A long shadow under a low sun, a short one under a high sun. */
+    SHADOW_RULE,
     /** The six US AQI levels with their ranges and colors. */
     AQI_SCALE,
     /** The five UV index levels with their ranges and colors. */
@@ -167,8 +169,25 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ExplainerPicture.UV_SCALE,
             ),
             ExplainerSection(
+                "When it is strongest",
+                listOf(
+                    "UV is strongest in the hours around solar noon, which in Ulaanbaatar is about 12:40 to 13:10 all year. Roughly 11:00 to 15:00 is when protection matters most.",
+                    "It is also strongest from late spring to summer, when the sun climbs highest: May to August in Mongolia.",
+                    "• A simple check: if your shadow is shorter than you are, the UV is strong. Find shade.",
+                ),
+                ExplainerPicture.SHADOW_RULE,
+            ),
+            ExplainerSection(
                 "In Mongolia",
                 listOf("UV gets stronger with altitude, by about 10% for every 1,000 metres, and fresh snow reflects up to 80% of it. A cold, sunny day on the steppe can still burn."),
+            ),
+            ExplainerSection(
+                "On snow and in the mountains",
+                listOf(
+                    "Fresh snow reflects up to 80% of UV, so the eyes get it from below as well as from above. Snow blindness shows up hours later: painful, gritty, watering eyes and blurred sight.",
+                    "• Wear wrap-around sunglasses or snow goggles, even on cloudy days.",
+                    "• If it happens, rest the eyes in a dark room and see a doctor. It usually heals within a few days.",
+                ),
             ),
             ExplainerSection(
                 "Clouds don't stop it",
@@ -191,11 +210,35 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "Using sunscreen well",
+                listOf(
+                    "• Choose a broad-spectrum sunscreen, which blocks both UVA and UVB.",
+                    "• Use enough: about a teaspoon for the face and neck, and 30–35 ml for an adult's whole body.",
+                    "• Put it on 15–20 minutes before going out, and again every 2 hours and after swimming or sweating.",
+                    "• Sunscreen is for when you can't avoid the sun, not a reason to stay out longer.",
+                ),
+            ),
+            ExplainerSection(
+                "Children",
+                listOf(
+                    "Children's skin burns more easily, and sunburn in childhood raises the risk of skin cancer later in life.",
+                    "• Keep babies under 6 months out of direct sun: use shade, clothing and a hat. Ask a doctor before using sunscreen on them.",
+                    "• For older children, add sunscreen to clothing, hats and shade.",
+                ),
+            ),
+            ExplainerSection(
+                "Skin, eyes and medicines",
+                listOf(
+                    "Fair skin burns fastest, but UV damages darker skin too, and everyone's eyes are at risk.",
+                    "Some medicines make skin burn much faster, among them some antibiotics (such as doxycycline) and some acne and heart medicines. Check the leaflet or ask a pharmacist.",
+                ),
+            ),
+            ExplainerSection(
                 "Vitamin D",
                 listOf("The skin makes vitamin D in sunlight, but little is needed: in summer, 5 to 15 minutes of sun on the hands, face and arms two or three times a week is enough for most people."),
             ),
         ),
-        "Source: World Health Organization.",
+        "Sources: World Health Organization; US Food and Drug Administration.",
     )
     Topic.WIND -> Explainer(
         listOf(
@@ -651,8 +694,25 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ExplainerPicture.UV_SCALE,
             ),
             ExplainerSection(
+                "Хэзээ хамгийн хүчтэй вэ",
+                listOf(
+                    "Хэт ягаан туяа нарны жинхэнэ үд дундын орчимд хамгийн хүчтэй байдаг. Улаанбаатарт энэ нь жилийн турш 12:40–13:10 орчимд таардаг. Тиймээс 11:00-ээс 15:00 цагийн хооронд хамгаалалт хамгийн чухал.",
+                    "Мөн нар хамгийн өндөрт мандах хаврын сүүлээс зун хүртэл, Монголд 5-аас 8-р сард хамгийн хүчтэй.",
+                    "• Энгийн арга: сүүдэр тань өөрөөсөө богино байвал хэт ягаан туяа хүчтэй байна. Сүүдэрт ороорой.",
+                ),
+                ExplainerPicture.SHADOW_RULE,
+            ),
+            ExplainerSection(
                 "Монголд",
                 listOf("Хэт ягаан туяа өндөрлөгт хүчтэй: 1000 метр тутамд 10 орчим хувиар нэмэгддэг. Шинэ цас түүний 80 хүртэлх хувийг ойлгодог. Тиймээс хүйтэн нартай өдөр ч тал нутагт арьс түлэгдэж болно."),
+            ),
+            ExplainerSection(
+                "Цасан дээр ба ууланд",
+                listOf(
+                    "Шинэ цас хэт ягаан туяаны 80 хүртэл хувийг ойлгодог тул нүдэнд дээрээс ч, доороос ч тусдаг. Цасны харалган хэдэн цагийн дараа илэрдэг: нүд өвдөж, элс орсон мэт хорсож, нулимс гоожиж, хараа бүдгэрнэ.",
+                    "• Үүлтэй өдөр ч нүүрийг тойруулан хаадаг нарны шил эсвэл цасны нүдний шил зүүгээрэй.",
+                    "• Хэрэв тохиолдвол нүдээ харанхуй өрөөнд амрааж, эмчид үзүүлээрэй. Ихэвчлэн хэдэн хоногт эдгэрдэг.",
+                ),
             ),
             ExplainerSection(
                 "Үүл түүнийг хаадаггүй",
@@ -675,11 +735,35 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "Нарны тосыг зөв хэрэглэх",
+                listOf(
+                    "• UVA, UVB хоёуланг нь хаадаг өргөн хүрээний (broad-spectrum) тос сонгоорой.",
+                    "• Хангалттай түрхээрэй: нүүр, хүзүүнд цайны халбага орчим, насанд хүрэгчийн бүх биед 30–35 мл.",
+                    "• Гарахаасаа 15–20 минутын өмнө түрхэж, 2 цаг тутам, мөн усанд орсон эсвэл хөлөрсний дараа дахин түрхээрэй.",
+                    "• Нарны тос нь нарнаас зайлсхийх боломжгүй үед хэрэглэх зүйл болохоос гадаа удаан байх шалтгаан биш.",
+                ),
+            ),
+            ExplainerSection(
+                "Хүүхэд",
+                listOf(
+                    "Хүүхдийн арьс амархан түлэгддэг бөгөөд бага насандаа наранд түлэгдэх нь хожим арьсны хорт хавдар тусах эрсдэлийг нэмэгдүүлдэг.",
+                    "• 6 сар хүрээгүй нярайг шууд нарны гэрэлд бүү гаргаарай: сүүдэр, хувцас, малгай хэрэглээрэй. Нарны тос түрхэхээсээ өмнө эмчээс асуугаарай.",
+                    "• Том хүүхдэд хувцас, малгай, сүүдэр дээр нь нарны тос нэмээрэй.",
+                ),
+            ),
+            ExplainerSection(
+                "Арьс, нүд, эм",
+                listOf(
+                    "Цайвар арьс хамгийн хурдан түлэгддэг ч хэт ягаан туяа бараан арьсыг ч гэмтээдэг бөгөөд хүн бүрийн нүд эрсдэлтэй.",
+                    "Зарим эм, тухайлбал зарим антибиотик (доксициклин гэх мэт), батга болон зүрхний зарим эм арьсыг илүү хурдан түлэгдүүлдэг. Эмийн зааврыг уншиж, эсвэл эм зүйчээс асуугаарай.",
+                ),
+            ),
+            ExplainerSection(
                 "Д аминдэм",
                 listOf("Арьс нарны гэрэлд Д аминдэм үүсгэдэг ч бага хэмжээ хангалттай: зун долоо хоногт 2–3 удаа гар, нүүр, шуугаа 5–15 минут наранд гаргах нь ихэнх хүнд хангалттай."),
             ),
         ),
-        "Эх сурвалж: Дэлхийн эрүүл мэндийн байгууллага.",
+        "Эх сурвалж: Дэлхийн эрүүл мэндийн байгууллага; АНУ-ын Хүнс, эмийн захиргаа (FDA).",
     )
     Topic.WIND -> Explainer(
         listOf(
