@@ -20,6 +20,8 @@ class ExplainerSection(val heading: String, val body: List<String>, val picture:
 enum class ExplainerPicture {
     /** A sealing respirator beside a leaky surgical mask. */
     MASKS,
+    /** A hair beside PM10 and PM2.5 particles, to scale. */
+    PM_SIZES,
     /** The six US AQI levels with their ranges and colors. */
     AQI_SCALE,
     /** The five UV index levels with their ranges and colors. */
@@ -64,6 +66,24 @@ private fun english(topic: Topic): Explainer = when (topic) {
                     "PM2.5 are particles 2.5 micrometres across or smaller, about thirty times thinner than a hair. They reach deep into the lungs and can pass into the blood. PM10 are larger particles, such as dust, that mostly stay in the nose, throat and upper airways.",
                     "In Ulaanbaatar, coal and wood burned for heating are a main source in winter, along with traffic. In spring, dust storms raise PM10.",
                 ),
+                ExplainerPicture.PM_SIZES,
+            ),
+            ExplainerSection(
+                "Other pollutants in the index",
+                listOf(
+                    "The index also covers ozone, nitrogen dioxide, sulphur dioxide and carbon monoxide. The number shown is whichever of them is worst.",
+                    "• Ozone (O₃) forms from traffic and factory fumes in strong sunshine, so it is highest on sunny summer afternoons. It irritates the airways.",
+                    "• Nitrogen dioxide (NO₂) comes mostly from vehicle exhausts and is highest along busy roads.",
+                    "• Sulphur dioxide (SO₂) comes from burning coal. It narrows the airways, especially in people with asthma.",
+                    "• Carbon monoxide (CO) comes from incomplete burning. Outdoors it rarely reaches harmful levels, but indoors it can kill (see below).",
+                ),
+            ),
+            ExplainerSection(
+                "How clean is clean enough",
+                listOf(
+                    "In 2021 the World Health Organization set its guidelines for fine particles (PM2.5) at an average of 5 µg/m³ over a year and 15 µg/m³ over a day; for PM10, 15 and 45 µg/m³.",
+                    "No level is known to be completely harmless: the lower, the better. On bad winter days, Ulaanbaatar's PM2.5 can be many times the daily guideline.",
+                ),
             ),
             ExplainerSection(
                 "Why winter air is worst",
@@ -72,11 +92,30 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "Spring dust storms",
+                listOf(
+                    "From March to May, strong winds lift dust from the Gobi and the dry steppe. PM10 can rise sharply within an hour, and you may not be able to see far.",
+                    "• Stay indoors and close windows and doors.",
+                    "• If you must go out, a well-fitting respirator and glasses protect your lungs and eyes.",
+                    "• When driving, slow down, turn on your headlights, and stop somewhere safe if you can't see.",
+                ),
+            ),
+            ExplainerSection(
                 "What breathing it does",
                 listOf(
                     "Short term: coughing, a sore throat, shortness of breath, and flare-ups of asthma and of heart and lung disease.",
                     "Long term, over months and years: slower lung growth in children, chronic bronchitis, heart disease, stroke and lung cancer. The World Health Organization counts air pollution among the largest environmental risks to health.",
                     "Most at risk: children, older people, pregnant women, and people with asthma or heart or lung disease.",
+                ),
+            ),
+            ExplainerSection(
+                "Exercise on smoggy days",
+                listOf(
+                    "During exercise you breathe faster and deeper, often through the mouth, so more particles reach the lungs.",
+                    "• Move workouts indoors, or make them shorter and easier.",
+                    "• In winter the air is usually cleanest around midday and early afternoon, when the sun warms the ground and the trapped layer mixes. It is worst in the evening and early morning.",
+                    "• Keep away from busy roads, where traffic fumes add to the smoke.",
+                    "• Stop and rest if you get chest pain, wheezing or unusual shortness of breath.",
                 ),
             ),
             ExplainerSection(
@@ -108,7 +147,7 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 ),
             ),
         ),
-        "Sources: World Health Organization; US EPA; US CDC/NIOSH.",
+        "Sources: World Health Organization (incl. 2021 air quality guidelines); US EPA; US CDC/NIOSH.",
     )
     Topic.UV -> Explainer(
         listOf(
@@ -474,6 +513,24 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                     "PM2.5 нь 2.5 микрометр ба түүнээс жижиг тоосонцор бөгөөд үснээс 30 орчим дахин нарийн. Уушгины гүнд хүрч, цусанд ч нэвтэрч чаддаг. PM10 нь тоос шороо мэт томхон тоосонцор бөгөөд ихэвчлэн хамар, хоолой, амьсгалын дээд замд үлддэг.",
                     "Улаанбаатарт өвлийн улиралд халаалтад түлдэг нүүрс, түлээ нь тээврийн хэрэгслийн хамт гол эх үүсвэр болдог. Хавар шороон шуурга PM10-ыг нэмэгдүүлдэг.",
                 ),
+                ExplainerPicture.PM_SIZES,
+            ),
+            ExplainerSection(
+                "Индексэд орох бусад бохирдуулагч",
+                listOf(
+                    "Индекс нь мөн озон, азотын давхар исэл, хүхрийн давхар исэл, нүүрстөрөгчийн дутуу ислийг хамардаг. Харуулж буй тоо нь эдгээрийн хамгийн их нь.",
+                    "• Озон (O₃) тээврийн хэрэгсэл, үйлдвэрийн утаанаас хурц нарны гэрэлд үүсдэг тул зуны нартай үдээс хойш хамгийн их байдаг. Амьсгалын замыг цочроодог.",
+                    "• Азотын давхар исэл (NO₂) голдуу автомашины яндангаас гардаг бөгөөд их хөдөлгөөнтэй замын дагуу хамгийн их байдаг.",
+                    "• Хүхрийн давхар исэл (SO₂) нүүрс шатаахад үүсдэг. Амьсгалын замыг нарийсгадаг, ялангуяа астматай хүмүүст.",
+                    "• Нүүрстөрөгчийн дутуу исэл (CO, угаарын хий) бүрэн бус шаталтаас үүсдэг. Гадаа хортой хэмжээнд хүрэх нь ховор ч гэр дотор амь насанд аюултай (доороос үзнэ үү).",
+                ),
+            ),
+            ExplainerSection(
+                "Хэр цэвэр байвал хангалттай вэ",
+                listOf(
+                    "Дэлхийн эрүүл мэндийн байгууллага 2021 онд нарийн ширхэгт тоосонцрын (PM2.5) удирдамжийг жилийн дунджаар 5 µg/m³, хоногийн дунджаар 15 µg/m³ гэж тогтоосон; PM10-ынх 15 ба 45 µg/m³.",
+                    "Огт хоргүй түвшин мэдэгдээгүй: бага байх тусмаа сайн. Өвлийн муу өдрүүдэд Улаанбаатарын PM2.5 хоногийн удирдамжаас хэд дахин их байж болдог.",
+                ),
             ),
             ExplainerSection(
                 "Өвөл агаар яагаад хамгийн муу байдаг вэ",
@@ -482,11 +539,30 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ),
             ),
             ExplainerSection(
+                "Хаврын шороон шуурга",
+                listOf(
+                    "3-аас 5-р сард хүчтэй салхи говь, хуурай хээрээс шороо босгодог. PM10 нэг цагийн дотор огцом өсч, хол харагдахаа больж болно.",
+                    "• Гэртээ байж, цонх, хаалгаа хаагаарай.",
+                    "• Гарах шаардлагатай бол сайн таарсан респиратор, нүдний шил уушиг, нүдийг тань хамгаална.",
+                    "• Жолоо барьж байвал хурдаа сааруулж, гэрлээ асааж, харагдахгүй бол аюулгүй газар зогсоорой.",
+                ),
+            ),
+            ExplainerSection(
                 "Амьсгалахад үзүүлэх нөлөө",
                 listOf(
                     "Богино хугацаанд: ханиалгах, хоолой өвдөх, амьсгаадах, мөн астма, зүрх, уушгины өвчин сэдрэх.",
                     "Удаан хугацаанд, сар, жилээр: хүүхдийн уушгины өсөлт удаашрах, архаг бронхит, зүрхний өвчин, цус харвалт, уушгины хорт хавдар. Дэлхийн эрүүл мэндийн байгууллага агаарын бохирдлыг эрүүл мэндийн байгаль орчны хамгийн том эрсдэлүүдийн нэгд тооцдог.",
                     "Хамгийн эмзэг нь: хүүхэд, ахмад настан, жирэмсэн эх, астма, зүрх, уушгины өвчтэй хүмүүс.",
+                ),
+            ),
+            ExplainerSection(
+                "Утаатай өдөр дасгал хийх",
+                listOf(
+                    "Дасгал хийх үед амьсгал түргэсч, гүнзгийрч, ихэвчлэн амаараа амьсгалдаг тул уушгинд илүү олон тоосонцор хүрдэг.",
+                    "• Дасгалаа гэр дотор хийх, эсвэл богиносгож, хөнгөвчлөөрэй.",
+                    "• Өвөл агаар ихэвчлэн үд дунд болон үдээс хойш эрт хамгийн цэвэр байдаг: нар газрыг дулаацуулж, дарагдсан давхарга холилддог. Орой болон өглөө эрт хамгийн муу.",
+                    "• Их хөдөлгөөнтэй замаас хол байгаарай: тэнд машины утаа нэмэгддэг.",
+                    "• Цээжээр өвдөх, амьсгал шахах, ер бусын амьсгаадалт гарвал зогсож амраарай.",
                 ),
             ),
             ExplainerSection(
@@ -518,7 +594,7 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 ),
             ),
         ),
-        "Эх сурвалж: Дэлхийн эрүүл мэндийн байгууллага; АНУ-ын EPA; АНУ-ын CDC/NIOSH.",
+        "Эх сурвалж: Дэлхийн эрүүл мэндийн байгууллага (2021 оны агаарын чанарын удирдамж); АНУ-ын EPA; АНУ-ын CDC/NIOSH.",
     )
     Topic.UV -> Explainer(
         listOf(

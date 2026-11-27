@@ -44,6 +44,7 @@ import kotlin.math.min
 internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
     when (picture) {
         ExplainerPicture.MASKS -> MaskPicture(s)
+        ExplainerPicture.PM_SIZES -> ParticleSizes(s)
         ExplainerPicture.AQI_SCALE -> ScaleTable(
             listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").mapIndexed { i, range ->
                 Triple(AqiStops[i], range, s.aqiLevels[i])
@@ -174,3 +175,46 @@ private fun DrawScope.drawTorso(c: Offset, r: Float, color: Color) {
     }
     drawPath(body, Color.Black.copy(alpha = 0.12f), style = Stroke(1.5f))
 }
+
+/**
+ * A hair beside a PM10 and a PM2.5 particle, all to the same scale: a hair is about 50–70 µm
+ * across (US EPA), drawn here at 70 µm.
+ */
+@Composable
+private fun ParticleSizes(s: Strings) {
+    val label = MaterialTheme.colorScheme.onSurface
+    val hair = Color(0xFF7A5A3C)
+    val dust = Color(0xFFB08A5A)
+    val smoke = Color(0xFF6E6E78)
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .semantics { contentDescription = "${s.humanHair} 70 µm, PM10 10 µm, PM2.5 2.5 µm" },
+    ) {
+        val perMicron = 1.6.dp.toPx()
+        val hairW = 70 * perMicron
+        // The hair runs top to bottom down the left, as if seen under a microscope.
+        drawRoundRect(hair, Offset(8.dp.toPx(), 0f), Size(hairW, size.height), CornerRadius(hairW / 3))
+        for (k in 0 until 6) {
+            val y = size.height * (k + 0.5f) / 6
+            drawLine(Color.Black.copy(alpha = 0.12f), Offset(8.dp.toPx(), y - 6.dp.toPx()), Offset(8.dp.toPx() + hairW, y + 4.dp.toPx()), 1.5f)
+        }
+        val textX = 8.dp.toPx() + hairW + 70.dp.toPx()
+        val rows = listOf(
+            Triple("${s.humanHair} · 50–70 µm", 0f, hair),
+            Triple("PM10 · 10 µm", 10 * perMicron / 2, dust),
+            Triple("PM2.5 · 2.5 µm", 2.5f * perMicron / 2, smoke),
+        )
+        rows.forEachIndexed { i, (text, r, c) ->
+            val y = size.height * (i + 0.5f) / rows.size
+            if (r > 0f) drawCircle(c, r, Offset(8.dp.toPx() + hairW + 35.dp.toPx(), y))
+            else drawLine(label.copy(alpha = 0.5f), Offset(8.dp.toPx() + hairW + 6.dp.toPx(), y), Offset(textX - 8.dp.toPx(), y), 1.5f)
+            val m = measurer.measure(text, style.copy(color = label))
+            drawText(m, topLeft = Offset(textX, y - m.size.height / 2f))
+        }
+    }
+}
+

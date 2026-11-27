@@ -40,6 +40,7 @@
 | v0.20.0-moscow-red-square | 2026-11-27 | Foreign cities 1: Moscow becomes Red Square: Saint Basil's, Kremlin wall, Spasskaya Tower, golden domes, Ivan the Great; MSU and Moscow City on the horizon. Wide gallery page. 56 tests. Before/after screenshots included. |
 | v0.20.1-beijing-temple-of-heaven | 2026-11-27 | Foreign cities 2: Beijing's Temple of Heaven larger with balustraded terraces, red enclosure wall and cypresses; CBD skyline (China World III, CCTV HQ, CITIC Tower). 56 tests. Screenshots included. |
 | v0.20.2-shanghai-lujiazui | 2026-11-27 | Foreign cities 3: Shanghai gets its own picture, the Lujiazui skyline (Oriental Pearl, Jin Mao, SWFC, Shanghai Tower) across the Huangpu; no more trees standing in the water. 56 tests. Released (0.20.2, code 33). Screenshots included. |
+| v0.21.0-air-quality-explained | 2026-11-27 | Explanations 1: Air quality gets a particle-size picture and sections on other pollutants, WHO 2021 limits, spring dust storms and exercise on smoggy days. 56 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

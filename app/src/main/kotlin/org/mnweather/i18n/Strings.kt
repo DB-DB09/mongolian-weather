@@ -64,6 +64,8 @@ data class Strings(
     val daylight: String,
     val hourUnit: String,
     val minuteUnit: String,
+    /** Label in the particle-size picture. */
+    val humanHair: String,
     val pressureRising: String,
     val pressureFalling: String,
     val pressureSteady: String,
@@ -204,6 +206,7 @@ val Cyrillic = Strings(
     daylight = "Өдрийн урт",
     hourUnit = "ц",
     minuteUnit = "мин",
+    humanHair = "Хүний үс",
     pressureRising = "Өсөж байна",
     pressureFalling = "Буурч байна",
     pressureSteady = "Тогтвортой",
@@ -359,6 +362,8 @@ val Traditional = Cyrillic.copy(
     daylight = "ᠡᠳᠦᠷ\u202Fᠦᠨ ᠤᠷᠲᠤ",
     hourUnit = "ᠴ",
     minuteUnit = "ᠮᠢᠨ",
+    // Draft.
+    humanHair = "ᠬᠦᠮᠦᠨ ᠦ ᠦᠰᠦ",
     pressureRising = "ᠥᠰᠦᠵᠦ ᠪᠠᠢᠨ\u180Eᠠ",
     pressureFalling = "ᠪᠠᠭᠤᠷᠴᠤ ᠪᠠᠢᠨ\u180Eᠠ",
     pressureSteady = "ᠲᠣᠭᠲᠠᠪᠤᠷᠢᠲᠠᠢ",
@@ -519,6 +524,7 @@ val English = Strings(
     daylight = "Daylight",
     hourUnit = "h",
     minuteUnit = "min",
+    humanHair = "Human hair",
     pressureRising = "Rising",
     pressureFalling = "Falling",
     pressureSteady = "Steady",
