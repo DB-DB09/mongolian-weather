@@ -31,7 +31,7 @@ internal enum class Setting { STEPPE, ULAANBAATAR, CITY, COUNTRYSIDE }
 
 internal val Landmark.setting: Setting
     get() = when (this) {
-        Landmark.GER, Landmark.CHINGGIS_STATUE -> Setting.STEPPE
+        Landmark.GER, Landmark.CHINGGIS_STATUE, Landmark.ERDENE_ZUU -> Setting.STEPPE
         Landmark.ZAISAN, Landmark.GANDAN, Landmark.GOVERNMENT_PALACE, Landmark.BLUE_SKY_TOWER,
         // Darkhan looks much the same: apartment blocks, a power station and hills.
         Landmark.MORIN_KHUUR -> Setting.ULAANBAATAR
@@ -62,6 +62,7 @@ internal val Landmark.reach: Pair<Float, Float>
         Landmark.GOVERNMENT_PALACE -> 2.4f to 2.4f
         Landmark.BLUE_SKY_TOWER -> 1.7f to 1.7f
         Landmark.MORIN_KHUUR -> 1.0f to 1.0f
+        Landmark.ERDENE_ZUU -> 2.5f to 2.5f
         Landmark.KOREAN_PALACE_GATE, Landmark.SAGRADA_FAMILIA, Landmark.BURJ_KHALIFA -> 1.6f to 1.6f
         Landmark.CANAL_HOUSES -> 1.9f to 2.1f
         Landmark.WINDMILL -> 2.6f to 2.7f

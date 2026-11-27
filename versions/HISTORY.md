@@ -35,6 +35,7 @@
 | v0.19.1-government-palace | 2026-11-27 | Mongolian sights 2: the Government Palace on Sükhbaatar Square with the seated Chinggis Khaan colonnade, a third Ulaanbaatar picture. 55 tests. Screenshots included. |
 | v0.19.2-blue-sky-tower | 2026-11-27 | Mongolian sights 3: the Blue Sky Tower, a blue glass sail lit floor by floor at night; a fourth Ulaanbaatar picture. 55 tests. Screenshots included. |
 | v0.19.3-darkhan-morin-khuur | 2026-11-27 | Mongolian sights 4: Darkhan gets its Morin Khuur (horse-head fiddle) statue, the first Mongolian city besides the capital with its own picture. 56 tests. Screenshots included. |
+| v0.19.4-kharkhorin-erdene-zuu | 2026-11-27 | Mongolian sights 5: Kharkhorin added as a built-in city, with Erdene Zuu Monastery's stupa wall and temple roofs. 56 tests. Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

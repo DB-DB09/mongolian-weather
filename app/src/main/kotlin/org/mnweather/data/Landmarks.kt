@@ -68,6 +68,8 @@ enum class Landmark {
     BLUE_SKY_TOWER,
     /** Darkhan: the Morin Khuur statue, a giant horse-head fiddle. */
     MORIN_KHUUR,
+    /** Kharkhorin: Erdene Zuu Monastery's long white wall of stupas, with its temple roofs behind. */
+    ERDENE_ZUU,
     /** Around Tsonjin Boldog: the Chinggis Khaan equestrian statue. */
     CHINGGIS_STATUE,
     /** Anywhere without its own picture: a few low houses. */
@@ -94,6 +96,7 @@ object Landmarks {
         CityPicture(47.8081, 107.5364, Landmark.CHINGGIS_STATUE, km = 15.0), // Tsonjin Boldog
         // Other Mongolian cities with a sight of their own; the rest keep the ger.
         CityPicture(49.4867, 105.9228, Landmark.MORIN_KHUUR, km = 15.0), // Darkhan
+        CityPicture(47.1975, 102.8238, Landmark.ERDENE_ZUU, km = 15.0), // Kharkhorin
         CityPicture(39.9042, 116.4074, Landmark.TEMPLE_OF_HEAVEN), // Beijing
         CityPicture(55.7558, 37.6173, Landmark.SAINT_BASILS), // Moscow
         CityPicture(51.1694, 71.4491, Landmark.BAYTEREK), // Astana

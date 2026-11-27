@@ -65,7 +65,7 @@ class LandmarksTest {
     @Test
     fun steppeRegionsKeepTheGer() {
         // Every Mongolian city without its own sight, including Zuunmod 24 km from the capital.
-        val ownSights = setOf("Ulaanbaatar", "Darkhan")
+        val ownSights = setOf("Ulaanbaatar", "Darkhan", "Kharkhorin")
         Places.mongolia.filter { it.nameEn !in ownSights }
             .forEach { assertEquals(it.nameEn, Landmark.GER, Landmarks.forPlace(it)) }
         listOf("Hohhot", "Hailar", "Xilinhot").forEach { name ->
@@ -98,5 +98,8 @@ class LandmarksTest {
     @Test
     fun mongolianCitiesWithTheirOwnSight() {
         assertEquals(Landmark.MORIN_KHUUR, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Darkhan" }))
+        assertEquals(Landmark.ERDENE_ZUU, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Kharkhorin" }))
+        // Erdene Zuu itself, just outside the town, as a searched place.
+        assertEquals(Landmark.ERDENE_ZUU, Landmarks.forPlace(at(47.2022, 102.8433, "MN")))
     }
 }

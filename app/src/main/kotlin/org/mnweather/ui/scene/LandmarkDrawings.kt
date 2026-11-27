@@ -60,6 +60,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.GOVERNMENT_PALACE -> governmentPalace(p)
         Landmark.BLUE_SKY_TOWER -> blueSkyTower(p)
         Landmark.MORIN_KHUUR -> morinKhuur(p)
+        Landmark.ERDENE_ZUU -> erdeneZuu(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -102,19 +103,19 @@ private fun symmetric(left: List<Pair<Float, Float>>): List<Pair<Float, Float>> 
 private fun DrawScope.circle(p: Pen, c: Color, x: Float, y: Float, r: Float) = drawCircle(c, r * p.s, p.at(x, y))
 
 /** A Chinese roof: sides that sag inward, so the eaves flare out. A top half-width of 0 makes a cone. */
-private fun DrawScope.flaredRoof(p: Pen, c: Color, baseHalf: Float, baseY: Float, topHalf: Float, topY: Float) {
+private fun DrawScope.flaredRoof(p: Pen, c: Color, baseHalf: Float, baseY: Float, topHalf: Float, topY: Float, cx: Float = 0f) {
     val sag = (baseHalf - topHalf) * 0.15f
     val lift = baseY + (topY - baseY) * 0.35f
     val path = Path().apply {
-        val a = p.at(-baseHalf, baseY)
+        val a = p.at(cx - baseHalf, baseY)
         moveTo(a.x, a.y)
-        val l = p.at(-topHalf - sag, lift)
-        val tl = p.at(-topHalf, topY)
+        val l = p.at(cx - topHalf - sag, lift)
+        val tl = p.at(cx - topHalf, topY)
         quadraticTo(l.x, l.y, tl.x, tl.y)
-        val tr = p.at(topHalf, topY)
+        val tr = p.at(cx + topHalf, topY)
         lineTo(tr.x, tr.y)
-        val r = p.at(topHalf + sag, lift)
-        val b = p.at(baseHalf, baseY)
+        val r = p.at(cx + topHalf + sag, lift)
+        val b = p.at(cx + baseHalf, baseY)
         quadraticTo(r.x, r.y, b.x, b.y)
         close()
     }
@@ -1032,15 +1033,15 @@ private fun DrawScope.gandan(p: Pen) {
 }
 
 /** A white Buddhist stupa [h] units tall: stepped base, round body, a spire and a golden tip. */
-private fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Color, gold: Color) {
-    fun bx(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) = box(p, x + x0 * h, y0 * h, x + x1 * h, y1 * h, c)
+private fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Color, gold: Color, baseY: Float = 0f) {
+    fun bx(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) = box(p, x + x0 * h, baseY + y0 * h, x + x1 * h, baseY + y1 * h, c)
     bx(-0.34f, 0f, 0.34f, 0.16f, shade)
     bx(-0.28f, 0.16f, 0.28f, 0.3f, white)
     bx(-0.22f, 0.3f, 0.22f, 0.38f, shade)
-    circle(p, white, x, 0.52f * h, 0.2f * h)
+    circle(p, white, x, baseY + 0.52f * h, 0.2f * h)
     bx(-0.07f, 0.68f, 0.07f, 0.76f, shade)
-    shape(p, white, x - 0.07f * h to 0.76f * h, x + 0.07f * h to 0.76f * h, x to 1.0f * h)
-    circle(p, gold, x, 1.0f * h, 0.04f * h)
+    shape(p, white, x - 0.07f * h to baseY + 0.76f * h, x + 0.07f * h to baseY + 0.76f * h, x to baseY + 1.0f * h)
+    circle(p, gold, x, baseY + 1.0f * h, 0.04f * h)
 }
 
 // Ulaanbaatar: the Government Palace on Sükhbaatar Square. In front of its wings, the 2006
@@ -1164,5 +1165,41 @@ private fun DrawScope.morinKhuur(p: Pen) {
     )
     shape(p, wood, 0.0f to 3.5f, 0.06f to 3.72f, 0.1f to 3.55f)
     circle(p, gold, 0.2f, 3.32f, 0.025f)
+}
+
+// Kharkhorin: Erdene Zuu Monastery (1585/86), Mongolia's oldest surviving Buddhist monastery.
+// Its long white wall is crowned with small stupas (108 were planned), and behind it rise the
+// temple halls with their green Chinese-style roofs and a golden finial.
+private fun DrawScope.erdeneZuu(p: Pen) {
+    val white = if (p.night) Color(0xFFCFC9BA) else p.color(0xFFEDE9DF)
+    val shade = if (p.night) Color(0xFFA6A092) else p.color(0xFFCFCABE)
+    val roof = p.color(0xFF3F6B4C)
+    val roofDark = p.color(0xFF2E5139)
+    val wallRed = p.color(0xFF9A3B2A)
+    val gold = if (p.night) Color(0xFFFFC94D) else p.color(0xFFE0B04A)
+    // The temples behind the wall: a tall middle hall and a lower one to each side.
+    listOf(-1.1f to 0.85f, 1.1f to 0.85f).forEach { (x, h) ->
+        box(p, x - 0.45f, 0.5f, x + 0.45f, h + 0.2f, wallRed)
+        flaredRoof(p, roofDark, 0.6f, h + 0.18f, 0.18f, h + 0.5f, cx = x)
+    }
+    box(p, -0.55f, 0.5f, 0.55f, 1.35f, wallRed)
+    for (k in 0..2) {
+        val x = -0.32f + k * 0.32f
+        box(p, x - 0.06f, 0.95f, x + 0.06f, 1.22f, p.window)
+    }
+    flaredRoof(p, roof, 0.82f, 1.32f, 0.28f, 1.72f)
+    box(p, -0.32f, 1.7f, 0.32f, 1.86f, wallRed)
+    flaredRoof(p, roof, 0.55f, 1.84f, 0.05f, 2.16f)
+    box(p, -0.03f, 2.12f, 0.03f, 2.34f, gold)
+    circle(p, gold, 0f, 2.38f, 0.055f)
+    // The wall, with a gate in the middle and a stupa every so often along the top.
+    box(p, -2.45f, 0f, 2.45f, 0.55f, white)
+    box(p, -2.45f, 0f, 2.45f, 0.06f, shade)
+    box(p, -0.22f, 0f, 0.22f, 0.4f, wallRed)
+    var x = -2.35f
+    while (x <= 2.36f) {
+        stupa(p, x, 0.26f, white, shade, gold, baseY = 0.55f)
+        x += 0.235f
+    }
 }
 

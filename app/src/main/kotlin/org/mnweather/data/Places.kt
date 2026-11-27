@@ -31,6 +31,8 @@ object Places {
         Place("Choir", "Чойр", "ᠴᠣᠶᠢᠷ", 46.3611, 108.3611, country = "MN"),
         Place("Öndörkhaan", "Өндөрхаан", "ᠥᠨᠳᠦᠷᠬᠠᠨ", 47.3194, 110.6556, country = "MN"),
         Place("Baruun-Urt", "Баруун-Урт", "ᠪᠠᠷᠠᠭᠤᠨ ᠤᠷᠲᠤ", 46.6806, 113.2792, country = "MN"),
+        // Not a province centre, but the old imperial capital and home of Erdene Zuu.
+        Place("Kharkhorin", "Хархорин", "ᠬᠠᠷᠠᠬᠣᠷᠣᠮ", 47.1975, 102.8238, country = "MN"),
     )
 
     /** The closest built-in city within [maxKm], or null. */
