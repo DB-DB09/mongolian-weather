@@ -70,6 +70,8 @@ enum class Landmark {
     MORIN_KHUUR,
     /** Kharkhorin: Erdene Zuu Monastery's long white wall of stupas, with its temple roofs behind. */
     ERDENE_ZUU,
+    /** Mörön: the Bronze Age deer stones of Uushigiin Uver. */
+    DEER_STONES,
     /** Around Tsonjin Boldog: the Chinggis Khaan equestrian statue. */
     CHINGGIS_STATUE,
     /** Anywhere without its own picture: a few low houses. */
@@ -97,6 +99,8 @@ object Landmarks {
         // Other Mongolian cities with a sight of their own; the rest keep the ger.
         CityPicture(49.4867, 105.9228, Landmark.MORIN_KHUUR, km = 15.0), // Darkhan
         CityPicture(47.1975, 102.8238, Landmark.ERDENE_ZUU, km = 15.0), // Kharkhorin
+        // Wide enough to take in Uushigiin Uver, about 20 km west of the town.
+        CityPicture(49.6342, 100.1625, Landmark.DEER_STONES, km = 25.0), // Mörön
         CityPicture(39.9042, 116.4074, Landmark.TEMPLE_OF_HEAVEN), // Beijing
         CityPicture(55.7558, 37.6173, Landmark.SAINT_BASILS), // Moscow
         CityPicture(51.1694, 71.4491, Landmark.BAYTEREK), // Astana

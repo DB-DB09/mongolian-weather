@@ -61,6 +61,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.BLUE_SKY_TOWER -> blueSkyTower(p)
         Landmark.MORIN_KHUUR -> morinKhuur(p)
         Landmark.ERDENE_ZUU -> erdeneZuu(p)
+        Landmark.DEER_STONES -> deerStones(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -1200,6 +1201,45 @@ private fun DrawScope.erdeneZuu(p: Pen) {
     while (x <= 2.36f) {
         stupa(p, x, 0.26f, white, shade, gold, baseY = 0.55f)
         x += 0.235f
+    }
+}
+
+// Mörön: the deer stones of Uushigiin Uver, a Bronze Age row of carved standing stones. Each is a
+// tall slab with a ring near the top, a belt, and flying deer with long curving antlers carved
+// slanting up the face.
+private fun DrawScope.deerStones(p: Pen) {
+    val stone = p.color(0xFF8F8C84)
+    val stoneDark = p.color(0xFF6E6B64)
+    val carving = p.color(0xFF5A5751)
+    // Back row first, smaller and paler, then the front row.
+    listOf(-1.45f to 0.95f, -0.55f to 1.05f, 0.4f to 0.9f, 1.3f to 1.0f).forEach { (x, h) ->
+        slab(p, x, 0.16f, h, lerp(stone, Color.White, 0.18f), stoneDark, carving, deer = false)
+    }
+    listOf(-1.7f to 1.35f, -0.95f to 1.9f, 0.0f to 2.25f, 0.95f to 1.7f, 1.75f to 1.25f).forEach { (x, h) ->
+        slab(p, x, 0.24f, h, stone, stoneDark, carving, deer = true)
+    }
+}
+
+/** One standing stone [h] tall and [w] half-wide, leaning very slightly, with its carvings. */
+private fun DrawScope.slab(p: Pen, x: Float, w: Float, h: Float, c: Color, side: Color, carving: Color, deer: Boolean) {
+    shape(p, c, x - w to 0f, x + w to 0f, x + w * 0.9f to h - 0.06f, x + w * 0.6f to h, x - w * 0.8f to h - 0.04f)
+    shape(p, side, x + w to 0f, x + w * 1.18f to 0f, x + w * 1.05f to h - 0.08f, x + w * 0.9f to h - 0.06f)
+    if (!deer) return
+    val stroke = 0.022f * p.s
+    // The ring ("earring") near the top and the belt.
+    drawCircle(carving, 0.045f * p.s, p.at(x - w * 0.35f, h - 0.22f), style = Stroke(stroke))
+    drawLine(carving, p.at(x - w * 0.85f, h * 0.3f), p.at(x + w * 0.85f, h * 0.3f), stroke * 1.3f)
+    // Deer: a slanting body with a long beak-like muzzle and a sweep of antler behind.
+    var y = h * 0.38f
+    while (y < h - 0.35f) {
+        drawLine(carving, p.at(x - w * 0.6f, y), p.at(x + w * 0.55f, y + 0.16f), stroke)
+        drawLine(carving, p.at(x + w * 0.55f, y + 0.16f), p.at(x + w * 0.7f, y + 0.1f), stroke)
+        drawArc(
+            carving, 200f, 120f, false,
+            p.at(x - w * 0.5f, y + 0.3f), Size(w * 0.9f * p.s, 0.26f * p.s),
+            style = Stroke(stroke),
+        )
+        y += 0.32f
     }
 }
 

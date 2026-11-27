@@ -20,11 +20,15 @@ inspired by Pixel Weather, and the data sources were informed by
   Elsewhere: Tokyo Tower (Tokyo) and a torii with Mount Fuji (rest of Japan), N Seoul Tower
   (Seoul) and a palace gate (rest of South Korea), a mosque (Turkey), Burj Khalifa (UAE),
   the Brandenburg Gate (Germany), the Sagrada Família (Spain), canal houses (Amsterdam) and a
-  windmill (rest of the Netherlands). Ulaanbaatar shows the Zaisan memorial, and the area
-  around Tsonjin Boldog the Chinggis Khaan statue.
+  windmill (rest of the Netherlands). Ulaanbaatar shows a different sight each day: the Zaisan
+  memorial, Gandan Monastery's Migjid Janraisig temple, the Government Palace with its Chinggis
+  Khaan colonnade, and the Blue Sky Tower. Darkhan shows its Morin Khuur statue, Kharkhorin
+  Erdene Zuu Monastery, Mörön the Uushigiin Uver deer stones, and the area around Tsonjin Boldog
+  the Chinggis Khaan statue. Other Mongolian places keep the ger.
   See `data/Landmarks.kt`. Preview them on a debug build, nine per screen, with
   `adb shell am start -n org.mnweather/.SceneGalleryActivity --es page landmarks --ei part 0`
-  (parts 0–3; add `--ez night true` or `--ez snow true`).
+  (parts 0–4; add `--ez night true` or `--ez snow true`), or one picture in nine kinds of
+  weather with `--es page one --es landmark GANDAN`.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.
