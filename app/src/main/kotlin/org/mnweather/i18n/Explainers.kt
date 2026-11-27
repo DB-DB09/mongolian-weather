@@ -26,6 +26,8 @@ enum class ExplainerPicture {
     HIGH_LOW,
     /** A long shadow under a low sun, a short one under a high sun. */
     SHADOW_RULE,
+    /** Summer comfort by dew point, after the US National Weather Service. */
+    DEW_POINT,
     /** The six US AQI levels with their ranges and colors. */
     AQI_SCALE,
     /** The five UV index levels with their ranges and colors. */
@@ -284,8 +286,25 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 listOf("How much water vapour the air holds compared with the most it could hold at that temperature."),
             ),
             ExplainerSection(
+                "Why the percentage changes through the day",
+                listOf(
+                    "Relative humidity depends on temperature. As the air cools at night, the same moisture is a bigger share of what the air can hold. So the percentage is highest around dawn and lowest in the afternoon, even when the amount of water in the air hasn't changed.",
+                ),
+            ),
+            ExplainerSection(
                 "Dew point",
                 listOf("The temperature the air would have to cool to for dew or frost to form. It shows how much moisture is really in the air: a dew point of −18° means very dry air, whatever the percentage."),
+            ),
+            ExplainerSection(
+                "Dew point and comfort",
+                listOf(
+                    "In summer the dew point tells you how muggy it will feel better than the percentage does (US National Weather Service):",
+                    "• Up to about 13°: dry and comfortable.",
+                    "• 13–18°: getting sticky, with muggy evenings.",
+                    "• Above 18°: oppressive.",
+                    "Mongolia's summer dew points are usually low, one reason its heat feels drier than Beijing's or Seoul's.",
+                ),
+                ExplainerPicture.DEW_POINT,
             ),
             ExplainerSection(
                 "In the heat",
@@ -298,8 +317,30 @@ private fun english(topic: Topic): Explainer = when (topic) {
                     "Above about 60% for long, mould grows. Water running down cold windows in winter is a sign the room is too humid for its cold surfaces: air the room briefly.",
                 ),
             ),
+            ExplainerSection(
+                "Winter air indoors",
+                listOf(
+                    "Air at −30° holds very little water. Brought inside and warmed to 22°, the same air would have a relative humidity of less than 3%. Cooking, washing, plants and people add moisture, but heated rooms in an Ulaanbaatar winter often stay well below 30%.",
+                ),
+            ),
+            ExplainerSection(
+                "What dry air does",
+                listOf(
+                    "Dry skin and chapped lips, itchy eyes, a dry throat, nosebleeds and static shocks.",
+                    "• A humidifier helps. Clean it as the maker says, because standing water grows mould and germs.",
+                    "• Drying laundry indoors and bowls of water add a little moisture.",
+                    "• Use moisturiser and lip balm, and drink enough water.",
+                    "• Aim for 30–50%; above that, mould becomes a risk.",
+                ),
+            ),
+            ExplainerSection(
+                "Ice fog",
+                listOf(
+                    "In deep cold, water vapour from chimneys, cars, power stations and even people's breath freezes straight into tiny ice crystals that hang in the air. This ice fog is uncommon above −30° and almost always forms near −45° where there's a source of moisture (American Meteorological Society). In Ulaanbaatar it mixes with smoke and makes winter smog thicker.",
+                ),
+            ),
         ),
-        "Source: US EPA.",
+        "Sources: US EPA; US National Weather Service (dew point and comfort); American Meteorological Society (ice fog).",
     )
     Topic.PRESSURE -> Explainer(
         listOf(
@@ -809,8 +850,25 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 listOf("Тухайн температурт агаарт багтах дээд хэмжээтэй харьцуулахад агаарт хэр их усны уур байгааг заана."),
             ),
             ExplainerSection(
+                "Хувь өдрийн турш яагаад өөрчлөгддөг вэ",
+                listOf(
+                    "Харьцангуй чийгшил температураас хамаардаг. Шөнө агаар хөрөхөд ижил хэмжээний чийг нь агаарын багтаах хэмжээний илүү их хувийг эзэлдэг. Тиймээс агаар дахь усны хэмжээ өөрчлөгдөөгүй байсан ч хувь нь үүрээр хамгийн өндөр, үдээс хойш хамгийн бага байдаг.",
+                ),
+            ),
+            ExplainerSection(
                 "Шүүдэр цэг",
                 listOf("Агаар хэдэн хэм хүртэл хөрвөл шүүдэр, цан тогтохыг заана. Энэ нь агаарт бодитоор хэр их чийг байгааг харуулдаг: −18° шүүдэр цэг бол хувь хэд ч байсан маш хуурай агаар."),
+            ),
+            ExplainerSection(
+                "Шүүдэр цэг ба тав тух",
+                listOf(
+                    "Зун агаар хэр бүгчим мэдрэгдэхийг хувиас илүү шүүдэр цэг сайн харуулдаг (АНУ-ын Цаг агаарын үндэсний алба):",
+                    "• 13° хүртэл: хуурай, тав тухтай.",
+                    "• 13–18°: наалдамхай болж, орой бүгчим болно.",
+                    "• 18°-аас дээш: бүгчим, хүнд.",
+                    "Монголд зуны шүүдэр цэг ихэвчлэн бага байдаг нь эндхийн халуун Бээжин, Сөүлийнхээс хуурай мэдрэгддэг нэг шалтгаан.",
+                ),
+                ExplainerPicture.DEW_POINT,
             ),
             ExplainerSection(
                 "Халуунд",
@@ -823,8 +881,30 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                     "60 орчим хувиас дээш удаан байвал хөгц үүсдэг. Өвөл хүйтэн цонхоор ус гоожих нь өрөөний агаар хүйтэн гадаргуудаа хэт чийглэг байгаагийн шинж: өрөөгөө богино хугацаанд агааржуулаарай.",
                 ),
             ),
+            ExplainerSection(
+                "Өвлийн гэрийн агаар",
+                listOf(
+                    "−30°-ийн агаарт маш бага ус багтдаг. Үүнийг гэрт оруулж 22° хүртэл халаавал харьцангуй чийгшил нь 3%-иас ч бага болно. Хоол хийх, угаах, ургамал, хүмүүс чийг нэмдэг ч Улаанбаатарын өвлийн халаалттай өрөөнд чийгшил ихэвчлэн 30%-иас нэлээд доогуур байдаг.",
+                ),
+            ),
+            ExplainerSection(
+                "Хуурай агаарын нөлөө",
+                listOf(
+                    "Арьс хуурайших, уруул хагарах, нүд загатнах, хоолой хатах, хамраас цус гарах, цахилгаанд цохиулах.",
+                    "• Агаар чийгшүүлэгч тусална. Доторх зогсонги усанд хөгц, нян үрждэг тул үйлдвэрлэгчийн зааврын дагуу цэвэрлээрэй.",
+                    "• Угаасан хувцсаа гэртээ хатаах, савтай ус тавих нь бага зэрэг чийг нэмнэ.",
+                    "• Тос, уруулын тос түрхэж, хангалттай ус уугаарай.",
+                    "• 30–50%-ийг баримтлаарай; үүнээс дээш бол хөгц үүсэх эрсдэлтэй.",
+                ),
+            ),
+            ExplainerSection(
+                "Мөсөн манан",
+                listOf(
+                    "Хүчтэй хүйтэнд яндан, машин, цахилгаан станц, тэр байтугай хүний амьсгалаас гарах усны уур шууд жижиг мөсөн талст болон хөлдөж, агаарт хөвдөг. Энэ мөсөн манан −30°-аас дулаанд ховор бөгөөд −45° орчимд чийгийн эх үүсвэр байгаа газар бараг үргэлж үүсдэг (Америкийн цаг уурын нийгэмлэг). Улаанбаатарт утаатай холилдож, өвлийн утааг улам өтгөрүүлдэг.",
+                ),
+            ),
         ),
-        "Эх сурвалж: АНУ-ын EPA.",
+        "Эх сурвалж: АНУ-ын EPA; АНУ-ын Цаг агаарын үндэсний алба (шүүдэр цэг ба тав тух); Америкийн цаг уурын нийгэмлэг (мөсөн манан).",
     )
     Topic.PRESSURE -> Explainer(
         listOf(

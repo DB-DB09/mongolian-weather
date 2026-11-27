@@ -43,6 +43,7 @@
 | v0.21.0-air-quality-explained | 2026-11-27 | Explanations 1: Air quality gets a particle-size picture and sections on other pollutants, WHO 2021 limits, spring dust storms and exercise on smoggy days. 56 tests. Screenshot included. |
 | v0.21.1-pressure-explained | 2026-11-27 | Explanations 2: Pressure gets a highs-and-lows picture and sections on highs and lows, reading the trend, Tosontsengel's world record, boiling at altitude and pressure and health. 56 tests. Screenshots included. |
 | v0.21.2-uv-explained | 2026-11-27 | Explanations 3: UV gets a shadow-rule picture and sections on when UV is strongest, snow and mountains, using sunscreen, children, and skin, eyes and medicines. 56 tests. Screenshots included. |
+| v0.21.3-humidity-explained | 2026-11-27 | Explanations 4: Humidity gets a dew point comfort scale and sections on the daily change, winter air indoors, what dry air does and ice fog. 56 tests. Released (0.21.3, code 37). Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

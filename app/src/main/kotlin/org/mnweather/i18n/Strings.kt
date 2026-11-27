@@ -69,6 +69,8 @@ data class Strings(
     /** Labels in the highs-and-lows picture. */
     val pressureHigh: String,
     val pressureLow: String,
+    /** Summer comfort by dew point: up to 13°, 13–18°, above 18°. */
+    val dewLevels: List<String>,
     val pressureRising: String,
     val pressureFalling: String,
     val pressureSteady: String,
@@ -212,6 +214,7 @@ val Cyrillic = Strings(
     humanHair = "Хүний үс",
     pressureHigh = "Өндөр даралт",
     pressureLow = "Нам даралт",
+    dewLevels = listOf("Хуурай, тав тухтай", "Наалдамхай", "Бүгчим, хүнд"),
     pressureRising = "Өсөж байна",
     pressureFalling = "Буурч байна",
     pressureSteady = "Тогтвортой",
@@ -372,6 +375,8 @@ val Traditional = Cyrillic.copy(
     // Drafts.
     pressureHigh = "ᠥᠨᠳᠥᠷ ᠳᠠᠷᠤᠯᠲᠠ",
     pressureLow = "ᠨᠠᠮ ᠳᠠᠷᠤᠯᠲᠠ",
+    // Draft.
+    dewLevels = listOf("ᠬᠠᠭᠤᠷᠠᠢ", "ᠨᠠᠭᠠᠯᠳᠠᠮᠬᠠᠢ", "ᠪᠦᠭᠴᠢᠮ"),
     pressureRising = "ᠥᠰᠦᠵᠦ ᠪᠠᠢᠨ\u180Eᠠ",
     pressureFalling = "ᠪᠠᠭᠤᠷᠴᠤ ᠪᠠᠢᠨ\u180Eᠠ",
     pressureSteady = "ᠲᠣᠭᠲᠠᠪᠤᠷᠢᠲᠠᠢ",
@@ -535,6 +540,7 @@ val English = Strings(
     humanHair = "Human hair",
     pressureHigh = "High pressure",
     pressureLow = "Low pressure",
+    dewLevels = listOf("Dry and comfortable", "Sticky", "Oppressive"),
     pressureRising = "Rising",
     pressureFalling = "Falling",
     pressureSteady = "Steady",

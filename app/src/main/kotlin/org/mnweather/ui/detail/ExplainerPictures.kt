@@ -53,6 +53,10 @@ internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
         ExplainerPicture.PM_SIZES -> ParticleSizes(s)
         ExplainerPicture.HIGH_LOW -> HighAndLow(s)
         ExplainerPicture.SHADOW_RULE -> ShadowRule(s)
+        ExplainerPicture.DEW_POINT -> ScaleTable(
+            listOf(Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFD9453A)).zip(listOf("≤ 13°", "13–18°", "> 18°"))
+                .mapIndexed { i, (color, range) -> Triple(color, range, s.dewLevels[i]) },
+        )
         ExplainerPicture.AQI_SCALE -> ScaleTable(
             listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").mapIndexed { i, range ->
                 Triple(AqiStops[i], range, s.aqiLevels[i])
