@@ -33,6 +33,17 @@ class LocationFinder(private val context: Context) {
     fun hasPermission(): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether location is switched on for the whole device (the quick-settings toggle). */
+    fun isLocationOn(): Boolean {
+        val manager = context.getSystemService(LocationManager::class.java) ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            manager.isLocationEnabled
+        } else {
+            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+                .any { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+        }
+    }
+
     /** Returns null when there's no permission, location is off, or nothing answers in time. */
     @SuppressLint("MissingPermission")
     suspend fun locate(): Location? {

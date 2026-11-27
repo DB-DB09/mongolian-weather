@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -815,24 +818,44 @@ private fun rememberLocationRequest(onUseLocation: () -> Unit, onDenied: () -> U
     }
 }
 
-/** Why the location couldn't be found, with a way into Android's settings when permission was refused. */
+/**
+ * Why the location couldn't be found, with a button into the Android setting that fixes it:
+ * the app's permissions, or the device's location switch. Coming back from that setting tries
+ * again by itself, so the user doesn't have to tap "Use my location" a second time.
+ */
 @Composable
-private fun LocationProblemNote(problem: LocationProblem?) {
+private fun LocationProblemNote(problem: LocationProblem?, onRetry: () -> Unit) {
     val s = LocalStrings.current
     val context = LocalContext.current
+    var sentToSettings by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (sentToSettings) {
+            sentToSettings = false
+            onRetry()
+        }
+    }
     problem ?: return
     ScriptText(
-        if (problem == LocationProblem.DENIED) s.locationDenied else s.locationUnavailable,
+        when (problem) {
+            LocationProblem.DENIED -> s.locationDenied
+            LocationProblem.LOCATION_OFF -> s.locationOff
+            LocationProblem.UNAVAILABLE -> s.locationUnavailable
+        },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
     )
-    if (problem == LocationProblem.DENIED) {
-        DesignOutlinedButton({
-            context.startActivity(
-                Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-            )
-        }) { ButtonText(s.openAppSettings) }
-    }
+    val target = when (problem) {
+        LocationProblem.DENIED ->
+            Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        LocationProblem.LOCATION_OFF -> Intent(AndroidSettings.ACTION_LOCATION_SOURCE_SETTINGS)
+        LocationProblem.UNAVAILABLE -> null
+    } ?: return
+    DesignOutlinedButton({
+        // Some phone makers remove or rename settings pages; fall back to the main settings.
+        val opened = runCatching { context.startActivity(target) }.isSuccess ||
+            runCatching { context.startActivity(Intent(AndroidSettings.ACTION_SETTINGS)) }.isSuccess
+        sentToSettings = opened
+    }) { ButtonText(if (problem == LocationProblem.LOCATION_OFF) s.turnOnLocation else s.openAppSettings) }
 }
 
 /** The rounded city search bar. A text field can't run vertically, so it stays horizontal in every script. */
@@ -885,14 +908,14 @@ private fun MyLocationChoice(
         Option(following, { if (!locating) start() }, Modifier.heightIn(max = 320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
-        LocationProblemNote(problem)
+        LocationProblemNote(problem, start)
     } else {
         OptionGroup {
             Option(following, { if (!locating) start() }, Modifier.fillMaxWidth(), showIndicator = false) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
             }
         }
-        LocationProblemNote(problem)
+        LocationProblemNote(problem, start)
     }
 }
 
@@ -985,7 +1008,7 @@ private fun LocationStep(
             Spacer(Modifier.width(10.dp))
             ButtonText(if (locating) s.locating else s.useMyLocation)
         }
-        LocationProblemNote(problem)
+        LocationProblemNote(problem, request)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
             Text(s.or, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

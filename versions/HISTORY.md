@@ -28,6 +28,7 @@
 | v0.16.0-detail-pages | 2026-11-22 | Tiles open detail pages (air quality, UV, wind, humidity, sunrise, pressure, visibility) with 24-hour charts; Linear's fixed purple replaced by Material You colours. Screenshots included. 47 tests. |
 | v0.17.0-week-and-explainers | 2026-11-22 | Week page (daily trend and day details) and About pages for every measure, incl. air-quality health effects and a mask picture (N95/KN95/FFP2 vs surgical/cloth). Screenshots included. 51 tests. |
 | v0.18.0-scenery-and-guide | 2026-11-22/23 | Fuller pictures (scenery layers), 4 new explainer topics + expanded ones, explainer pictures, Weather guide page; widget moon fix. Screenshots included. 54 tests. Released (0.18.0, code 21). |
+| v0.18.1-location-settings-fix | 2026-11-27 | Bug fix: "Use my location" now opens the right Android setting (location switch when it's off, app permissions when refused) and continues by itself on return. 54 tests. Released (0.18.1, code 22). |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

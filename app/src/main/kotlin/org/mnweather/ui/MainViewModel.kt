@@ -41,7 +41,8 @@ data class UiState(
     val locationProblem: LocationProblem? = null,
 )
 
-enum class LocationProblem { DENIED, UNAVAILABLE }
+/** Why "Use my location" failed: no permission, location switched off on the device, or no answer. */
+enum class LocationProblem { DENIED, LOCATION_OFF, UNAVAILABLE }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
@@ -128,7 +129,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(locating = true, locationProblem = null) }
             val location = locator.locate()
             if (location == null) {
-                val problem = if (locator.hasPermission()) LocationProblem.UNAVAILABLE else LocationProblem.DENIED
+                val problem = when {
+                    !locator.hasPermission() -> LocationProblem.DENIED
+                    !locator.isLocationOn() -> LocationProblem.LOCATION_OFF
+                    else -> LocationProblem.UNAVAILABLE
+                }
                 _state.update { it.copy(locating = false, locationProblem = problem) }
                 return@launch
             }
