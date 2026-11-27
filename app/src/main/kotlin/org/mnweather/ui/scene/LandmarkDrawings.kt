@@ -58,6 +58,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.ZAISAN -> zaisan(p)
         Landmark.GANDAN -> gandan(p)
         Landmark.GOVERNMENT_PALACE -> governmentPalace(p)
+        Landmark.BLUE_SKY_TOWER -> blueSkyTower(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -1088,5 +1089,46 @@ private fun DrawScope.horseman(p: Pen, x: Float, dir: Float, plinth: Color, bron
     box(p, x - 0.04f, 0.6f, x + 0.04f, 0.82f, bronze)
     circle(p, bronze, x, 0.87f, 0.045f)
     drawLine(bronze, p.at(x + dir * 0.03f, 0.8f), p.at(x + dir * 0.12f, 1.0f), 0.022f * p.s, StrokeCap.Round)
+}
+
+// Ulaanbaatar: the Blue Sky Tower (2009), 105 m and 25 floors of blue glass shaped like a sail,
+// straight on one side and curved on the other, on a low podium among lower office blocks.
+private fun DrawScope.blueSkyTower(p: Pen) {
+    val glass = p.color(0xFF3E7CC0)
+    val glassLight = p.color(0xFF7FB2E5)
+    val frame = p.color(0xFFB9C4CF)
+    // Lower blocks either side, then the podium.
+    box(p, -1.6f, 0f, -0.75f, 0.85f, p.color(0xFFC9C2B4))
+    windowGrid(p, -1.52f, -0.83f, 0.1f, 0.75f, 4, 4, seed = 3)
+    box(p, 0.85f, 0f, 1.6f, 1.15f, p.color(0xFFB5BDC6))
+    windowGrid(p, 0.93f, 1.52f, 0.1f, 1.05f, 3, 5, seed = 9)
+    box(p, -0.8f, 0f, 0.9f, 0.32f, frame)
+    // The sail: a straight back edge on the left, a curved front edge meeting it at the top.
+    val sail = Path().apply {
+        val a = p.at(-0.42f, 0.3f); moveTo(a.x, a.y)
+        val top = p.at(-0.42f, 3.25f); lineTo(top.x, top.y)
+        val c = p.at(0.72f, 2.3f)
+        val b = p.at(0.5f, 0.3f)
+        quadraticTo(c.x, c.y, b.x, b.y)
+        close()
+    }
+    drawPath(sail, glass)
+    // Sky reflected on the upper glass by day; lit floors by night.
+    clipPath(sail) {
+        if (!p.night) {
+            drawRect(
+                Brush.verticalGradient(listOf(glassLight, glass), p.at(0f, 3.2f).y, p.at(0f, 1.6f).y),
+                p.at(-0.5f, 3.3f), Size(1.4f * p.s, 1.7f * p.s),
+            )
+        }
+        for (k in 0 until 25) {
+            val y = 0.42f + k * 0.112f
+            val c = if (p.night && (k * 7) % 5 != 0) Color(0xFFFFD27A).copy(alpha = 0.85f) else frame.copy(alpha = 0.35f)
+            drawLine(c, p.at(-0.45f, y), p.at(0.8f, y), (if (p.night) 0.045f else 0.018f) * p.s)
+        }
+    }
+    // The spine along the straight edge, and the tip.
+    drawLine(frame, p.at(-0.42f, 0.3f), p.at(-0.42f, 3.25f), 0.04f * p.s)
+    drawLine(frame, p.at(-0.42f, 3.25f), p.at(-0.42f, 3.5f), 0.025f * p.s, StrokeCap.Round)
 }
 
