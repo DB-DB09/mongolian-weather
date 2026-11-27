@@ -28,6 +28,7 @@ import org.mnweather.ui.scene.WeatherScene
  *   adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
  * Pages: bands (temperature, day), night (temperature, night), conditions, and
  * landmarks, nine per screen: --ei part 0|1|2|3, plus --ez night true or --ez snow true.
+ * One landmark in nine kinds of weather: --es page one --es landmark GANDAN
  */
 class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +48,20 @@ class SceneGalleryActivity : ComponentActivity() {
                     else -> SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it)
                 }
             }
+            "one" -> {
+                val l = Landmark.valueOf(intent.getStringExtra("landmark") ?: "GER")
+                listOf(
+                    SceneSpec(Condition.CLEAR, TempBand.MILD, isDay = true, l),
+                    SceneSpec(Condition.PARTLY_CLOUDY, TempBand.HOT, isDay = true, l),
+                    SceneSpec(Condition.CLOUDY, TempBand.COOL, isDay = true, l),
+                    SceneSpec(Condition.RAIN, TempBand.MILD, isDay = true, l),
+                    SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, l),
+                    SceneSpec(Condition.FOG, TempBand.COLD, isDay = true, l),
+                    SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, l),
+                    SceneSpec(Condition.CLEAR, TempBand.FREEZING, isDay = false, l),
+                    SceneSpec(Condition.THUNDERSTORM, TempBand.WARM, isDay = false, l),
+                )
+            }
             else -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = true) }
         }
         setContent {
@@ -63,6 +78,7 @@ class SceneGalleryActivity : ComponentActivity() {
                                     when (page) {
                                         "conditions" -> spec.condition.name
                                         "landmarks" -> spec.landmark.name
+                                        "one" -> "${spec.condition.name} ${spec.band.name}${if (spec.isDay) "" else " night"}"
                                         else -> spec.band.name
                                     },
                                     color = Color.White,

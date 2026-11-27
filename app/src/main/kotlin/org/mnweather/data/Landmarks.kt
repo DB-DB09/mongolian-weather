@@ -1,5 +1,7 @@
 package org.mnweather.data
 
+import java.time.LocalDate
+
 /** The building that stands in the weather picture, chosen by city, then by country. */
 enum class Landmark {
     /** Mongolia, and Mongolian and Turkic steppe regions next to it. */
@@ -58,6 +60,8 @@ enum class Landmark {
     WINDMILL,
     /** Ulaanbaatar: the Zaisan memorial on its hill. */
     ZAISAN,
+    /** Ulaanbaatar: Migjid Janraisig Süm, the tall white temple of Gandan Monastery. */
+    GANDAN,
     /** Around Tsonjin Boldog: the Chinggis Khaan equestrian statue. */
     CHINGGIS_STATUE,
     /** Anywhere without its own picture: a few low houses. */
@@ -65,14 +69,22 @@ enum class Landmark {
 }
 
 object Landmarks {
-    private class CityPicture(val lat: Double, val lon: Double, val landmark: Landmark, val km: Double = CITY_KM)
+    /** A city and its pictures. With more than one, the picture changes each day. */
+    private class CityPicture(val lat: Double, val lon: Double, val landmarks: List<Landmark>, val km: Double = CITY_KM) {
+        constructor(lat: Double, lon: Double, landmark: Landmark, km: Double = CITY_KM) : this(lat, lon, listOf(landmark), km)
+
+        fun on(date: LocalDate) = landmarks[Math.floorMod(date.toEpochDay(), landmarks.size.toLong()).toInt()]
+    }
+
+    /** Ulaanbaatar's sights, one a day in this order. */
+    val ulaanbaatar = listOf(Landmark.ZAISAN, Landmark.GANDAN)
 
     /** A place within this distance of a city's centre counts as that city. */
     const val CITY_KM = 40.0
 
     private val cities = listOf(
         // Small radii, so towns near Ulaanbaatar such as Zuunmod keep the ger.
-        CityPicture(47.9184, 106.9177, Landmark.ZAISAN, km = 20.0), // Ulaanbaatar
+        CityPicture(47.9184, 106.9177, ulaanbaatar, km = 20.0), // Ulaanbaatar
         CityPicture(47.8081, 107.5364, Landmark.CHINGGIS_STATUE, km = 15.0), // Tsonjin Boldog
         CityPicture(39.9042, 116.4074, Landmark.TEMPLE_OF_HEAVEN), // Beijing
         CityPicture(55.7558, 37.6173, Landmark.SAINT_BASILS), // Moscow
@@ -123,8 +135,9 @@ object Landmarks {
         "NL" to Landmark.WINDMILL,
     )
 
-    fun forPlace(place: Place): Landmark {
-        cities.firstOrNull { distanceKm(place.lat, place.lon, it.lat, it.lon) <= it.km }?.let { return it.landmark }
+    /** The picture for [place] on [date]: the same all day, so home and widgets agree. */
+    fun forPlace(place: Place, date: LocalDate = LocalDate.now()): Landmark {
+        cities.firstOrNull { distanceKm(place.lat, place.lon, it.lat, it.lon) <= it.km }?.let { return it.on(date) }
         Places.all.firstOrNull { it.nameEn in gerCities && distanceKm(place.lat, place.lon, it.lat, it.lon) <= CITY_KM }
             ?.let { return Landmark.GER }
         // Places saved by older versions, or named only by coordinates, may have no country:

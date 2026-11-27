@@ -140,7 +140,9 @@ fun HomeScreen(
     val now = rememberMinuteClock()
     val weather = state.weather?.trimmedTo(now)
     val placeName = state.settings.place.displayName(state.settings.lang)
-    val landmark = remember(state.settings.place) { Landmarks.forPlace(state.settings.place) }
+    // Ulaanbaatar's picture changes with the day, so the date is part of the key.
+    val today = java.time.LocalDate.now()
+    val landmark = remember(state.settings.place, today) { Landmarks.forPlace(state.settings.place, today) }
 
     CompositionLocalProvider(
         LocalNowMillis provides now,

@@ -56,6 +56,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.CANAL_HOUSES -> canalHouses(p)
         Landmark.WINDMILL -> windmill(p, t)
         Landmark.ZAISAN -> zaisan(p)
+        Landmark.GANDAN -> gandan(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -992,4 +993,49 @@ private fun DrawScope.chinggisStatue(p: Pen) {
     shape(p, steelShade, -0.13f to 2.3f, 0.13f to 2.3f, 0f to 2.45f)
     drawLine(steel, p.at(0.1f, 2.02f), p.at(0.42f, 2.22f), 0.06f * p.s, StrokeCap.Round)
     drawLine(p.color(0xFFE0B04A), p.at(0.42f, 2.22f), p.at(0.62f, 2.0f), 0.025f * p.s, StrokeCap.Round)
+}
+
+// Ulaanbaatar: Migjid Janraisig Süm at Gandan Monastery. A tall white temple with red window
+// frames and a two-tiered Chinese-style roof, between the monastery's white stupas.
+private fun DrawScope.gandan(p: Pen) {
+    // Floodlit at night like the Capitol, so the white walls stay pale.
+    val white = if (p.night) Color(0xFFD8D2C4) else p.color(0xFFF1EEE6)
+    val shade = if (p.night) Color(0xFFAFA899) else p.color(0xFFD3CEC2)
+    val red = p.color(0xFF8C2F22)
+    val roof = p.color(0xFF4A5A48)
+    val gold = if (p.night) Color(0xFFFFC94D) else p.color(0xFFE0B04A)
+    stupa(p, -1.7f, 0.95f, white, shade, gold)
+    stupa(p, 1.7f, 0.95f, white, shade, gold)
+    // The hall: white walls, tall windows in red frames, a red door and a red band under the eaves.
+    box(p, -1.0f, 0f, 1.0f, 1.75f, white)
+    box(p, -1.0f, 0f, -0.92f, 1.75f, shade)
+    for (k in 0..3) {
+        val x = -0.66f + k * 0.44f
+        box(p, x - 0.1f, 0.62f, x + 0.1f, 1.42f, red)
+        box(p, x - 0.055f, 0.68f, x + 0.055f, 1.36f, p.window)
+    }
+    box(p, -0.2f, 0f, 0.2f, 0.46f, red)
+    box(p, -1.0f, 1.6f, 1.0f, 1.75f, red)
+    // Lower roof, the upper storey, then the upper roof and the golden ganjir on top.
+    flaredRoof(p, roof, 1.32f, 1.72f, 0.72f, 2.06f)
+    box(p, -0.6f, 2.02f, 0.6f, 2.38f, red)
+    for (k in 0..2) {
+        val x = -0.34f + k * 0.34f
+        box(p, x - 0.06f, 2.1f, x + 0.06f, 2.3f, p.window)
+    }
+    flaredRoof(p, roof, 0.98f, 2.34f, 0.06f, 2.82f)
+    box(p, -0.035f, 2.78f, 0.035f, 3.06f, gold)
+    circle(p, gold, 0f, 3.1f, 0.075f)
+}
+
+/** A white Buddhist stupa [h] units tall: stepped base, round body, a spire and a golden tip. */
+private fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Color, gold: Color) {
+    fun bx(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) = box(p, x + x0 * h, y0 * h, x + x1 * h, y1 * h, c)
+    bx(-0.34f, 0f, 0.34f, 0.16f, shade)
+    bx(-0.28f, 0.16f, 0.28f, 0.3f, white)
+    bx(-0.22f, 0.3f, 0.22f, 0.38f, shade)
+    circle(p, white, x, 0.52f * h, 0.2f * h)
+    bx(-0.07f, 0.68f, 0.07f, 0.76f, shade)
+    shape(p, white, x - 0.07f * h to 0.76f * h, x + 0.07f * h to 0.76f * h, x to 1.0f * h)
+    circle(p, gold, x, 1.0f * h, 0.04f * h)
 }

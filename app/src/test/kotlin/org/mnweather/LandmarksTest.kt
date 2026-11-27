@@ -39,7 +39,6 @@ class LandmarksTest {
 
     @Test
     fun asiaEuropeAndUlaanbaatar() {
-        assertEquals(Landmark.ZAISAN, Landmarks.forPlace(Places.ULAANBAATAR))
         assertEquals(Landmark.CHINGGIS_STATUE, Landmarks.forPlace(at(47.80, 107.53, "MN")))
         assertEquals(Landmark.TOKYO_TOWER, Landmarks.forPlace(at(35.6895, 139.69171, "JP")))
         assertEquals(Landmark.TORII, Landmarks.forPlace(at(34.69374, 135.50218, "JP"))) // Osaka
@@ -82,5 +81,16 @@ class LandmarksTest {
         // A spot on the steppe named only by coordinates, 60 km from Erdenet.
         assertEquals(Landmark.GER, Landmarks.forPlace(at(49.5, 104.5)))
         assertEquals(Landmark.TOWN, Landmarks.forPlace(at(0.0, -30.0)))
+    }
+
+    @Test
+    fun ulaanbaatarChangesPictureEachDay() {
+        val start = java.time.LocalDate.of(2026, 11, 27)
+        val days = (0L until Landmarks.ulaanbaatar.size * 2L).map { Landmarks.forPlace(Places.ULAANBAATAR, start.plusDays(it)) }
+        // Every picture appears, in order, and the cycle repeats.
+        assertEquals(Landmarks.ulaanbaatar.toSet(), days.toSet())
+        assertEquals(days.take(Landmarks.ulaanbaatar.size), days.drop(Landmarks.ulaanbaatar.size))
+        // The same day always gives the same picture.
+        assertEquals(Landmarks.forPlace(Places.ULAANBAATAR, start), Landmarks.forPlace(Places.ULAANBAATAR, start))
     }
 }
