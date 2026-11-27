@@ -64,8 +64,9 @@ class LandmarksTest {
 
     @Test
     fun steppeRegionsKeepTheGer() {
-        // Every Mongolian city except the capital, including Zuunmod 24 km from it.
-        Places.mongolia.filter { it != Places.ULAANBAATAR }
+        // Every Mongolian city without its own sight, including Zuunmod 24 km from the capital.
+        val ownSights = setOf("Ulaanbaatar", "Darkhan")
+        Places.mongolia.filter { it.nameEn !in ownSights }
             .forEach { assertEquals(it.nameEn, Landmark.GER, Landmarks.forPlace(it)) }
         listOf("Hohhot", "Hailar", "Xilinhot").forEach { name ->
             assertEquals(name, Landmark.GER, Landmarks.forPlace(Places.china.first { it.nameEn == name }))
@@ -92,5 +93,10 @@ class LandmarksTest {
         assertEquals(days.take(Landmarks.ulaanbaatar.size), days.drop(Landmarks.ulaanbaatar.size))
         // The same day always gives the same picture.
         assertEquals(Landmarks.forPlace(Places.ULAANBAATAR, start), Landmarks.forPlace(Places.ULAANBAATAR, start))
+    }
+
+    @Test
+    fun mongolianCitiesWithTheirOwnSight() {
+        assertEquals(Landmark.MORIN_KHUUR, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Darkhan" }))
     }
 }

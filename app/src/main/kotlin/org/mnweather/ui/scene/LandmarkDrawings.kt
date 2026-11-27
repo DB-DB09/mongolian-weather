@@ -59,6 +59,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.GANDAN -> gandan(p)
         Landmark.GOVERNMENT_PALACE -> governmentPalace(p)
         Landmark.BLUE_SKY_TOWER -> blueSkyTower(p)
+        Landmark.MORIN_KHUUR -> morinKhuur(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -1130,5 +1131,38 @@ private fun DrawScope.blueSkyTower(p: Pen) {
     // The spine along the straight edge, and the tip.
     drawLine(frame, p.at(-0.42f, 0.3f), p.at(-0.42f, 3.25f), 0.04f * p.s)
     drawLine(frame, p.at(-0.42f, 3.25f), p.at(-0.42f, 3.5f), 0.025f * p.s, StrokeCap.Round)
+}
+
+// Darkhan: the Morin Khuur statue, a horse-head fiddle many times life size on a plinth:
+// a trapezoid sound box, a long neck with two tuning pegs, and the carved horse's head on top.
+private fun DrawScope.morinKhuur(p: Pen) {
+    val stone = if (p.night) Color(0xFFCFC8B8) else p.color(0xFFD8D1C2)
+    val stoneShade = if (p.night) Color(0xFFA59E8E) else p.color(0xFFB0A898)
+    val wood = if (p.night) Color(0xFF9A6A3C) else p.color(0xFF7A4A24)
+    val woodLight = if (p.night) Color(0xFFC08A52) else p.color(0xFFA0683A)
+    val gold = if (p.night) Color(0xFFFFC94D) else p.color(0xFFE0B04A)
+    // Stepped plinth.
+    box(p, -0.75f, 0f, 0.75f, 0.2f, stoneShade)
+    box(p, -0.6f, 0.2f, 0.6f, 0.5f, stone)
+    // Sound box: wider at the bottom, with a pale face and a bridge.
+    shape(p, wood, -0.46f to 0.5f, 0.46f to 0.5f, 0.38f to 1.35f, -0.38f to 1.35f)
+    shape(p, woodLight, -0.38f to 0.58f, 0.38f to 0.58f, 0.31f to 1.27f, -0.31f to 1.27f)
+    box(p, -0.14f, 0.8f, 0.14f, 0.85f, wood)
+    // Neck and strings.
+    box(p, -0.06f, 1.35f, 0.06f, 3.0f, wood)
+    listOf(-0.025f, 0.025f).forEach { dx ->
+        drawLine(gold, p.at(dx, 0.83f), p.at(dx, 2.85f), 0.012f * p.s)
+    }
+    // Pegs sticking out to each side.
+    drawLine(wood, p.at(-0.22f, 2.72f), p.at(0.22f, 2.72f), 0.05f * p.s, StrokeCap.Round)
+    drawLine(wood, p.at(-0.22f, 2.52f), p.at(0.22f, 2.52f), 0.05f * p.s, StrokeCap.Round)
+    // The horse's head, facing right: neck curve, muzzle and ears.
+    shape(
+        p, wood,
+        -0.08f to 2.95f, 0.08f to 2.95f, 0.14f to 3.15f, 0.36f to 3.18f, 0.4f to 3.3f,
+        0.2f to 3.45f, 0.1f to 3.62f, 0.02f to 3.52f, -0.1f to 3.4f, -0.12f to 3.15f,
+    )
+    shape(p, wood, 0.0f to 3.5f, 0.06f to 3.72f, 0.1f to 3.55f)
+    circle(p, gold, 0.2f, 3.32f, 0.025f)
 }
 
