@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,11 @@ import org.mnweather.i18n.Strings
 import org.mnweather.ui.home.AqiStops
 import org.mnweather.ui.home.UvStops
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
+import org.mnweather.ui.scene.ConditionIcon
+import org.mnweather.data.Condition
 
 /** The picture for an explainer section, drawn in code like the app's other pictures. */
 @Composable
@@ -45,6 +51,7 @@ internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
     when (picture) {
         ExplainerPicture.MASKS -> MaskPicture(s)
         ExplainerPicture.PM_SIZES -> ParticleSizes(s)
+        ExplainerPicture.HIGH_LOW -> HighAndLow(s)
         ExplainerPicture.AQI_SCALE -> ScaleTable(
             listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").mapIndexed { i, range ->
                 Triple(AqiStops[i], range, s.aqiLevels[i])
@@ -215,6 +222,58 @@ private fun ParticleSizes(s: Strings) {
             val m = measurer.measure(text, style.copy(color = label))
             drawText(m, topLeft = Offset(textX, y - m.size.height / 2f))
         }
+    }
+}
+
+/**
+ * A high and a low side by side, as in the Northern Hemisphere: wind spiralling clockwise and
+ * outward around the high, where the sky is clear, and anticlockwise and inward around the low,
+ * where cloud forms.
+ */
+@Composable
+private fun HighAndLow(s: Strings) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        PressureCentre(s.pressureHigh, Condition.CLEAR, Color(0xFF3F7CC0), clockwise = true)
+        PressureCentre(s.pressureLow, Condition.RAIN, Color(0xFFC0504A), clockwise = false)
+    }
+}
+
+@Composable
+private fun PressureCentre(label: String, condition: Condition, color: Color, clockwise: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(132.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(size.width / 2, size.height / 2)
+                val big = size.minDimension / 2
+                drawCircle(color.copy(alpha = 0.12f), big * 0.95f, c)
+                // Four arrows: outward for the high, inward for the low; each turns 50°.
+                for (k in 0 until 4) {
+                    val a0 = (k * 90.0 + 20.0) * PI / 180
+                    val turn = (if (clockwise) 50.0 else -50.0) * PI / 180
+                    val (r0, r1) = if (clockwise) big * 0.42f to big * 0.88f else big * 0.88f to big * 0.42f
+                    val pts = (0..10).map { i ->
+                        val f = i / 10f
+                        val a = a0 + turn * f
+                        val r = r0 + (r1 - r0) * f
+                        Offset(c.x + (cos(a) * r).toFloat(), c.y + (sin(a) * r).toFloat())
+                    }
+                    val path = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+                    drawPath(path, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                    val tip = pts.last()
+                    val dir = (tip - pts[8]).let { it / it.getDistance() }
+                    val side = Offset(-dir.y, dir.x)
+                    val head = 8.dp.toPx()
+                    drawPath(Path().apply {
+                        moveTo(tip.x + dir.x * head * 0.4f, tip.y + dir.y * head * 0.4f)
+                        lineTo(tip.x - dir.x * head + side.x * head * 0.6f, tip.y - dir.y * head + side.y * head * 0.6f)
+                        lineTo(tip.x - dir.x * head - side.x * head * 0.6f, tip.y - dir.y * head - side.y * head * 0.6f)
+                        close()
+                    }, color)
+                }
+            }
+            ConditionIcon(condition, isDay = true, modifier = Modifier.size(40.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
 

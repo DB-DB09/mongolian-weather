@@ -22,6 +22,8 @@ enum class ExplainerPicture {
     MASKS,
     /** A hair beside PM10 and PM2.5 particles, to scale. */
     PM_SIZES,
+    /** A high and a low, with the wind turning around each. */
+    HIGH_LOW,
     /** The six US AQI levels with their ranges and colors. */
     AQI_SCALE,
     /** The five UV index levels with their ranges and colors. */
@@ -267,11 +269,48 @@ private fun english(topic: Topic): Explainer = when (topic) {
                 listOf("Falling pressure often brings cloud, wind and precipitation. Rising pressure usually brings settled, clear weather. Mongolia's winter high, the Siberian High, is among the strongest on Earth, often above 1,040 hPa."),
             ),
             ExplainerSection(
+                "Highs and lows",
+                listOf(
+                    "In a high (anticyclone), air sinks and warms, which dries it out, so skies are usually clear and winds light. In the Northern Hemisphere the wind turns clockwise around a high, spreading outward.",
+                    "In a low (cyclone), air rises and cools, so its moisture forms cloud and often rain or snow. The wind turns anticlockwise around a low, drawing inward, and blows harder the faster the pressure changes across the map.",
+                ),
+                ExplainerPicture.HIGH_LOW,
+            ),
+            ExplainerSection(
+                "Reading the trend",
+                listOf(
+                    "The change over the last few hours says more than the number itself.",
+                    "• Steady: the weather is likely to stay much as it is.",
+                    "• Falling slowly: a change is coming, often cloud and wind within a day.",
+                    "• Falling fast, several hPa in three hours: expect strong wind and a quick change of weather.",
+                    "• Rising: the weather is clearing and settling. A fast rise can bring a short spell of strong, gusty wind.",
+                ),
+            ),
+            ExplainerSection(
+                "A world record in Mongolia",
+                listOf(
+                    "The highest sea-level pressure on record at a station above 750 metres, 1,089.1 hPa, was measured at Tosontsengel in Zavkhan on 30 December 2004 (World Meteorological Organization). Cold, dense air pooling in the basins of western Mongolia under the Siberian High produces such extremes.",
+                    "Adjusting a very cold, high station's pressure to sea level inflates the value somewhat, which is why the WMO keeps such stations in a category of their own.",
+                ),
+            ),
+            ExplainerSection(
                 "At altitude",
                 listOf("Ulaanbaatar is about 1,350 metres high, where the actual pressure is around 860 hPa: each breath holds about 15% less air than at sea level. Most people don't notice, but visitors may get out of breath sooner for the first few days."),
             ),
+            ExplainerSection(
+                "Cooking at altitude",
+                listOf(
+                    "Lower pressure lowers the boiling point: in Ulaanbaatar water boils at about 95–96° instead of 100°. Food cooks a little more slowly, so pasta, rice and meat need longer.",
+                ),
+            ),
+            ExplainerSection(
+                "Pressure and how you feel",
+                listOf(
+                    "Some people with migraine or joint pain say changes in the weather set them off. Studies have found a link for some people, but the evidence is mixed and the effect, if any, is small.",
+                ),
+            ),
         ),
-        "Source: World Meteorological Organization.",
+        "Sources: World Meteorological Organization (incl. its weather and climate extremes archive); US National Weather Service.",
     )
     Topic.VISIBILITY -> Explainer(
         listOf(
@@ -714,11 +753,48 @@ private fun cyrillic(topic: Topic): Explainer = when (topic) {
                 listOf("Даралт буурах нь ихэвчлэн үүл, салхи, хур тунадас авчирдаг. Өсөх нь ихэвчлэн тогтуун, цэлмэг цаг агаар авчирдаг. Монголд өвөл тогтдог Сибирийн антициклон дэлхийн хамгийн хүчтэйн нэг бөгөөд ихэвчлэн 1040 hPa-аас давдаг."),
             ),
             ExplainerSection(
+                "Өндөр ба нам даралт",
+                listOf(
+                    "Өндөр даралтын төвд (антициклон) агаар доош сууж дулаарах тусам хуурайшдаг тул тэнгэр ихэвчлэн цэлмэг, салхи сул байдаг. Хойд хагас бөмбөрцөгт салхи антициклоныг цагийн зүүний дагуу тойрч, гадагшаа тархдаг.",
+                    "Нам даралтын төвд (циклон) агаар дээш хөөрч хөрөх тул чийг нь үүл болж, ихэвчлэн бороо, цас ордог. Салхи циклоныг цагийн зүүний эсрэг тойрч, дотогшоо татагддаг бөгөөд газрын зураг дээр даралт хурдан өөрчлөгдөх тусам хүчтэй салхилдаг.",
+                ),
+                ExplainerPicture.HIGH_LOW,
+            ),
+            ExplainerSection(
+                "Хандлагыг унших",
+                listOf(
+                    "Сүүлийн хэдэн цагийн өөрчлөлт нь тооноос илүү ихийг хэлдэг.",
+                    "• Тогтвортой: цаг агаар одоогийнхоороо үргэлжлэх магадлалтай.",
+                    "• Аажим буурч байна: өөрчлөлт ирж байна, ихэвчлэн нэг хоногийн дотор үүл, салхи.",
+                    "• Хурдан буурч байна, гурван цагт хэдэн hPa: хүчтэй салхи, цаг агаарын огцом өөрчлөлт хүлээгээрэй.",
+                    "• Өсч байна: цаг агаар цэлмэж, тогтворжиж байна. Хурдан өсөлт богино хугацааны ширүүн, үелзсэн салхи авчирч болно.",
+                ),
+            ),
+            ExplainerSection(
+                "Монголд тогтсон дэлхийн дээд амжилт",
+                listOf(
+                    "750 метрээс дээш өндөрт орших станцад бүртгэгдсэн далайн түвшний хамгийн өндөр даралт 1089.1 hPa-ийг 2004 оны 12-р сарын 30-нд Завхан аймгийн Тосонцэнгэлд хэмжсэн (Дэлхийн цаг уурын байгууллага). Сибирийн антициклоны үед баруун Монголын хотгор газарт хуримтлагдах хүйтэн, нягт агаар ийм туйлын утгыг үүсгэдэг.",
+                    "Өндөрт орших маш хүйтэн станцын даралтыг далайн түвшинд шилжүүлэхэд утга нь бага зэрэг өсдөг тул Дэлхийн цаг уурын байгууллага ийм станцуудыг тусдаа ангилалд бүртгэдэг.",
+                ),
+            ),
+            ExplainerSection(
                 "Өндөрлөгт",
                 listOf("Улаанбаатар 1350 орчим метрийн өндөрт оршдог бөгөөд бодит даралт нь 860 hPa орчим: амьсгал бүрт далайн түвшнийхээс 15 орчим хувиар бага агаар орно. Ихэнх хүн үүнийг мэдэрдэггүй ч зочид эхний хэдэн өдөр илүү хурдан амьсгаадаж болно."),
             ),
+            ExplainerSection(
+                "Өндөрлөгт хоол хийх",
+                listOf(
+                    "Даралт бага байхад усны буцлах цэг буурдаг: Улаанбаатарт ус 100° биш 95–96° орчимд буцалдаг. Хоол арай удаан болдог тул гоймон, будаа, махыг илүү удаан чанах хэрэгтэй.",
+                ),
+            ),
+            ExplainerSection(
+                "Даралт ба биеийн байдал",
+                listOf(
+                    "Мигрень эсвэл үе мөчний өвдөлттэй зарим хүн цаг агаар өөрчлөгдөхөд өвдөлт нь сэдэрдэг гэдэг. Зарим хүнд холбоо байгааг судалгаа илрүүлсэн ч нотолгоо зөрүүтэй бөгөөд нөлөө байлаа ч бага.",
+                ),
+            ),
         ),
-        "Эх сурвалж: Дэлхийн цаг уурын байгууллага.",
+        "Эх сурвалж: Дэлхийн цаг уурын байгууллага (цаг агаар, уур амьсгалын туйлын үзэгдлийн архив); АНУ-ын Цаг агаарын үндэсний алба.",
     )
     Topic.VISIBILITY -> Explainer(
         listOf(
