@@ -46,7 +46,8 @@ internal val Landmark.setting: Setting
 internal val Landmark.reach: Pair<Float, Float>
     get() = when (this) {
         Landmark.GER -> 1.3f to 1.9f // with its solar panel
-        Landmark.TEMPLE_OF_HEAVEN, Landmark.MOSQUE, Landmark.BRANDENBURG_GATE -> 1.75f to 1.75f
+        Landmark.MOSQUE, Landmark.BRANDENBURG_GATE -> 1.75f to 1.75f
+        Landmark.TEMPLE_OF_HEAVEN -> 2.1f to 2.1f // the hall, drawn a quarter larger
         Landmark.SAINT_BASILS -> 1.75f to 7.6f // with the Kremlin to its right
         Landmark.PAGODA, Landmark.SPACE_NEEDLE, Landmark.BAYTEREK -> 1.0f to 1.0f
         Landmark.ONION_DOMES, Landmark.STATUE_OF_LIBERTY, Landmark.TOKYO_TOWER, Landmark.CHINGGIS_STATUE -> 1.4f to 1.4f
@@ -769,6 +770,7 @@ private fun DrawScope.fence(spec: SceneSpec, clear: ClosedFloatingPointRange<Flo
 private fun DrawScope.cityBackdrop(spec: SceneSpec) {
     when (spec.landmark) {
         Landmark.SAINT_BASILS -> moscowSkyline(spec)
+        Landmark.TEMPLE_OF_HEAVEN -> beijingSkyline(spec)
         else -> Unit
     }
 }
@@ -811,5 +813,65 @@ private fun DrawScope.moscowSkyline(spec: SceneSpec) {
     drawPath(Path().apply {
         moveTo(cx + 0.32f * s, cfoot - 2.6f * s); lineTo(cx + 0.56f * s, cfoot - 2.6f * s); lineTo(cx + 0.56f * s, cfoot - 2.85f * s); close()
     }, glassLight)
+}
+
+/**
+ * Beijing's CBD: China World Trade Center Tower III, the CCTV Headquarters' leaning loop,
+ * and the CITIC Tower, narrow-waisted like a ritual vessel.
+ */
+private fun DrawScope.beijingSkyline(spec: SceneSpec) {
+    val s = min(size.width, size.height) * 0.1f
+    val glass = tone(0xFF7E93A8, spec, 0.5f)
+    val glassDark = tone(0xFF63778C, spec, 0.5f)
+    val steel = tone(0xFF8A8F96, spec, 0.5f)
+    fun at(fx: Float) = size.width * fx to hillY(FarHill, size.width * fx) + s * 0.15f
+    fun poly(c: Color, vararg pts: Pair<Float, Float>) = drawPath(Path().apply {
+        pts.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
+        close()
+    }, c)
+    // China World Trade Center Tower III: slim, slightly tapering, with a flared crown.
+    run {
+        val (x, f) = at(0.6f)
+        poly(glass, x - 0.22f * s to f + s, x + 0.22f * s to f + s, x + 0.17f * s to f - 2.9f * s, x - 0.17f * s to f - 2.9f * s)
+        poly(glassDark, x - 0.17f * s to f - 2.9f * s, x + 0.17f * s to f - 2.9f * s, x + 0.24f * s to f - 3.1f * s, x - 0.24f * s to f - 3.1f * s)
+        litFloors(spec, x - 0.15f * s, f, 0.3f * s, 2.8f * s, seed = 1)
+    }
+    // CCTV Headquarters: two leaning towers joined by a base and by an overhang at the top.
+    run {
+        val (x, f) = at(0.76f)
+        drawRect(steel, Offset(x - 0.5f * s, f - 0.45f * s), Size(1.15f * s, 0.45f * s + s))
+        poly(steel, x - 0.5f * s to f - 0.45f * s, x - 0.12f * s to f - 0.45f * s, x + 0.08f * s to f - 1.9f * s, x - 0.3f * s to f - 1.9f * s)
+        poly(steel, x + 0.3f * s to f - 0.45f * s, x + 0.65f * s to f - 0.45f * s, x + 0.55f * s to f - 1.9f * s, x + 0.2f * s to f - 1.9f * s)
+        poly(steel, x - 0.3f * s to f - 1.9f * s, x + 0.55f * s to f - 1.9f * s, x + 0.55f * s to f - 2.25f * s, x - 0.3f * s to f - 2.25f * s)
+        poly(glassDark, x - 0.3f * s to f - 1.9f * s, x + 0.08f * s to f - 1.9f * s, x + 0.08f * s to f - 1.97f * s, x - 0.3f * s to f - 1.97f * s)
+    }
+    // CITIC Tower: wider at the foot and the crown, narrower at the waist.
+    run {
+        val (x, f) = at(0.9f)
+        val h = 3.3f * s
+        drawPath(Path().apply {
+            moveTo(x - 0.3f * s, f + s)
+            lineTo(x - 0.3f * s, f)
+            quadraticTo(x - 0.16f * s, f - h * 0.55f, x - 0.27f * s, f - h)
+            lineTo(x + 0.27f * s, f - h)
+            quadraticTo(x + 0.16f * s, f - h * 0.55f, x + 0.3f * s, f)
+            lineTo(x + 0.3f * s, f + s)
+            close()
+        }, glass)
+        litFloors(spec, x - 0.17f * s, f, 0.34f * s, h * 0.95f, seed = 2)
+    }
+}
+
+/** Rows of lit windows on a distant tower at night. */
+private fun DrawScope.litFloors(spec: SceneSpec, x: Float, foot: Float, w: Float, h: Float, seed: Int) {
+    if (spec.isDay) return
+    val s = min(size.width, size.height) * 0.1f
+    var k = 0
+    var y = foot - s * 0.2f
+    while (y > foot - h) {
+        if (rnd(seed * 53 + k, 3f) < 0.55f) drawRect(Color(0xFFFFC56B).copy(alpha = 0.6f), Offset(x, y), Size(w, s * 0.04f))
+        y -= s * 0.2f
+        k++
+    }
 }
 

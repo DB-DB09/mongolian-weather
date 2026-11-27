@@ -152,15 +152,37 @@ private fun DrawScope.cross(p: Pen, c: Color, x: Float, y: Float, height: Float)
 // ---- Beijing: the Hall of Prayer for Good Harvests ----
 
 private fun DrawScope.templeOfHeaven(p: Pen) {
-    val marble = p.color(0xFFEDEAE2)
-    val marbleShade = p.color(0xFFD3CEC2)
-    val red = p.color(0xFFA8322A)
-    val blue = p.color(0xFF2F5597)
-    val gold = p.color(0xFFE0B04A)
-    // Three round marble terraces.
-    box(p, -1.6f, 0f, 1.6f, 0.12f, marbleShade)
-    box(p, -1.4f, 0.12f, 1.4f, 0.24f, marble)
-    box(p, -1.2f, 0.24f, 1.2f, 0.36f, marbleShade)
+    // Behind: the long red enclosure wall with its green-tiled coping, and old cypresses before it.
+    val wallRed = p.color(0xFF9E3426)
+    val tile = p.color(0xFF2F6E5A)
+    box(p, -6f, 0f, 7f, 0.5f, wallRed)
+    box(p, -6.05f, 0.5f, 7.05f, 0.6f, tile)
+    listOf(-3.6f, -2.9f, -2.35f, 2.45f, 3.0f, 3.7f, 4.4f, 5.2f, 6.0f).forEachIndexed { i, x ->
+        cypress(p, x, 0.75f + (i % 3) * 0.18f)
+    }
+    // The hall itself, a quarter larger than the other buildings: it is the whole picture here.
+    hallOfPrayer(Pen(p.cx, p.gy, p.s * 1.25f, p.spec))
+}
+
+/** The Hall of Prayer for Good Harvests: three marble terraces with balustrades, and three blue roofs. */
+private fun DrawScope.hallOfPrayer(p: Pen) {
+    // Floodlit at night, as it is.
+    fun lit(day: Long, night: Long) = if (p.night) Color(night) else p.color(day)
+    val marble = lit(0xFFEDEAE2, 0xFFDAD4C6)
+    val marbleShade = lit(0xFFD3CEC2, 0xFFB9B2A2)
+    val red = lit(0xFFA8322A, 0xFFB03A2E)
+    val blue = lit(0xFF2F5597, 0xFF34569A)
+    val gold = lit(0xFFE0B04A, 0xFFFFC94D)
+    // Three round marble terraces, each with a row of balustrade posts.
+    listOf(Triple(1.6f, 0f, marbleShade), Triple(1.4f, 0.12f, marble), Triple(1.2f, 0.24f, marbleShade)).forEach { (half, y, c) ->
+        box(p, -half, y, half, y + 0.12f, c)
+        var x = -half + 0.04f
+        while (x < half) {
+            box(p, x - 0.012f, y + 0.12f, x + 0.012f, y + 0.18f, marble)
+            x += 0.1f
+        }
+        box(p, -half, y + 0.155f, half, y + 0.17f, marble)
+    }
     // Red walls with lattice doors, under three blue roofs.
     box(p, -0.85f, 0.36f, 0.85f, 0.78f, red)
     for (i in -3..3) box(p, i * 0.22f - 0.025f, 0.42f, i * 0.22f + 0.025f, 0.72f, gold.copy(alpha = 0.55f))
@@ -172,6 +194,14 @@ private fun DrawScope.templeOfHeaven(p: Pen) {
     flaredRoof(p, blue, 0.78f, 1.64f, 0f, 2.08f)
     box(p, -0.025f, 2.04f, 0.025f, 2.14f, gold)
     circle(p, gold, 0f, 2.18f, 0.08f)
+}
+
+/** An old cypress, dark and round-topped, as they stand in the Temple of Heaven's park. */
+private fun DrawScope.cypress(p: Pen, x: Float, h: Float) {
+    box(p, x - 0.04f, 0f, x + 0.04f, h * 0.35f, p.color(0xFF4A3A2C))
+    val c = p.color(0xFF2F4A35)
+    drawOval(c, p.at(x - 0.26f, h), Size(0.52f * p.s, h * 0.75f * p.s))
+    drawOval(lerp(c, Color.White, 0.08f), p.at(x - 0.17f, h - 0.04f), Size(0.24f * p.s, h * 0.35f * p.s))
 }
 
 // ---- China: a pagoda ----
