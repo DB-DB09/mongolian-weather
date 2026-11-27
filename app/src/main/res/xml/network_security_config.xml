@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    NAMEM's weather.gov.mn chains to Sectigo Public Server Authentication Root R46 (2021).
+    Older phones and some makers' ROMs (seen on a Redmi Note 11 5G, China ROM, Android 13)
+    don't carry that root, so every NAMEM download failed with "trust anchor not found".
+    The root is bundled for that domain only; every other site uses the phone's own store.
+    Root SHA-256: 7B:B6:47:A6:2A:EE:AC:88:BF:25:7A:A5:22:D0:1F:FE:A3:95:E0:AB:45:C7:3F:93:F6:56:54:EC:38:F2:5A:06
+    (valid to 2046-03-21).
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">weather.gov.mn</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/sectigo_server_root_r46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

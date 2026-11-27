@@ -29,6 +29,7 @@
 | v0.17.0-week-and-explainers | 2026-11-22 | Week page (daily trend and day details) and About pages for every measure, incl. air-quality health effects and a mask picture (N95/KN95/FFP2 vs surgical/cloth). Screenshots included. 51 tests. |
 | v0.18.0-scenery-and-guide | 2026-11-22/23 | Fuller pictures (scenery layers), 4 new explainer topics + expanded ones, explainer pictures, Weather guide page; widget moon fix. Screenshots included. 54 tests. Released (0.18.0, code 21). |
 | v0.18.1-location-settings-fix | 2026-11-27 | Bug fix: "Use my location" now opens the right Android setting (location switch when it's off, app permissions when refused) and continues by itself on return. 54 tests. Released (0.18.1, code 22). |
+| v0.18.2-namem-certificate-fix | 2026-11-27 | Bug fix: NAMEM failed on phones without the Sectigo R46 root (seen on a China-ROM Redmi Note 11 5G) and showed "couldn't connect to the internet". The root is now bundled for weather.gov.mn only; download failures are logged. Confirmed on the phone. 54 tests. Released (0.18.2, code 23). |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

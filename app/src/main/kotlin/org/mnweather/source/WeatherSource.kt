@@ -1,5 +1,6 @@
 package org.mnweather.source
 
+import android.util.Log
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
 import okhttp3.Call
@@ -55,6 +56,7 @@ open class Http(private val client: OkHttpClient = sharedClient) {
             call.enqueue(
                 object : Callback {
                     override fun onFailure(call: Call, e: IOException) {
+                        logFailure(call, e)
                         cont.resumeWithException(FetchException(FetchError.NETWORK))
                     }
 
@@ -69,7 +71,8 @@ open class Http(private val client: OkHttpClient = sharedClient) {
                                     else -> Result.failure(FetchException(FetchError.SERVER))
                                 }
                             }
-                        } catch (_: IOException) {
+                        } catch (e: IOException) {
+                            logFailure(call, e)
                             Result.failure(FetchException(FetchError.NETWORK))
                         }
                         cont.resumeWith(result)
@@ -77,6 +80,11 @@ open class Http(private val client: OkHttpClient = sharedClient) {
                 },
             )
         }
+    }
+
+    /** Host and exception only: the path and query can hold an API key. */
+    private fun logFailure(call: Call, e: IOException) {
+        Log.w("MnWeather", "${call.request().url.host}: ${e.javaClass.name}: ${e.message}")
     }
 
     companion object {
