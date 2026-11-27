@@ -10,6 +10,8 @@ enum class Landmark {
     TEMPLE_OF_HEAVEN,
     /** The rest of China. */
     PAGODA,
+    /** Shanghai: the Lujiazui skyline across the Huangpu, with the Oriental Pearl Tower. */
+    LUJIAZUI,
     /** Moscow: Saint Basil's Cathedral. */
     SAINT_BASILS,
     /** The rest of Russia: a white church with golden onion domes. */
@@ -102,6 +104,7 @@ object Landmarks {
         // Wide enough to take in Uushigiin Uver, about 20 km west of the town.
         CityPicture(49.6342, 100.1625, Landmark.DEER_STONES, km = 25.0), // Mörön
         CityPicture(39.9042, 116.4074, Landmark.TEMPLE_OF_HEAVEN), // Beijing
+        CityPicture(31.2304, 121.4737, Landmark.LUJIAZUI), // Shanghai
         CityPicture(55.7558, 37.6173, Landmark.SAINT_BASILS), // Moscow
         CityPicture(51.1694, 71.4491, Landmark.BAYTEREK), // Astana
         CityPicture(41.9028, 12.4964, Landmark.COLOSSEUM), // Rome

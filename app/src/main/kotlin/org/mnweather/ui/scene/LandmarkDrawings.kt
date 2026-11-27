@@ -31,6 +31,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.GER -> Unit // drawn by drawGer, which also adds stove smoke
         Landmark.TEMPLE_OF_HEAVEN -> templeOfHeaven(p)
         Landmark.PAGODA -> pagoda(p)
+        Landmark.LUJIAZUI -> lujiazui(p)
         Landmark.SAINT_BASILS -> redSquare(p)
         Landmark.ONION_DOMES -> onionDomeChurch(p)
         Landmark.BAYTEREK -> bayterek(p)
@@ -1346,5 +1347,79 @@ private fun DrawScope.starAt(p: Pen, c: Color, x: Float, y: Float, r: Float) {
     }
     path.close()
     drawPath(path, c)
+}
+
+// Shanghai: Lujiazui seen from the Bund, across the Huangpu. The Oriental Pearl Tower with its
+// pink spheres; behind and to the right Jin Mao's pagoda-like tiers, the World Financial Center
+// with the opening at its top, and the twisting Shanghai Tower, tallest of all. Lit at night.
+private fun DrawScope.lujiazui(p: Pen) {
+    val glass = p.color(0xFF7D97B2)
+    val glassDark = p.color(0xFF5E7894)
+    val pale = if (p.night) Color(0xFFB9B4C8) else p.color(0xFFD9D6DE)
+    val pink = if (p.night) Color(0xFFE0558F) else p.color(0xFFC0457A)
+    val lit = Color(0xFFFFC56B)
+    // Lower towers along the bank.
+    listOf(-1.1f to 0.9f, 0.7f to 1.1f, 1.15f to 1.5f, 3.6f to 1.3f, 4.1f to 0.9f, 4.5f to 1.6f).forEachIndexed { i, (x, h) ->
+        box(p, x - 0.2f, 0f, x + 0.2f, h, if (i % 2 == 0) glassDark else glass)
+        windowGrid(p, x - 0.15f, x + 0.15f, 0.1f, h - 0.1f, 2, (h * 4).toInt(), seed = 20 + i)
+    }
+    // Shanghai Tower: rounded and tapering, with a spiral groove up its face.
+    val st = Path().apply {
+        val a = p.at(2.75f, 0f); moveTo(a.x, a.y)
+        val c1 = p.at(2.72f, 2.6f); val t1 = p.at(2.95f, 4.6f); quadraticTo(c1.x, c1.y, t1.x, t1.y)
+        val t2 = p.at(3.2f, 4.45f); lineTo(t2.x, t2.y)
+        val c2 = p.at(3.42f, 2.4f); val b = p.at(3.4f, 0f); quadraticTo(c2.x, c2.y, b.x, b.y)
+        close()
+    }
+    drawPath(st, if (p.night) glassDark else p.color(0xFF8FAAC2))
+    drawLine(pale.copy(alpha = 0.5f), p.at(2.8f, 0.4f), p.at(3.18f, 4.3f), 0.02f * p.s)
+    if (p.night) for (k in 0 until 18) drawLine(lit.copy(alpha = 0.55f), p.at(2.8f, 0.3f + k * 0.23f), p.at(3.33f, 0.3f + k * 0.23f), 0.03f * p.s)
+    // Shanghai World Financial Center: a tapering slab with a trapezoid opening at the top.
+    shape(p, glass, 2.0f to 0f, 2.6f to 0f, 2.42f to 4.05f, 2.18f to 4.05f)
+    shape(p, p.color(0xFF9DB7D0), 2.22f to 3.62f, 2.38f to 3.62f, 2.4f to 3.9f, 2.2f to 3.9f)
+    if (p.night) for (k in 0 until 15) drawLine(lit.copy(alpha = 0.5f), p.at(2.08f, 0.3f + k * 0.22f), p.at(2.5f, 0.3f + k * 0.22f), 0.03f * p.s)
+    // Jin Mao Tower: stepped tiers like a pagoda, and a spire.
+    var y = 0f
+    var half = 0.3f
+    var tier = 0
+    while (half > 0.06f) {
+        val h = if (tier == 0) 1.6f else 0.32f
+        box(p, 1.55f - half, y, 1.55f + half, y + h, glassDark)
+        box(p, 1.55f - half - 0.03f, y + h - 0.04f, 1.55f + half + 0.03f, y + h, pale)
+        if (p.night) box(p, 1.55f - half * 0.6f, y + 0.1f, 1.55f + half * 0.6f, y + h - 0.1f, lit.copy(alpha = 0.45f))
+        y += h; half *= 0.78f; tier++
+    }
+    drawLine(pale, p.at(1.55f, y), p.at(1.55f, y + 0.5f), 0.03f * p.s)
+    // Oriental Pearl Tower: three slanting legs, three columns, the two big spheres and a spire.
+    listOf(-0.42f, 0.42f).forEach { dx ->
+        drawLine(pale, p.at(dx, 0f), p.at(dx * 0.3f, 0.75f), 0.07f * p.s)
+    }
+    listOf(-0.12f, 0f, 0.12f).forEach { dx -> box(p, dx - 0.04f, 0f, dx + 0.04f, 2.35f, pale) }
+    circle(p, pink, 0f, 0.95f, 0.36f)
+    drawCircle(Color.White.copy(alpha = 0.25f), 0.12f * p.s, p.at(-0.12f, 1.07f))
+    box(p, -0.04f, 1.3f, 0.04f, 3.0f, pale)
+    circle(p, pink, 0f, 2.35f, 0.27f)
+    drawCircle(Color.White.copy(alpha = 0.25f), 0.09f * p.s, p.at(-0.09f, 2.44f))
+    circle(p, pink, 0f, 3.0f, 0.1f)
+    drawLine(pale, p.at(0f, 3.05f), p.at(0f, 3.65f), 0.035f * p.s, StrokeCap.Round)
+    // The Huangpu across the whole picture, with the far bank's lights reflected at night.
+    val water = p.color(0xFF4F6E86)
+    drawRect(water, Offset(0f, p.gy), Size(size.width, size.height - p.gy))
+    for (k in 0 until 14) {
+        val wy = p.gy + (k + 1) * (size.height - p.gy) / 15f
+        val wx = ((k * 0.37f) % 1f) * size.width
+        drawLine(Color.White.copy(alpha = 0.12f), Offset(wx, wy), Offset(wx + p.s * 0.8f, wy), 0.02f * p.s)
+    }
+    if (p.night) {
+        listOf(0f to pink, 1.55f to lit, 2.3f to lit, 3.05f to lit).forEach { (x, c) ->
+            val o = p.at(x, 0f)
+            drawRect(
+                Brush.verticalGradient(listOf(c.copy(alpha = 0.45f), Color.Transparent), o.y, o.y + p.s * 1.1f),
+                Offset(o.x - p.s * 0.12f, o.y), Size(p.s * 0.24f, p.s * 1.1f),
+            )
+        }
+    }
+    // The far bank's embankment.
+    box(p, -30f, -0.03f, 30f, 0.06f, p.color(0xFF8A8C86))
 }
 

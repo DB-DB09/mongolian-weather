@@ -13,6 +13,9 @@ class LandmarksTest {
     @Test
     fun famousCitiesGetTheirLandmark() {
         assertEquals(Landmark.TEMPLE_OF_HEAVEN, Landmarks.forPlace(Places.china.first { it.nameEn == "Beijing" }))
+        assertEquals(Landmark.LUJIAZUI, Landmarks.forPlace(Places.china.first { it.nameEn == "Shanghai" }))
+        // Pudong, as a searched place.
+        assertEquals(Landmark.LUJIAZUI, Landmarks.forPlace(at(31.2397, 121.4998, "CN")))
         assertEquals(Landmark.SAINT_BASILS, Landmarks.forPlace(Places.russia.first { it.nameEn == "Moscow" }))
         assertEquals(Landmark.BAYTEREK, Landmarks.forPlace(Places.kazakhstan.first { it.nameEn == "Astana" }))
         // Searched places, as Open-Meteo returns them.
@@ -56,7 +59,7 @@ class LandmarksTest {
 
     @Test
     fun otherPlacesFallBackToTheirCountry() {
-        assertEquals(Landmark.PAGODA, Landmarks.forPlace(Places.china.first { it.nameEn == "Shanghai" }))
+        assertEquals(Landmark.PAGODA, Landmarks.forPlace(Places.china.first { it.nameEn == "Guangzhou" }))
         assertEquals(Landmark.ONION_DOMES, Landmarks.forPlace(Places.russia.first { it.nameEn == "Novosibirsk" }))
         assertEquals(Landmark.COLOSSEUM, Landmarks.forPlace(at(45.4642, 9.19, "IT"))) // Milan
         assertEquals(Landmark.TOWN, Landmarks.forPlace(at(-1.28333, 36.81667, "KE"))) // Nairobi

@@ -48,6 +48,7 @@ internal val Landmark.reach: Pair<Float, Float>
         Landmark.GER -> 1.3f to 1.9f // with its solar panel
         Landmark.MOSQUE, Landmark.BRANDENBURG_GATE -> 1.75f to 1.75f
         Landmark.TEMPLE_OF_HEAVEN -> 2.1f to 2.1f // the hall, drawn a quarter larger
+        Landmark.LUJIAZUI -> 1.2f to 4.6f
         Landmark.SAINT_BASILS -> 1.75f to 7.6f // with the Kremlin to its right
         Landmark.PAGODA, Landmark.SPACE_NEEDLE, Landmark.BAYTEREK -> 1.0f to 1.0f
         Landmark.ONION_DOMES, Landmark.STATUE_OF_LIBERTY, Landmark.TOKYO_TOWER, Landmark.CHINGGIS_STATUE -> 1.4f to 1.4f
@@ -73,7 +74,7 @@ internal val Landmark.reach: Pair<Float, Float>
 
 /** Water runs along the ground in front of these, so nothing stands there. */
 private val Landmark.waterfront: Boolean
-    get() = this == Landmark.GOLDEN_GATE || this == Landmark.CANAL_HOUSES
+    get() = this == Landmark.GOLDEN_GATE || this == Landmark.CANAL_HOUSES || this == Landmark.LUJIAZUI
 
 // ---- The land's shape, shared with drawHill so things stand on the hills ----
 
@@ -239,7 +240,9 @@ internal fun DrawScope.drawForeground(spec: SceneSpec, t: Float) {
                 street(spec, t)
                 lamps(spec, clear)
             }
-            frontTrees(spec, clear)
+            // The bay and the Huangpu fill the whole front, so trees would stand in the water;
+            // Amsterdam's canal is a strip with a grassy bank in front, where they belong.
+            if (spec.landmark != Landmark.GOLDEN_GATE && spec.landmark != Landmark.LUJIAZUI) frontTrees(spec, clear)
         }
         Setting.STEPPE -> {
             track(spec)
