@@ -32,7 +32,7 @@ internal enum class Setting { STEPPE, ULAANBAATAR, CITY, COUNTRYSIDE }
 internal val Landmark.setting: Setting
     get() = when (this) {
         Landmark.GER, Landmark.CHINGGIS_STATUE -> Setting.STEPPE
-        Landmark.ZAISAN, Landmark.GANDAN -> Setting.ULAANBAATAR
+        Landmark.ZAISAN, Landmark.GANDAN, Landmark.GOVERNMENT_PALACE -> Setting.ULAANBAATAR
         Landmark.TORII, Landmark.WINDMILL -> Setting.COUNTRYSIDE
         else -> Setting.CITY
     }
@@ -57,6 +57,7 @@ internal val Landmark.reach: Pair<Float, Float>
         Landmark.TORII -> 0.8f to 3.7f
         Landmark.N_SEOUL_TOWER, Landmark.ZAISAN -> 2.2f to 2.2f
         Landmark.GANDAN -> 2.15f to 2.15f
+        Landmark.GOVERNMENT_PALACE -> 2.4f to 2.4f
         Landmark.KOREAN_PALACE_GATE, Landmark.SAGRADA_FAMILIA, Landmark.BURJ_KHALIFA -> 1.6f to 1.6f
         Landmark.CANAL_HOUSES -> 1.9f to 2.1f
         Landmark.WINDMILL -> 2.6f to 2.7f

@@ -57,6 +57,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.WINDMILL -> windmill(p, t)
         Landmark.ZAISAN -> zaisan(p)
         Landmark.GANDAN -> gandan(p)
+        Landmark.GOVERNMENT_PALACE -> governmentPalace(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
         Landmark.TOWN -> town(p)
     }
@@ -1039,3 +1040,53 @@ private fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Col
     shape(p, white, x - 0.07f * h to 0.76f * h, x + 0.07f * h to 0.76f * h, x to 1.0f * h)
     circle(p, gold, x, 1.0f * h, 0.04f * h)
 }
+
+// Ulaanbaatar: the Government Palace on Sükhbaatar Square. In front of its wings, the 2006
+// colonnade: Chinggis Khaan seated in bronze between the columns, a wide stairway, and a mounted
+// warrior on each side.
+private fun DrawScope.governmentPalace(p: Pen) {
+    val wall = if (p.night) Color(0xFFCFC8B8) else p.color(0xFFDCD5C8)
+    val stone = if (p.night) Color(0xFFE2DCCD) else p.color(0xFFF0ECE3)
+    val recess = p.color(0xFF7D7668)
+    val bronze = if (p.night) Color(0xFF8A7458) else p.color(0xFF5A4630)
+    // The palace wings behind, with rows of windows.
+    box(p, -2.3f, 0f, 2.3f, 1.05f, wall)
+    box(p, -2.3f, 1.0f, 2.3f, 1.08f, recess)
+    windowGrid(p, -2.2f, -1.15f, 0.12f, 0.92f, 5, 3, seed = 2)
+    windowGrid(p, 1.15f, 2.2f, 0.12f, 0.92f, 5, 3, seed = 7)
+    // The colonnade: a shaded hall behind ten white columns, under a plain entablature.
+    box(p, -1.05f, 0.3f, 1.05f, 1.6f, recess)
+    for (k in 0..9) {
+        val x = -0.96f + k * (1.92f / 9)
+        box(p, x - 0.035f, 0.3f, x + 0.035f, 1.42f, stone)
+    }
+    box(p, -1.1f, 1.42f, 1.1f, 1.62f, stone)
+    box(p, -1.0f, 1.62f, 1.0f, 1.7f, wall)
+    // Chinggis Khaan, seated on a pedestal in the middle opening.
+    box(p, -0.16f, 0.3f, 0.16f, 0.6f, stone)
+    shape(p, bronze, -0.14f to 0.6f, 0.14f to 0.6f, 0.1f to 1.0f, -0.1f to 1.0f)
+    box(p, -0.17f, 0.6f, 0.17f, 0.72f, bronze)
+    circle(p, bronze, 0f, 1.07f, 0.075f)
+    shape(p, bronze, -0.09f to 1.1f, 0.09f to 1.1f, 0f to 1.2f)
+    // The stairway, widening toward the square.
+    for (k in 0..3) {
+        val half = 1.05f + (3 - k) * 0.08f
+        box(p, -half, k * 0.075f, half, (k + 1) * 0.075f, if (k % 2 == 0) stone else wall)
+    }
+    // A mounted warrior on a plinth at each side.
+    listOf(-1.55f, 1.55f).forEach { x -> horseman(p, x, if (x < 0) 1f else -1f, stone, bronze) }
+}
+
+/** A small bronze rider on a plinth, facing [dir] (1 = right). */
+private fun DrawScope.horseman(p: Pen, x: Float, dir: Float, plinth: Color, bronze: Color) {
+    box(p, x - 0.26f, 0f, x + 0.26f, 0.34f, plinth)
+    drawOval(bronze, p.at(x - 0.2f, 0.62f), Size(0.4f * p.s, 0.16f * p.s))
+    listOf(-0.14f, -0.06f, 0.08f, 0.15f).forEach { dx ->
+        drawLine(bronze, p.at(x + dx, 0.52f), p.at(x + dx, 0.34f), 0.035f * p.s, StrokeCap.Round)
+    }
+    shape(p, bronze, x + dir * 0.14f to 0.58f, x + dir * 0.24f to 0.76f, x + dir * 0.32f to 0.74f, x + dir * 0.22f to 0.54f)
+    box(p, x - 0.04f, 0.6f, x + 0.04f, 0.82f, bronze)
+    circle(p, bronze, x, 0.87f, 0.045f)
+    drawLine(bronze, p.at(x + dir * 0.03f, 0.8f), p.at(x + dir * 0.12f, 1.0f), 0.022f * p.s, StrokeCap.Round)
+}
+

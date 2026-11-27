@@ -62,6 +62,8 @@ enum class Landmark {
     ZAISAN,
     /** Ulaanbaatar: Migjid Janraisig Süm, the tall white temple of Gandan Monastery. */
     GANDAN,
+    /** Ulaanbaatar: the Government Palace on Sükhbaatar Square, with its Chinggis Khaan colonnade. */
+    GOVERNMENT_PALACE,
     /** Around Tsonjin Boldog: the Chinggis Khaan equestrian statue. */
     CHINGGIS_STATUE,
     /** Anywhere without its own picture: a few low houses. */
@@ -77,7 +79,7 @@ object Landmarks {
     }
 
     /** Ulaanbaatar's sights, one a day in this order. */
-    val ulaanbaatar = listOf(Landmark.ZAISAN, Landmark.GANDAN)
+    val ulaanbaatar = listOf(Landmark.ZAISAN, Landmark.GANDAN, Landmark.GOVERNMENT_PALACE)
 
     /** A place within this distance of a city's centre counts as that city. */
     const val CITY_KM = 40.0

@@ -32,6 +32,7 @@
 | v0.18.2-namem-certificate-fix | 2026-11-27 | Bug fix: NAMEM failed on phones without the Sectigo R46 root (seen on a China-ROM Redmi Note 11 5G) and showed "couldn't connect to the internet". The root is now bundled for weather.gov.mn only; download failures are logged. Confirmed on the phone. 54 tests. Released (0.18.2, code 23). |
 | v0.18.3-setup-preview-buttons | 2026-11-27 | Bug fix: the Refresh and Settings buttons on setup's theme preview looked real but did nothing; the preview now ignores taps and is labelled "Preview". 54 tests. Released (0.18.3, code 24). |
 | v0.19.0-gandan | 2026-11-27 | Mongolian sights 1: Gandan Monastery's Migjid Janraisig temple as a second Ulaanbaatar picture; Ulaanbaatar now changes picture each day. Gallery page for one picture in nine kinds of weather. 55 tests. Screenshot included. |
+| v0.19.1-government-palace | 2026-11-27 | Mongolian sights 2: the Government Palace on Sükhbaatar Square with the seated Chinggis Khaan colonnade, a third Ulaanbaatar picture. 55 tests. Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`
