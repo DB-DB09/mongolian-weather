@@ -29,6 +29,7 @@ import org.mnweather.ui.scene.WeatherScene
  * Pages: bands (temperature, day), night (temperature, night), conditions, and
  * landmarks, nine per screen: --ei part 0|1|2|3, plus --ez night true or --ez snow true.
  * One landmark in nine kinds of weather: --es page one --es landmark GANDAN
+ * One landmark at home-screen width by day, night and in snow: --es page wide --es landmark GANDAN
  */
 class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +48,14 @@ class SceneGalleryActivity : ComponentActivity() {
                     night -> SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it)
                     else -> SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, it)
                 }
+            }
+            "wide" -> {
+                val l = Landmark.valueOf(intent.getStringExtra("landmark") ?: "GER")
+                listOf(
+                    SceneSpec(Condition.PARTLY_CLOUDY, TempBand.MILD, isDay = true, l),
+                    SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, l),
+                    SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, l),
+                )
             }
             "one" -> {
                 val l = Landmark.valueOf(intent.getStringExtra("landmark") ?: "GER")
@@ -69,7 +78,8 @@ class SceneGalleryActivity : ComponentActivity() {
                 Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                specs.chunked(3).forEach { row ->
+                val perRow = if (page == "wide") 1 else 3
+                specs.chunked(perRow).forEach { row ->
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEach { spec ->
                             Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp))) {
@@ -78,7 +88,7 @@ class SceneGalleryActivity : ComponentActivity() {
                                     when (page) {
                                         "conditions" -> spec.condition.name
                                         "landmarks" -> spec.landmark.name
-                                        "one" -> "${spec.condition.name} ${spec.band.name}${if (spec.isDay) "" else " night"}"
+                                        "one", "wide" -> "${spec.condition.name} ${spec.band.name}${if (spec.isDay) "" else " night"}"
                                         else -> spec.band.name
                                     },
                                     color = Color.White,
@@ -86,7 +96,7 @@ class SceneGalleryActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                        repeat(perRow - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }
             }

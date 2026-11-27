@@ -31,7 +31,7 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.GER -> Unit // drawn by drawGer, which also adds stove smoke
         Landmark.TEMPLE_OF_HEAVEN -> templeOfHeaven(p)
         Landmark.PAGODA -> pagoda(p)
-        Landmark.SAINT_BASILS -> saintBasils(p)
+        Landmark.SAINT_BASILS -> redSquare(p)
         Landmark.ONION_DOMES -> onionDomeChurch(p)
         Landmark.BAYTEREK -> bayterek(p)
         Landmark.COLOSSEUM -> colosseum(p)
@@ -203,9 +203,11 @@ private fun DrawScope.pagoda(p: Pen) {
 // ---- Moscow: Saint Basil's Cathedral ----
 
 private fun DrawScope.saintBasils(p: Pen) {
-    val brick = p.color(0xFFB0503A)
-    val white = p.color(0xFFEDE6DA)
-    val gold = p.color(0xFFD9A93A)
+    // Floodlit at night, like the Kremlin beside it.
+    val brick = if (p.night) Color(0xFFB65A42) else p.color(0xFFB0503A)
+    val white = if (p.night) Color(0xFFE2D8C6) else p.color(0xFFEDE6DA)
+    val gold = if (p.night) Color(0xFFFFC94D) else p.color(0xFFD9A93A)
+    fun dome(c: Long) = if (p.night) lerp(Color(c), Color(0xFF0B1226), 0.25f) else p.color(c)
     box(p, -1.6f, 0f, 1.6f, 0.55f, brick)
     box(p, -1.6f, 0.5f, 1.6f, 0.57f, white)
     for (k in 0..6) {
@@ -215,7 +217,7 @@ private fun DrawScope.saintBasils(p: Pen) {
     // The tall tent-roofed tower in the middle, behind the domes.
     box(p, -0.28f, 0.55f, 0.28f, 1.5f, brick)
     box(p, -0.28f, 1.2f, 0.28f, 1.26f, white)
-    shape(p, p.color(0xFF3F7F5A), -0.32f to 1.5f, 0.32f to 1.5f, 0f to 2.3f)
+    shape(p, dome(0xFF3F7F5A), -0.32f to 1.5f, 0.32f to 1.5f, 0f to 2.3f)
     onion(p, gold, 0f, 2.22f, 0.1f)
     // Four domes, each a different color.
     listOf(
@@ -226,7 +228,7 @@ private fun DrawScope.saintBasils(p: Pen) {
     ).forEach { (x, top, color) ->
         box(p, x - 0.17f, 0.55f, x + 0.17f, top, brick)
         box(p, x - 0.17f, top - 0.1f, x + 0.17f, top - 0.05f, white)
-        onion(p, p.color(color), x, top, 0.23f)
+        onion(p, dome(color), x, top, 0.23f)
         cross(p, gold, x, top + 0.5f, 0.22f)
     }
 }
@@ -1241,5 +1243,78 @@ private fun DrawScope.slab(p: Pen, x: Float, w: Float, h: Float, c: Color, side:
         )
         y += 0.32f
     }
+}
+
+// Moscow: Red Square looking south. Saint Basil's at the end of the square, and to its right the
+// Kremlin wall with the Spasskaya Tower; over the wall, the Senate's green dome, the cathedrals'
+// golden domes and the white Ivan the Great Bell Tower. The Kremlin is floodlit at night.
+private fun DrawScope.redSquare(p: Pen) {
+    fun lit(day: Long, night: Long) = if (p.night) Color(night) else p.color(day)
+    val brick = lit(0xFFB0503A, 0xFFB65A42)
+    val brickDark = lit(0xFF8E3E2D, 0xFF8E4433)
+    val white = lit(0xFFEDE6DA, 0xFFE2D8C6)
+    val gold = lit(0xFFD9A93A, 0xFFFFC94D)
+    val green = p.color(0xFF3F7F5A)
+    val star = if (p.night) Color(0xFFFF4A3A) else p.color(0xFFC8281E)
+    // Behind the wall: Senate dome, cathedral domes and the bell tower.
+    box(p, 3.75f, 0.6f, 4.85f, 1.05f, lit(0xFFE6D3A3, 0xFFE8D6A8))
+    drawArc(green, 180f, 180f, true, p.at(3.98f, 1.42f), Size(0.64f * p.s, 0.74f * p.s))
+    box(p, 4.28f, 1.38f, 4.32f, 1.62f, white)
+    listOf(5.15f to 1.25f, 5.5f to 1.45f, 5.85f to 1.2f).forEach { (x, top) ->
+        box(p, x - 0.12f, 0.6f, x + 0.12f, top, white)
+        onion(p, gold, x, top, 0.15f)
+        cross(p, gold, x, top + 0.34f, 0.14f)
+    }
+    box(p, 6.2f, 0.6f, 6.62f, 1.5f, white)
+    box(p, 6.25f, 1.5f, 6.57f, 2.15f, white)
+    box(p, 6.3f, 2.15f, 6.52f, 2.55f, white)
+    windowGrid(p, 6.26f, 6.56f, 1.6f, 2.05f, 2, 2, seed = 5)
+    onion(p, gold, 6.41f, 2.55f, 0.13f)
+    cross(p, gold, 6.41f, 2.86f, 0.14f)
+    // The Kremlin wall, with swallowtail merlons.
+    box(p, 1.75f, 0f, 7.5f, 0.62f, brick)
+    box(p, 1.75f, 0f, 7.5f, 0.08f, brickDark)
+    var x = 1.8f
+    while (x < 7.45f) {
+        shape(p, brick, x to 0.6f, x + 0.12f to 0.6f, x + 0.12f to 0.76f, x + 0.06f to 0.7f, x to 0.76f)
+        x += 0.18f
+    }
+    // Spasskaya Tower: brick base, white-trimmed upper stages, the clock, a green spire and the star.
+    val tx = 2.65f
+    box(p, tx - 0.42f, 0f, tx + 0.42f, 1.2f, brick)
+    box(p, tx - 0.14f, 0f, tx + 0.14f, 0.5f, brickDark)
+    box(p, tx - 0.42f, 1.15f, tx + 0.42f, 1.22f, white)
+    box(p, tx - 0.34f, 1.22f, tx + 0.34f, 1.82f, brick)
+    circle(p, white, tx, 1.52f, 0.2f)
+    drawCircle(p.color(0xFF2B2B2B), 0.2f * p.s, p.at(tx, 1.52f), style = Stroke(0.035f * p.s))
+    drawLine(p.color(0xFF2B2B2B), p.at(tx, 1.52f), p.at(tx, 1.65f), 0.025f * p.s)
+    drawLine(p.color(0xFF2B2B2B), p.at(tx, 1.52f), p.at(tx + 0.1f, 1.52f), 0.025f * p.s)
+    box(p, tx - 0.36f, 1.8f, tx + 0.36f, 1.87f, white)
+    box(p, tx - 0.24f, 1.87f, tx + 0.24f, 2.3f, brick)
+    box(p, tx - 0.07f, 1.95f, tx + 0.07f, 2.2f, p.window)
+    shape(p, green, tx - 0.27f to 2.3f, tx + 0.27f to 2.3f, tx to 3.15f)
+    starAt(p, star, tx, 3.3f, 0.14f)
+    // Saint Basil's at the end of the square.
+    saintBasils(p)
+    // Paving in front, across the square.
+    box(p, -2.2f, -0.22f, 7.5f, 0f, p.color(0xFF8D8780))
+    var c = -2.1f
+    while (c < 7.4f) {
+        drawLine(p.color(0xFF77716A), p.at(c, -0.22f), p.at(c + 0.12f, 0f), 0.012f * p.s)
+        c += 0.25f
+    }
+}
+
+/** A five-pointed star centred at ([x], [y]), [r] to its points. */
+private fun DrawScope.starAt(p: Pen, c: Color, x: Float, y: Float, r: Float) {
+    val path = Path()
+    for (k in 0 until 10) {
+        val a = PI / 2 + k * PI / 5
+        val rr = if (k % 2 == 0) r else r * 0.42f
+        val o = p.at(x + (cos(a) * rr).toFloat(), y + (sin(a) * rr).toFloat())
+        if (k == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+    }
+    path.close()
+    drawPath(path, c)
 }
 

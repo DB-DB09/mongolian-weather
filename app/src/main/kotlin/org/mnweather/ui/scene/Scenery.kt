@@ -46,7 +46,8 @@ internal val Landmark.setting: Setting
 internal val Landmark.reach: Pair<Float, Float>
     get() = when (this) {
         Landmark.GER -> 1.3f to 1.9f // with its solar panel
-        Landmark.TEMPLE_OF_HEAVEN, Landmark.SAINT_BASILS, Landmark.MOSQUE, Landmark.BRANDENBURG_GATE -> 1.75f to 1.75f
+        Landmark.TEMPLE_OF_HEAVEN, Landmark.MOSQUE, Landmark.BRANDENBURG_GATE -> 1.75f to 1.75f
+        Landmark.SAINT_BASILS -> 1.75f to 7.6f // with the Kremlin to its right
         Landmark.PAGODA, Landmark.SPACE_NEEDLE, Landmark.BAYTEREK -> 1.0f to 1.0f
         Landmark.ONION_DOMES, Landmark.STATUE_OF_LIBERTY, Landmark.TOKYO_TOWER, Landmark.CHINGGIS_STATUE -> 1.4f to 1.4f
         Landmark.COLOSSEUM, Landmark.PALMS, Landmark.TOWN, Landmark.GATEWAY_ARCH -> 1.9f to 1.9f
@@ -178,7 +179,10 @@ internal fun DrawScope.drawCityGlow(spec: SceneSpec) {
 /** Standing on the far hill: a distant city, a camp of gers, or farms. */
 internal fun DrawScope.drawFarLayer(spec: SceneSpec, t: Float) {
     when (spec.landmark.setting) {
-        Setting.CITY -> distantCity(spec, apartments = false)
+        Setting.CITY -> {
+            distantCity(spec, apartments = false)
+            cityBackdrop(spec)
+        }
         Setting.ULAANBAATAR -> {
             distantCity(spec, apartments = true)
             // Its smoke would run behind the forecast widget's rows.
@@ -758,3 +762,54 @@ private fun DrawScope.fence(spec: SceneSpec, clear: ClosedFloatingPointRange<Flo
         if (clear.endInclusive < size.width) drawLine(wood, Offset(clear.endInclusive, foot - s * h), Offset(size.width, foot - s * h), s * 0.03f)
     }
 }
+
+// ---- Skylines of particular cities, standing on the far hill in front of the generic one ----
+
+/** A city's own skyline: buildings you'd recognise on its horizon. */
+private fun DrawScope.cityBackdrop(spec: SceneSpec) {
+    when (spec.landmark) {
+        Landmark.SAINT_BASILS -> moscowSkyline(spec)
+        else -> Unit
+    }
+}
+
+/** Moscow: Moscow State University's tower on the Sparrow Hills, and the glass towers of Moscow City. */
+private fun DrawScope.moscowSkyline(spec: SceneSpec) {
+    val s = min(size.width, size.height) * 0.1f
+    val stone = tone(0xFFB9B0A0, spec, 0.5f)
+    val stoneShade = tone(0xFF9F9686, spec, 0.5f)
+    val glass = tone(0xFF6F8FB0, spec, 0.45f)
+    val glassLight = tone(0xFF9DB7D0, spec, 0.45f)
+    // MSU: wings, stepped central tower, spire and star.
+    // Between the Spasskaya Tower and the Kremlin's domes in the home picture, so neither hides it.
+    val mx = size.width * 0.57f
+    val foot = hillY(FarHill, mx) + s * 0.15f
+    fun r(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) =
+        drawRect(c, Offset(mx + x0 * s, foot - y1 * s), Size((x1 - x0) * s, (y1 - y0) * s))
+    r(-1.1f, 0f, 1.1f, 0.45f, stoneShade)
+    r(-0.6f, 0f, 0.6f, 0.8f, stone)
+    r(-0.38f, 0.8f, 0.38f, 1.25f, stone)
+    r(-0.26f, 1.25f, 0.26f, 1.55f, stoneShade)
+    r(-0.16f, 1.55f, 0.16f, 1.75f, stone)
+    drawPath(Path().apply {
+        moveTo(mx - 0.06f * s, foot - 1.75f * s); lineTo(mx + 0.06f * s, foot - 1.75f * s); lineTo(mx, foot - 2.35f * s); close()
+    }, stoneShade)
+    drawCircle(tone(0xFFD9A93A, spec, 0.4f), 0.05f * s, Offset(mx, foot - 2.4f * s))
+    // Moscow City: a cluster of glass towers of different heights, one with a slanted top.
+    val cx = size.width * 0.82f
+    val cfoot = hillY(FarHill, cx) + s * 0.15f
+    listOf(-0.55f to 1.5f, -0.25f to 2.3f, 0.05f to 1.9f, 0.32f to 2.6f, 0.6f to 1.6f).forEachIndexed { i, (dx, h) ->
+        val w = 0.24f * s
+        val x0 = cx + dx * s
+        drawRect(if (i % 2 == 0) glass else glassLight, Offset(x0, cfoot - h * s), Size(w, h * s + s * 0.5f))
+        if (!spec.isDay) {
+            for (k in 0 until (h * 5).toInt()) {
+                if (rnd(i * 17 + k, 3f) < 0.5f) drawRect(Color(0xFFFFC56B).copy(alpha = 0.6f), Offset(x0 + w * 0.2f, cfoot - h * s + k * s * 0.2f), Size(w * 0.6f, s * 0.04f))
+            }
+        }
+    }
+    drawPath(Path().apply {
+        moveTo(cx + 0.32f * s, cfoot - 2.6f * s); lineTo(cx + 0.56f * s, cfoot - 2.6f * s); lineTo(cx + 0.56f * s, cfoot - 2.85f * s); close()
+    }, glassLight)
+}
+
