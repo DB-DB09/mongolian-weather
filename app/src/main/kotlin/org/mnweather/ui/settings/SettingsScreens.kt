@@ -78,6 +78,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -307,15 +311,28 @@ private fun ThemePreview(modifier: Modifier) {
     Column(
         modifier
             .designSurface(MaterialTheme.colorScheme.background, design.hero, design.border ?: MaterialTheme.colorScheme.surfaceContainerHighest)
+            // Only a picture of the home screen: its buttons show the design's style but must not
+            // look like they work. Touches are taken before the buttons see them, so they neither
+            // press nor ripple, and screen readers skip the fake controls.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            }
+            .clearAndSetSemantics { contentDescription = s.preview }
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TopBarSurface(Modifier.fillMaxWidth().clip(design.badge)) {
-            Text(
-                s.appName,
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.appName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(
+                    s.preview,
+                    Modifier.clip(design.badge).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 6.dp, vertical = 2.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
         Box(Modifier.fillMaxWidth().weight(1f).designSurface(Color.Transparent, design.hero)) {
             WeatherScene(SceneSpec(Condition.CLEAR, TempBand.FREEZING, isDay = true), Modifier.fillMaxSize())

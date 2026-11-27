@@ -51,6 +51,8 @@ data class Strings(
     val chooseLanguage: String,
     val next: String,
     val chooseTheme: String,
+    /** Label on setup's sample home screen, whose buttons only show the style. */
+    val preview: String,
     val chooseSource: String,
     val chooseLocation: String,
     val locationIntro: String,
@@ -190,6 +192,7 @@ val Cyrillic = Strings(
     chooseLanguage = "Хэлээ сонгоно уу",
     next = "Үргэлжлүүлэх",
     chooseTheme = "Загвар, дизайнаа сонгоно уу",
+    preview = "Жишээ",
     chooseSource = "Цаг агаарын эх сурвалжаа сонгоно уу",
     chooseLocation = "Байршлаа сонгоно уу",
     locationIntro = "Байршлаа автоматаар олуулах эсвэл хотоо хайж олоорой.",
@@ -343,6 +346,8 @@ val Traditional = Cyrillic.copy(
     chooseLanguage = "ᠬᠡᠯᠡ ᠰᠣᠩᠭᠣᠬᠤ",
     next = "ᠦᠷᠭᠦᠯᠵᠢᠯᠡᠬᠦ",
     chooseTheme = "ᠵᠠᠭᠪᠤᠷ ᠳᠢᠽᠠᠢᠨ ᠰᠣᠩᠭᠣᠬᠤ",
+    // Draft: "example".
+    preview = "ᠵᠢᠱᠢᠶ᠎ᠡ",
     chooseSource = "ᠮᠡᠳᠡᠭᠡ\u202Fᠶᠢᠨ ᠡᠬᠢ ᠰᠣᠩᠭᠣᠬᠤ",
     chooseLocation = "ᠪᠠᠢᠷᠢᠰᠢᠯ ᠰᠣᠩᠭᠣᠬᠤ",
     locationIntro = "ᠪᠠᠢᠷᠢᠰᠢᠯ\u202Fᠢᠶᠠᠨ ᠣᠯᠬᠤ ᠪᠤᠶᠤ ᠬᠣᠲᠠ ᠬᠠᠢᠬᠤ",
@@ -502,6 +507,7 @@ val English = Strings(
     chooseLanguage = "Choose your language",
     next = "Next",
     chooseTheme = "Choose a theme and design",
+    preview = "Preview",
     chooseSource = "Choose a weather source",
     chooseLocation = "Choose your location",
     locationIntro = "Find where you are automatically, or search for a city.",
