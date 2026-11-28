@@ -46,6 +46,7 @@
 | v0.21.3-humidity-explained | 2026-11-27 | Explanations 4: Humidity gets a dew point comfort scale and sections on the daily change, winter air indoors, what dry air does and ice fog. 56 tests. Released (0.21.3, code 37). Screenshots included. |
 | v0.22.1.1-air-quality-source | 2026-11-28 | Sources 1: separate Air quality source setting (Open-Meteo or NAMEM stations); Mongolian AQI converted to US AQI; Open-Meteo stands in, marked, when NAMEM doesn't answer (it didn't while testing). 64 tests. Screenshots included. |
 | v0.22.1.2-current-conditions-source | 2026-11-28 | Sources 2: Current conditions can come from NAMEM's nearest station, laid over any forecast; the forecast's own stands in when no reading is fresh (none in Ulaanbaatar today). 66 tests. Screenshots included. |
+| v0.22.1.3-data-from | 2026-11-28 | Sources 3: "Data from" lines on home show each part's source and any stand-in. Feature 0.22.1 complete. 69 tests. Released (0.22.1.3, code 40). Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

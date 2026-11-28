@@ -1,5 +1,8 @@
 package org.mnweather.ui.home
 
+import androidx.compose.ui.text.style.TextAlign
+import org.mnweather.data.NowSourceId
+import org.mnweather.data.SourceId
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -387,7 +390,36 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
+        Text(
+            s.dataFrom + "\n" + dataFromLines(w, s).joinToString("\n") { (part, from) -> "$part: $from" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
     }
+}
+
+/**
+ * Which source gave each part of the screen, so a mix of sources, or a source standing in for
+ * one that didn't answer, is never hidden. "Now" is listed only when it isn't the forecast's own.
+ */
+internal fun dataFromLines(w: WeatherData, s: Strings): List<Pair<String, String>> {
+    fun name(id: String?) = when (id) {
+        SourceId.OPEN_METEO.id -> "Open-Meteo"
+        SourceId.ACCUWEATHER.id -> "AccuWeather"
+        SourceId.NAMEM.id -> s.namemShort
+        else -> id.orEmpty()
+    }
+    val lines = mutableListOf(s.forecastLabel to name(w.sourceId))
+    when {
+        w.nowSourceId == NowSourceId.NAMEM.id -> lines += s.now to s.namemStation
+        w.nowStandInFor != null -> lines += s.now to s.inPlaceOf.format(name(w.sourceId), name(w.nowStandInFor))
+    }
+    w.air?.let { a ->
+        lines += s.airQuality to (a.standInFor?.let { s.inPlaceOf.format(name(a.sourceId), name(it)) } ?: name(a.sourceId))
+    }
+    return lines
 }
 
 @Composable
@@ -761,6 +793,11 @@ private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchErro
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // Columns, left to right: the heading, then one per part.
+                    ScriptText(s.dataFrom, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    dataFromLines(w, s).forEach { (part, from) ->
+                        ScriptText("$part: $from", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
