@@ -1,5 +1,6 @@
 package org.mnweather.ui.home
 
+import org.mnweather.ui.windText
 import androidx.compose.runtime.ReadOnlyComposable
 import org.mnweather.ui.LocalUnits
 import androidx.compose.ui.text.style.TextAlign
@@ -622,7 +623,7 @@ private fun metricTiles(w: WeatherData): List<Metric> {
         tiles += Metric(
             Detail.WIND,
             s.wind,
-            "${wind.roundToInt()} ${s.windUnit}",
+            LocalUnits.current.windText(wind, s),
             direction?.let { s.compass[compassIndex(it)] },
         ) { m -> direction?.let { WindCompass(it, m) } }
     }

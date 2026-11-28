@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.windText
 import org.mnweather.i18n.ExplainerPicture
 import org.mnweather.data.TempUnit
 import org.mnweather.ui.LocalUnits
@@ -273,14 +274,15 @@ private fun WindDetail(w: WeatherData) {
     val s = LocalStrings.current
     val speed = w.current.windMs ?: return
     val from = w.current.windFromDeg
-    Summary("${speed.roundToInt()} ${s.windUnit}", from?.let { s.compass[compassIndex(it)] }, null)
+    val units = LocalUnits.current
+    Summary(units.windText(speed, s), from?.let { s.compass[compassIndex(it)] }, null)
     from?.let { DetailCard { WindCompass(it, Modifier.size(160.dp)) } }
     val hours = w.hourly.filter { it.windMs != null }
     ChartCard(
-        points = hours.map { ChartPoint(it.epochSec, it.windMs!!) },
+        points = hours.map { ChartPoint(it.epochSec, units.wind(it.windMs!!)) },
         zone = w.zone(),
         bars = false,
-        minTop = 5.0,
+        minTop = units.wind(5.0),
         format = { it.roundToInt().toString() },
         arrows = hours.map { it.windFromDeg },
     )

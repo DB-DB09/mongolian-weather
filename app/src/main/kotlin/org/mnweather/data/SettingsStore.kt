@@ -26,7 +26,10 @@ class SettingsStore(context: Context) : LocationKeyCache {
         source = enumOr(prefs.getString(KEY_SOURCE, null), SourceId.OPEN_METEO),
         airSource = enumOr(prefs.getString(KEY_AIR_SOURCE, null), AirSourceId.OPEN_METEO),
         nowSource = enumOr(prefs.getString(KEY_NOW_SOURCE, null), NowSourceId.FORECAST),
-        units = Units(temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS)),
+        units = Units(
+            temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS),
+            wind = enumOr(prefs.getString(KEY_WIND_UNIT, null), WindUnit.MS),
+        ),
         accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
         followLocation = prefs.getBoolean(KEY_FOLLOW, false),
         place = prefs.getString(KEY_PLACE, null)
@@ -43,6 +46,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_AIR_SOURCE, s.airSource.name)
         putString(KEY_NOW_SOURCE, s.nowSource.name)
         putString(KEY_TEMP_UNIT, s.units.temp.name)
+        putString(KEY_WIND_UNIT, s.units.wind.name)
         putString(KEY_ACCU, s.accuKey)
         putBoolean(KEY_FOLLOW, s.followLocation)
         putString(KEY_PLACE, json.encodeToString(s.place))
@@ -93,6 +97,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_AIR_SOURCE = "air_source"
         const val KEY_NOW_SOURCE = "now_source"
         const val KEY_TEMP_UNIT = "temp_unit"
+        const val KEY_WIND_UNIT = "wind_unit"
         const val KEY_ACCU = "accu_key"
         const val KEY_FOLLOW = "follow_location"
         const val KEY_PLACE = "place"

@@ -164,6 +164,11 @@ data class Strings(
     val errQuota: String,
     val errServer: String,
     val windUnit: String,
+    /** Other wind units, and their heading in Settings > Units. */
+    val windKmh: String,
+    val windMph: String,
+    val windKnots: String,
+    val windSpeedTitle: String,
     val pressureUnit: String,
     val kmUnit: String,
     val conditions: Map<Condition, String>,
@@ -334,6 +339,10 @@ val Cyrillic = Strings(
     errQuota = "Өнөөдрийн хүсэлтийн хязгаар дууссан. Дараа дахин оролдоно уу.",
     errServer = "Цаг агаарын мэдээ авахад алдаа гарлаа.",
     windUnit = "м/с",
+    windKmh = "км/ц",
+    windMph = "миль/ц",
+    windKnots = "зангилаа",
+    windSpeedTitle = "Салхины хурд",
     pressureUnit = "гПа",
     kmUnit = "км",
     conditions = mapOf(
@@ -518,6 +527,11 @@ val Traditional = Cyrillic.copy(
     errQuota = "ᠥᠨᠦᠳᠦᠷ ᠦᠨ ᠬᠢᠵᠠᠭᠠᠷ ᠳᠠᠭᠤᠰᠪᠠ",
     errServer = "ᠠᠯᠳᠠᠭ᠎ᠠ ᠭᠠᠷᠪᠠ",
     windUnit = "m/s",
+    windKmh = "km/h",
+    windMph = "mph",
+    windKnots = "kn",
+    // Draft.
+    windSpeedTitle = "ᠰᠠᠯᠬᠢ",
     pressureUnit = "hPa",
     kmUnit = "km",
     conditions = mapOf(
@@ -700,6 +714,10 @@ val English = Strings(
     errQuota = "Today's request limit is used up. Try again later.",
     errServer = "Couldn't get the weather.",
     windUnit = "m/s",
+    windKmh = "km/h",
+    windMph = "mph",
+    windKnots = "kn",
+    windSpeedTitle = "Wind speed",
     pressureUnit = "hPa",
     kmUnit = "km",
     conditions = mapOf(

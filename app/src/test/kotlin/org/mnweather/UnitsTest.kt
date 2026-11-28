@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mnweather.data.TempUnit
 import org.mnweather.data.Units
+import org.mnweather.data.WindUnit
+import org.mnweather.ui.windText
 
 class UnitsTest {
     private val metric = Units()
@@ -16,5 +18,15 @@ class UnitsTest {
         assertEquals("-40°", imperial.tempText(-40.0)) // where the scales meet
         assertEquals("212°", imperial.tempText(100.0))
         assertEquals("10°", imperial.tempText(-12.2)) // -12.2 °C is 10.04 °F
+    }
+
+    @Test
+    fun windSpeed() {
+        assertEquals(36.0, Units(wind = WindUnit.KMH).wind(10.0), 1e-9)
+        assertEquals(22.37, Units(wind = WindUnit.MPH).wind(10.0), 0.01)
+        assertEquals(19.44, Units(wind = WindUnit.KNOTS).wind(10.0), 0.01)
+        assertEquals(10.0, metric.wind(10.0), 0.0)
+        val s = org.mnweather.i18n.stringsFor(org.mnweather.data.AppLang.CYRILLIC)
+        assertEquals("36 км/ц", Units(wind = WindUnit.KMH).windText(10.0, s))
     }
 }

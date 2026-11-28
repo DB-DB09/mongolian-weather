@@ -1,5 +1,7 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.ui.label
+import org.mnweather.data.WindUnit
 import org.mnweather.data.TempUnit
 import org.mnweather.data.Units
 import org.mnweather.ui.LocalUnits
@@ -529,6 +531,12 @@ private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
     OptionGroup {
         listOf(TempUnit.CELSIUS to s.celsius, TempUnit.FAHRENHEIT to s.fahrenheit).forEach { (value, name) ->
             Option(units.temp == value, { onUnits(units.copy(temp = value)) }, OptionModifier()) { Titled(name, null) }
+        }
+    }
+    Titled(s.windSpeedTitle, null, MaterialTheme.typography.titleSmall)
+    OptionGroup {
+        WindUnit.entries.forEach { value ->
+            Option(units.wind == value, { onUnits(units.copy(wind = value)) }, OptionModifier()) { Titled(value.label(s), null) }
         }
     }
 }
