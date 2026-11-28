@@ -1,5 +1,6 @@
 package org.mnweather.ui.home
 
+import org.mnweather.ui.label
 import org.mnweather.ui.windText
 import androidx.compose.runtime.ReadOnlyComposable
 import org.mnweather.ui.LocalUnits
@@ -638,7 +639,8 @@ private fun metricTiles(w: WeatherData): List<Metric> {
             SunArc(rise, set, LocalNowMillis.current / 1000, it)
         }
     }
-    c.pressureHpa?.let { tiles += Metric(Detail.PRESSURE, s.pressure, "${it.roundToInt()}", s.pressureUnit) {} }
+    val units = LocalUnits.current
+    c.pressureHpa?.let { tiles += Metric(Detail.PRESSURE, s.pressure, units.pressureNumber(it), units.pressure.label(s)) {} }
     c.visibilityKm?.let { tiles += Metric(Detail.VISIBILITY, s.visibility, "${it.roundToInt()} ${s.kmUnit}", null) {} }
     return tiles
 }

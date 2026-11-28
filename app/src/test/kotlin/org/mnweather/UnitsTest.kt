@@ -3,6 +3,7 @@ package org.mnweather
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mnweather.data.TempUnit
+import org.mnweather.data.PressureUnit
 import org.mnweather.data.Units
 import org.mnweather.data.WindUnit
 import org.mnweather.ui.windText
@@ -28,5 +29,15 @@ class UnitsTest {
         assertEquals(10.0, metric.wind(10.0), 0.0)
         val s = org.mnweather.i18n.stringsFor(org.mnweather.data.AppLang.CYRILLIC)
         assertEquals("36 км/ц", Units(wind = WindUnit.KMH).windText(10.0, s))
+    }
+
+    @Test
+    fun pressure() {
+        assertEquals("1021", metric.pressureNumber(1021.4))
+        assertEquals("766", Units(pressure = PressureUnit.MMHG).pressureNumber(1021.4)) // 766.1
+        assertEquals("30.16", Units(pressure = PressureUnit.INHG).pressureNumber(1021.4)) // 30.162
+        // Standard atmosphere: 1013.25 hPa is 760 mmHg and 29.92 inHg.
+        assertEquals(760.0, Units(pressure = PressureUnit.MMHG).pressure(1013.25), 0.01)
+        assertEquals(29.92, Units(pressure = PressureUnit.INHG).pressure(1013.25), 0.005)
     }
 }

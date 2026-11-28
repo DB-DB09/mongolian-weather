@@ -1,5 +1,6 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.data.PressureUnit
 import org.mnweather.ui.label
 import org.mnweather.data.WindUnit
 import org.mnweather.data.TempUnit
@@ -538,6 +539,15 @@ private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
         WindUnit.entries.forEach { value ->
             Option(units.wind == value, { onUnits(units.copy(wind = value)) }, OptionModifier()) { Titled(value.label(s), null) }
         }
+    }
+    Titled(s.pressureTitle, null, MaterialTheme.typography.titleSmall)
+    OptionGroup {
+        PressureUnit.entries.forEach { value ->
+            Option(units.pressure == value, { onUnits(units.copy(pressure = value)) }, OptionModifier()) { Titled(value.label(s), null) }
+        }
+    }
+    if (s.pressureSeaLevelNote.isNotEmpty()) {
+        ScriptText(s.pressureSeaLevelNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

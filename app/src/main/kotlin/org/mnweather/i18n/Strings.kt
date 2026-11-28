@@ -170,6 +170,11 @@ data class Strings(
     val windKnots: String,
     val windSpeedTitle: String,
     val pressureUnit: String,
+    /** Other pressure units, their heading in Settings > Units, and a note on sea level. */
+    val pressureMmHg: String,
+    val pressureInHg: String,
+    val pressureTitle: String,
+    val pressureSeaLevelNote: String,
     val kmUnit: String,
     val conditions: Map<Condition, String>,
     /** Monday first, matching java.time.DayOfWeek. */
@@ -344,6 +349,10 @@ val Cyrillic = Strings(
     windKnots = "зангилаа",
     windSpeedTitle = "Салхины хурд",
     pressureUnit = "гПа",
+    pressureMmHg = "мм м.у.б",
+    pressureInHg = "inHg",
+    pressureTitle = "Даралт",
+    pressureSeaLevelNote = "Бүх нэгжээр далайн түвшинд шилжүүлсэн даралтыг харуулна. Монголын мэдээнд ихэвчлэн станцын өндөр дэх даралтыг мм-ээр өгдөг бөгөөд Улаанбаатарт энэ нь 120 орчим мм-ээр бага (650 орчим).",
     kmUnit = "км",
     conditions = mapOf(
         Condition.CLEAR to "Цэлмэг",
@@ -533,6 +542,11 @@ val Traditional = Cyrillic.copy(
     // Draft.
     windSpeedTitle = "ᠰᠠᠯᠬᠢ",
     pressureUnit = "hPa",
+    pressureMmHg = "mmHg",
+    pressureInHg = "inHg",
+    // Drafts.
+    pressureTitle = "ᠳᠠᠷᠤᠯᠲᠠ",
+    pressureSeaLevelNote = "",
     kmUnit = "km",
     conditions = mapOf(
         Condition.CLEAR to "ᠴᠡᠯᠮᠡᠭ",
@@ -719,6 +733,10 @@ val English = Strings(
     windKnots = "kn",
     windSpeedTitle = "Wind speed",
     pressureUnit = "hPa",
+    pressureMmHg = "mmHg",
+    pressureInHg = "inHg",
+    pressureTitle = "Pressure",
+    pressureSeaLevelNote = "All units show the pressure adjusted to sea level. Mongolian forecasts often give the pressure at the station's own height in mm instead, which in Ulaanbaatar is about 120 mm lower (around 650).",
     kmUnit = "km",
     conditions = mapOf(
         Condition.CLEAR to "Clear",

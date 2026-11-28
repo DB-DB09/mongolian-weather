@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.label
 import org.mnweather.ui.windText
 import org.mnweather.i18n.ExplainerPicture
 import org.mnweather.data.TempUnit
@@ -343,12 +344,14 @@ private fun PressureDetail(w: WeatherData) {
             else -> s.pressureSteady
         }
     }
-    Summary("${pressure.roundToInt()} ${s.pressureUnit}", trend, null)
+    val units = LocalUnits.current
+    Summary("${units.pressureNumber(pressure)} ${units.pressure.label(s)}", trend, null)
+    // Points in the chosen unit; the trend above is judged in hPa, as barometers are.
     ChartCard(
-        points = hours.map { ChartPoint(it.epochSec, it.pressureHpa!!) },
+        points = hours.map { ChartPoint(it.epochSec, units.pressure(it.pressureHpa!!)) },
         zone = w.zone(),
         bars = false,
-        format = { it.roundToInt().toString() },
+        format = { if (units.pressure.decimals == 0) it.roundToInt().toString() else "%.2f".format(java.util.Locale.ROOT, it) },
     )
 }
 
