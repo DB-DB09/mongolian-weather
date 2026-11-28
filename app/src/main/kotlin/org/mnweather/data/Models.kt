@@ -94,6 +94,10 @@ data class AirQuality(
     val pm10: Double? = null,
     /** The coming hours, for the air quality page. */
     val hourly: List<AirHour> = emptyList(),
+    /** Where these numbers came from ([AirSourceId.id]). */
+    val sourceId: String = AirSourceId.OPEN_METEO.id,
+    /** The chosen source, when it didn't answer and [sourceId] stood in for it. */
+    val standInFor: String? = null,
 )
 
 @Serializable
@@ -154,12 +158,19 @@ enum class DesignStyle {
 
 enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu"), NAMEM("namem") }
 
+/**
+ * Where air quality comes from, chosen apart from the weather: Open-Meteo's model (CAMS),
+ * or NAMEM's measuring stations in Mongolia.
+ */
+enum class AirSourceId(val id: String) { OPEN_METEO("openmeteo"), NAMEM("namem") }
+
 data class AppSettings(
     val onboarded: Boolean = false,
     val lang: AppLang = AppLang.CYRILLIC,
     val theme: AppTheme = AppTheme.OLED,
     val design: DesignStyle = DesignStyle.MATERIAL3,
     val source: SourceId = SourceId.OPEN_METEO,
+    val airSource: AirSourceId = AirSourceId.OPEN_METEO,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
     /** The place follows the device's location instead of a chosen city. */

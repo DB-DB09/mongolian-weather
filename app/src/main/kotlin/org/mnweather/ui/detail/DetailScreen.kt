@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
 import org.mnweather.i18n.Topic
 import org.mnweather.i18n.explainer
@@ -206,13 +207,19 @@ private fun AirDetail(w: WeatherData) {
     val air = w.air ?: return
     val level = aqiLevel(air.usAqi)
     Summary(air.usAqi.toString(), s.aqiLevels[level], s.aqiAdvice[level], AqiStops[level])
+    // Say where the reading came from when it isn't the usual model.
+    when {
+        air.standInFor != null -> DetailCard { ScriptText(s.airStandIn, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        air.sourceId == AirSourceId.NAMEM.id -> DetailCard { ScriptText(s.airFromNamem, style = MaterialTheme.typography.bodyMedium) }
+    }
     if (air.pm25 != null || air.pm10 != null) {
         DetailCard {
             air.pm25?.let { InfoRow("PM2.5", "${it.roundToInt()} µg/m³") }
             air.pm10?.let { InfoRow("PM10", "${it.roundToInt()} µg/m³") }
         }
     }
-    ChartCard(
+    // NAMEM's stations report only the present, so there is no chart then.
+    if (air.hourly.isNotEmpty()) ChartCard(
         points = air.hourly.map { ChartPoint(it.epochSec, it.usAqi.toDouble()) },
         zone = w.zone(),
         bars = true,

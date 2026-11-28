@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import org.mnweather.data.AirSourceId
 import org.mnweather.data.Condition
 import android.Manifest
 import android.content.Intent
@@ -516,6 +517,18 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
 }
 
+/** Air quality's own source, apart from the weather's. */
+@Composable
+private fun AirSourceChoices(airSource: AirSourceId, onAirSource: (AirSourceId) -> Unit) = OptionGroup {
+    val s = LocalStrings.current
+    listOf(
+        Triple(AirSourceId.OPEN_METEO, "Open-Meteo", s.airOpenMeteoDesc),
+        Triple(AirSourceId.NAMEM, s.namemName, s.airNamemDesc),
+    ).forEach { (value, name, description) ->
+        Option(airSource == value, { onAirSource(value) }, OptionModifier()) { Titled(name, description) }
+    }
+}
+
 private const val SETUP_STEPS = 4
 private const val SOURCE_STEP = 2
 private const val LOCATION_STEP = 3
@@ -712,6 +725,7 @@ fun SettingsScreen(
     onTheme: (AppTheme) -> Unit,
     onDesign: (DesignStyle) -> Unit,
     onSource: (SourceId) -> Unit,
+    onAirSource: (AirSourceId) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
     onBack: () -> Unit,
@@ -723,6 +737,7 @@ fun SettingsScreen(
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
+            Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.
                 Text(

@@ -10,6 +10,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.mnweather.data.AirQuality
+import org.mnweather.data.AirSourceId
+import org.mnweather.data.Aqi
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
 import org.mnweather.data.Day
@@ -30,8 +33,8 @@ import java.time.ZoneOffset
  *
  * Forecasts are per station, so each place is matched to the nearest of NAMEM's 321
  * stations. Places with no station within [MAX_STATION_KM] are outside Mongolia; for them
- * [fallback] (Open-Meteo) supplies the weather. NAMEM's air-quality endpoint stopped
- * answering when tested, so air quality comes from Open-Meteo like for the other sources.
+ * [fallback] (Open-Meteo) supplies the weather. Air quality is separate ([fetchAir]) and
+ * chosen apart from the weather; NAMEM's air-quality endpoint often doesn't answer.
  */
 class NamemSource(
     private val stations: LocationKeyCache,
@@ -60,6 +63,14 @@ class NamemSource(
             parse(station, readings.mapNotNull { it.await() }, hourly.await(), daily.await(), System.currentTimeMillis())
         }
     }
+
+    /**
+     * Air quality measured at NAMEM's nearest air station within [AIR_STATION_KM], or null when
+     * there is none. NAMEM gives Mongolia's own index per pollutant; it is turned back into
+     * concentrations and then into the US AQI the app shows. There is no forecast.
+     */
+    suspend fun fetchAir(place: Place): AirQuality? =
+        parseAir(http.post("$BASE/api/get/agaar/multi", "{}"), place)
 
     /**
      * The nearest station for the forecast, and the nearby stations to take readings from,
@@ -102,6 +113,27 @@ class NamemSource(
     companion object {
         private const val BASE = "https://weather.gov.mn"
         const val ORIGIN = "https://www.weather.gov.mn"
+
+        /** Air stations are mostly in cities; farther than this, a station's air isn't the place's air. */
+        const val AIR_STATION_KM = 50.0
+
+        /** Reads the agaar/multi reply: stations, each with a list of per-pollutant index values. */
+        fun parseAir(body: String, place: Place): AirQuality? {
+            val stations = decode<NamemAirDto>(body).data.filter { it.lat != null && it.lon != null }
+            val nearest = stations
+                .map { it to distanceKm(place.lat, place.lon, it.lat!!, it.lon!!) }
+                .filter { it.second <= AIR_STATION_KM }
+                // A station that reports no particles is no help, so the next one is tried.
+                .sortedBy { it.second }
+                .map { it.first }
+                .firstOrNull { st -> st.elements.any { it.isIndex && it.id in setOf("pm25", "pm10") && it.current != null } }
+                ?: return null
+            fun index(id: String) = nearest.elements.firstOrNull { it.isIndex && it.id == id }?.current
+            val pm25 = index("pm25")?.let(Aqi::pm25FromMongolian)
+            val pm10 = index("pm10")?.let(Aqi::pm10FromMongolian)
+            val us = Aqi.usFrom(pm25, pm10) ?: return null
+            return AirQuality(usAqi = us, pm25 = pm25, pm10 = pm10, sourceId = AirSourceId.NAMEM.id)
+        }
 
         /** Mongolia's farthest corners are within this distance of some station. */
         const val MAX_STATION_KM = 60.0
@@ -295,6 +327,22 @@ open class NamemHttp(private val client: OkHttpClient = Http.sharedClient) : Htt
 
 @Serializable
 private data class NamemStationsDto(@SerialName("aimag_sum") val stations: List<NamemStationDto> = emptyList())
+
+@Serializable
+private data class NamemAirDto(val data: List<NamemAirStationDto> = emptyList())
+
+@Serializable
+private data class NamemAirStationDto(
+    val lat: Double? = null,
+    val lon: Double? = null,
+    @SerialName("elementList") val elements: List<NamemAirElementDto> = emptyList(),
+)
+
+@Serializable
+private data class NamemAirElementDto(val id: String? = null, val unit: String? = null, val current: Double? = null) {
+    /** "АЧИ" (агаарын чанарын индекс): the value is Mongolia's index, not a concentration. */
+    val isIndex get() = unit == "АЧИ"
+}
 
 @Serializable
 private data class NamemStationDto(

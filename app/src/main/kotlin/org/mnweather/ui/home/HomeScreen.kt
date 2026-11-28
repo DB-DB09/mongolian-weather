@@ -571,7 +571,8 @@ private fun metricTiles(w: WeatherData): List<Metric> {
             Detail.AIR,
             s.airQuality,
             a.usAqi.toString(),
-            s.aqiLevels[level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: ""),
+            // An asterisk when the chosen source didn't answer; the air page says why.
+            s.aqiLevels[level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: "") + (if (a.standInFor != null) " *" else ""),
         ) { ScaleBar(a.usAqi / 350f, AqiStops, it) }
     }
     c.uvIndex?.let { uv ->

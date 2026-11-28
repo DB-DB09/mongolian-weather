@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
@@ -83,13 +85,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val moved = if (state.value.settings.followLocation) async { movedPlace() } else null
             try {
                 val settings = state.value.settings
-                show(settings.place, fetch(settings.place, settings.source))
+                load(settings.place, settings)
                 val place = moved?.await() ?: return@launch
                 // Moved: switch to the new place, with its saved data if any, then fetch it.
                 edit { it.copy(place = place) }
                 val s = state.value.settings
                 _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source), loading = true) }
-                show(place, fetch(place, s.source))
+                load(place, s)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: FetchException) {
@@ -100,10 +102,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Shows new weather at once, then saves it in the background and redraws the widgets from it. */
-    private suspend fun show(place: Place, weather: WeatherData) {
+    private suspend fun show(place: Place, weather: WeatherData, updateWidgets: Boolean = true) {
         _state.update { it.copy(weather = weather, loading = false) }
         store.saveWeather(place.id, weather)
-        Widgets.update(getApplication())
+        if (updateWidgets) Widgets.update(getApplication())
     }
 
     /**
@@ -150,7 +152,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearLocationProblem() = _state.update { it.copy(locationProblem = null) }
 
-    private suspend fun fetch(place: Place, source: SourceId): WeatherData = weatherSource.fetch(place, source)
+    /**
+     * Weather and air quality come from separate sources and are fetched side by side. The
+     * weather is shown as soon as it arrives, keeping the air reading already on screen, so a
+     * slow air source (NAMEM's can take 8 s to give up) never holds up the forecast.
+     */
+    private suspend fun load(place: Place, s: AppSettings) = coroutineScope {
+        val air = async { weatherSource.fetchAir(place, s.airSource) }
+        val weather = weatherSource.fetchWeather(place, s.source)
+        show(place, weather.copy(air = state.value.weather?.air), updateWidgets = false)
+        show(place, weather.copy(air = air.await()))
+    }
 
     /** Setup ends when a location is chosen; that choice has already started the refresh. */
     fun finishOnboarding() {
@@ -195,6 +207,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
         // During setup, fetching waits until the user finishes.
         if (s.onboarded) refresh()
+    }
+
+    /** Air quality has its own source; changing it fetches again, but not during setup. */
+    fun setAirSource(airSource: AirSourceId) {
+        if (airSource == state.value.settings.airSource) return
+        edit { it.copy(airSource = airSource) }
+        if (state.value.settings.onboarded) refresh()
     }
 
     fun selectPlace(place: Place) {
