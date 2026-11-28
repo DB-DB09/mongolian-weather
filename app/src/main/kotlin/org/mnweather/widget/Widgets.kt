@@ -120,7 +120,7 @@ object Widgets {
         val saved = store.loadWeather(settings.place.id, settings.source)
         if (saved != null && System.currentTimeMillis() - saved.fetchedAtMillis < STALE_MILLIS) return
         val weather = try {
-            WeatherRepository(store, accuKey = { settings.accuKey }).fetch(settings.place, settings.source, settings.airSource)
+            WeatherRepository(store, accuKey = { settings.accuKey }).fetch(settings.place, settings)
         } catch (_: FetchException) {
             return
         }

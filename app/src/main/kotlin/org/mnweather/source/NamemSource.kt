@@ -65,6 +65,38 @@ class NamemSource(
     }
 
     /**
+     * What the station nearest [place] measured in the last few hours, for showing as the
+     * present over another source's forecast; null outside Mongolia or when nothing is fresh.
+     */
+    suspend fun fetchReading(place: Place): Reading? {
+        val station = stationFor(place) ?: return null
+        val bodies = coroutineScope {
+            station.readingSids.map { sid ->
+                async {
+                    try {
+                        http.post("$BASE/api/get/obs/aws", """{"sid":$sid}""")
+                    } catch (_: FetchException) {
+                        null
+                    }
+                }
+            }.mapNotNull { it.await() }
+        }
+        return parseReading(bodies, System.currentTimeMillis())
+    }
+
+    /** A station's measurements; [condition] is null when the weather it observed isn't happening now. */
+    class Reading internal constructor(
+        val tempC: Double,
+        val feelsLikeC: Double?,
+        val humidityPct: Double?,
+        val pressureHpa: Double?,
+        val windMs: Double?,
+        val windFromDeg: Double?,
+        val condition: Condition?,
+        internal val dto: NamemObservationDto,
+    )
+
+    /**
      * Air quality measured at NAMEM's nearest air station within [AIR_STATION_KM], or null when
      * there is none. NAMEM gives Mongolia's own index per pollutant; it is turned back into
      * concentrations and then into the US AQI the app shows. There is no forecast.
@@ -116,6 +148,30 @@ class NamemSource(
 
         /** Air stations are mostly in cities; farther than this, a station's air isn't the place's air. */
         const val AIR_STATION_KM = 50.0
+
+        /**
+         * The nearest station's reading that is under [FRESH_OBS_SEC] old, or null. [bodies] are
+         * the stations' replies, nearest first. The wind has its own time and is dropped when stale.
+         */
+        fun parseReading(bodies: List<String>, nowMillis: Long): Reading? {
+            val nowSec = nowMillis / 1000
+            fun fresh(o: NamemObservationDto) = o.time?.let(::epochOrNull)?.let { nowSec - it < FRESH_OBS_SEC } == true
+            val obs = bodies.firstNotNullOfOrNull { body -> decode<NamemCurrentDto>(body).items.firstOrNull()?.takeIf(::fresh) }
+                ?: return null
+            val temp = obs.temp.double() ?: return null
+            val windTime = obs.windTime?.let(::epochOrNull)
+            val windFresh = windTime != null && nowSec - windTime < FRESH_OBS_SEC
+            return Reading(
+                tempC = temp,
+                feelsLikeC = obs.feelsLike.double(),
+                humidityPct = obs.humidity.double(),
+                pressureHpa = obs.seaLevelPressure.double(),
+                windMs = if (windFresh) obs.windSpeed.double() else null,
+                windFromDeg = if (windFresh) obs.windDirection.double() else null,
+                condition = presentWeather(obs.presentWeather.double()?.toInt()),
+                dto = obs,
+            )
+        }
 
         /** Reads the agaar/multi reply: stations, each with a list of per-pollutant index values. */
         fun parseAir(body: String, place: Place): AirQuality? {
@@ -183,25 +239,18 @@ class NamemSource(
 
             // The present three-hour block, or failing that the next one.
             val block = hourly.lastOrNull { it.epochSec <= nowSec } ?: hourly.firstOrNull()
-            fun fresh(o: NamemObservationDto) = o.time?.let(::epochOrNull)?.let { nowSec - it < FRESH_OBS_SEC } == true
-            val obs = readingBodies.firstNotNullOfOrNull { body ->
-                decode<NamemCurrentDto>(body).items.firstOrNull()?.takeIf(::fresh)
-            }
-            val obsFresh = obs != null
-            val windTime = obs?.windTime?.let(::epochOrNull)
-            val windFresh = obsFresh && windTime != null && nowSec - windTime < FRESH_OBS_SEC
-            val temp = (if (obsFresh) obs?.temp.double() else null) ?: block?.tempC
-                ?: throw FetchException(FetchError.BAD_DATA)
-            val condition = (if (obsFresh) presentWeather(obs?.presentWeather.double()?.toInt()) else null)
-                ?: block?.condition ?: Condition.CLOUDY
+            val reading = parseReading(readingBodies, nowMillis)
+            val obsFresh = reading != null
+            val obs = reading?.dto
+            val temp = reading?.tempC ?: block?.tempC ?: throw FetchException(FetchError.BAD_DATA)
             val current = Current(
                 tempC = temp,
-                feelsLikeC = if (obsFresh) obs?.feelsLike.double() else null,
-                humidityPct = if (obsFresh) obs?.humidity.double() else null,
-                pressureHpa = if (obsFresh) obs?.seaLevelPressure.double() else null,
-                windMs = if (windFresh) obs?.windSpeed.double() else null,
-                windFromDeg = if (windFresh) obs?.windDirection.double() else null,
-                condition = condition,
+                feelsLikeC = reading?.feelsLikeC,
+                humidityPct = reading?.humidityPct,
+                pressureHpa = reading?.pressureHpa,
+                windMs = reading?.windMs,
+                windFromDeg = reading?.windFromDeg,
+                condition = reading?.condition ?: block?.condition ?: Condition.CLOUDY,
                 isDay = isDay(nowSec),
             )
 
@@ -356,7 +405,7 @@ private data class NamemStationDto(
 private data class NamemCurrentDto(@SerialName("aws") val items: List<NamemObservationDto> = emptyList())
 
 @Serializable
-private data class NamemObservationDto(
+internal data class NamemObservationDto(
     @SerialName("ptu_date") val time: String? = null,
     @SerialName("ttt") val temp: JsonElement? = null,
     @SerialName("ttt_feels") val feelsLike: JsonElement? = null,

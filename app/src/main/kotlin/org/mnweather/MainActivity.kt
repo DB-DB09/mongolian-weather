@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
                             onDesign = vm::setDesign,
                             onSource = vm::setSource,
                             onAirSource = vm::setAirSource,
+                            onNowSource = vm::setNowSource,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
                                 screen = Screen.HOME

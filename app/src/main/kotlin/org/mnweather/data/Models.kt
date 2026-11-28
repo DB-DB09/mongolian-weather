@@ -14,6 +14,10 @@ data class WeatherData(
     val air: AirQuality? = null,
     val fetchedAtMillis: Long,
     val sourceId: String,
+    /** Set when the present conditions were measured by another source ([NowSourceId.id]). */
+    val nowSourceId: String? = null,
+    /** The chosen source for the present, when it had nothing and the forecast's own stood in. */
+    val nowStandInFor: String? = null,
 )
 
 @Serializable
@@ -164,6 +168,12 @@ enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu
  */
 enum class AirSourceId(val id: String) { OPEN_METEO("openmeteo"), NAMEM("namem") }
 
+/**
+ * Where "now" comes from: the weather source's own present conditions, or what NAMEM's nearest
+ * station measured, laid over whichever forecast is chosen.
+ */
+enum class NowSourceId(val id: String) { FORECAST("forecast"), NAMEM("namem") }
+
 data class AppSettings(
     val onboarded: Boolean = false,
     val lang: AppLang = AppLang.CYRILLIC,
@@ -171,6 +181,7 @@ data class AppSettings(
     val design: DesignStyle = DesignStyle.MATERIAL3,
     val source: SourceId = SourceId.OPEN_METEO,
     val airSource: AirSourceId = AirSourceId.OPEN_METEO,
+    val nowSource: NowSourceId = NowSourceId.FORECAST,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
     /** The place follows the device's location instead of a chosen city. */

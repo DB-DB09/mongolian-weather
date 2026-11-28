@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.Condition
+import org.mnweather.data.NowSourceId
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -517,6 +518,18 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
 }
 
+/** Where the present conditions come from, apart from the forecast. */
+@Composable
+private fun NowSourceChoices(nowSource: NowSourceId, onNowSource: (NowSourceId) -> Unit) = OptionGroup {
+    val s = LocalStrings.current
+    listOf(
+        Triple(NowSourceId.FORECAST, s.source, s.nowForecastDesc),
+        Triple(NowSourceId.NAMEM, s.namemName, s.nowNamemDesc),
+    ).forEach { (value, name, description) ->
+        Option(nowSource == value, { onNowSource(value) }, OptionModifier()) { Titled(name, description) }
+    }
+}
+
 /** Air quality's own source, apart from the weather's. */
 @Composable
 private fun AirSourceChoices(airSource: AirSourceId, onAirSource: (AirSourceId) -> Unit) = OptionGroup {
@@ -726,6 +739,7 @@ fun SettingsScreen(
     onDesign: (DesignStyle) -> Unit,
     onSource: (SourceId) -> Unit,
     onAirSource: (AirSourceId) -> Unit,
+    onNowSource: (NowSourceId) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
     onBack: () -> Unit,
@@ -737,6 +751,7 @@ fun SettingsScreen(
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
+            Section(s.nowSource) { NowSourceChoices(settings.nowSource, onNowSource) }
             Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.

@@ -20,12 +20,25 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
     private val namem = NamemSource(stations = store.namemStations, fallback = openMeteo)
 
     /** Weather and air quality together, for the widgets. */
-    suspend fun fetch(place: Place, source: SourceId, airSource: AirSourceId): WeatherData = coroutineScope {
-        val air = async { fetchAir(place, airSource) }
-        fetchWeather(place, source).copy(air = air.await())
+    suspend fun fetch(place: Place, s: AppSettings): WeatherData = coroutineScope {
+        val air = async { fetchAir(place, s.airSource) }
+        fetchWeather(place, s.source, s.nowSource).copy(air = air.await())
     }
 
-    suspend fun fetchWeather(place: Place, source: SourceId): WeatherData = sourceFor(source).fetch(place)
+    /**
+     * The chosen source's weather. With [NowSourceId.NAMEM], the present comes from NAMEM's
+     * nearest station instead, asked at the same time (NAMEM's own forecast already uses it).
+     */
+    suspend fun fetchWeather(place: Place, source: SourceId, nowSource: NowSourceId = NowSourceId.FORECAST): WeatherData =
+        coroutineScope {
+            val reading = if (nowSource == NowSourceId.NAMEM && source != SourceId.NAMEM) {
+                async { withTimeoutOrNull(NAMEM_AIR_WAIT_MILLIS) { orNull { namem.fetchReading(place) } } }
+            } else {
+                null
+            }
+            val weather = sourceFor(source).fetch(place)
+            if (reading == null) weather else withReading(weather, reading.await())
+        }
 
     /**
      * Air quality is optional: if every source fails, only its card is hidden. When NAMEM is
@@ -60,6 +73,29 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
             if (airSource == AirSourceId.OPEN_METEO) return@coroutineScope modelled.await()
             val reading = withTimeoutOrNull(waitMillis) { orNull(measured) }
             reading?.also { modelled.cancel() } ?: modelled.await()?.copy(standInFor = AirSourceId.NAMEM.id)
+        }
+
+        /**
+         * Lays a station's [reading] over the forecast's present. Only what the station measured
+         * is replaced; UV, visibility and day or night stay the forecast's. The feels-like goes with
+         * the temperature, so the forecast's isn't kept beside a measured temperature.
+         */
+        fun withReading(weather: WeatherData, reading: NamemSource.Reading?): WeatherData {
+            if (reading == null) return weather.copy(nowStandInFor = NowSourceId.NAMEM.id)
+            val c = weather.current
+            val windMeasured = reading.windMs != null
+            return weather.copy(
+                current = c.copy(
+                    tempC = reading.tempC,
+                    feelsLikeC = reading.feelsLikeC,
+                    humidityPct = reading.humidityPct ?: c.humidityPct,
+                    pressureHpa = reading.pressureHpa ?: c.pressureHpa,
+                    windMs = if (windMeasured) reading.windMs else c.windMs,
+                    windFromDeg = if (windMeasured) reading.windFromDeg else c.windFromDeg,
+                    condition = reading.condition ?: c.condition,
+                ),
+                nowSourceId = NowSourceId.NAMEM.id,
+            )
         }
 
         private suspend fun <T> orNull(block: suspend () -> T): T? = try {

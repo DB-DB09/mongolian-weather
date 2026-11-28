@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
+import org.mnweather.data.NowSourceId
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
 import org.mnweather.data.DesignStyle
@@ -159,7 +160,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun load(place: Place, s: AppSettings) = coroutineScope {
         val air = async { weatherSource.fetchAir(place, s.airSource) }
-        val weather = weatherSource.fetchWeather(place, s.source)
+        val weather = weatherSource.fetchWeather(place, s.source, s.nowSource)
         show(place, weather.copy(air = state.value.weather?.air), updateWidgets = false)
         show(place, weather.copy(air = air.await()))
     }
@@ -213,6 +214,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setAirSource(airSource: AirSourceId) {
         if (airSource == state.value.settings.airSource) return
         edit { it.copy(airSource = airSource) }
+        if (state.value.settings.onboarded) refresh()
+    }
+
+    /** Where "now" comes from; changing it fetches again, but not during setup. */
+    fun setNowSource(nowSource: NowSourceId) {
+        if (nowSource == state.value.settings.nowSource) return
+        edit { it.copy(nowSource = nowSource) }
         if (state.value.settings.onboarded) refresh()
     }
 
