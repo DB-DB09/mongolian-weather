@@ -1,5 +1,6 @@
 package org.mnweather.ui
 
+import org.mnweather.data.Units
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -215,6 +216,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (airSource == state.value.settings.airSource) return
         edit { it.copy(airSource = airSource) }
         if (state.value.settings.onboarded) refresh()
+    }
+
+    /** Display units only: nothing is fetched again. The widgets are redrawn in the new units. */
+    fun setUnits(units: Units) {
+        edit { it.copy(units = units) }
+        Widgets.update(getApplication())
     }
 
     /** Where "now" comes from; changing it fetches again, but not during setup. */

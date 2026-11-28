@@ -1,5 +1,6 @@
 package org.mnweather
 
+import org.mnweather.ui.LocalUnits
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
         MnWeatherTheme(theme, state.settings.design) {
             CompositionLocalProvider(
                 LocalStrings provides stringsFor(state.settings.lang),
+                LocalUnits provides state.settings.units,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             ) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
                             onSource = vm::setSource,
                             onAirSource = vm::setAirSource,
                             onNowSource = vm::setNowSource,
+                            onUnits = vm::setUnits,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
                                 screen = Screen.HOME

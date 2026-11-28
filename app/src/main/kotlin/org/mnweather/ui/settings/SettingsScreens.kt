@@ -1,5 +1,8 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.data.TempUnit
+import org.mnweather.data.Units
+import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -339,7 +342,7 @@ private fun ThemePreview(modifier: Modifier) {
         Box(Modifier.fillMaxWidth().weight(1f).designSurface(Color.Transparent, design.hero)) {
             WeatherScene(SceneSpec(Condition.CLEAR, TempBand.FREEZING, isDay = true), Modifier.fillMaxSize())
             Text(
-                "-12°",
+                LocalUnits.current.tempText(-12.0),
                 Modifier.padding(14.dp),
                 color = Color.White,
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Light),
@@ -352,7 +355,7 @@ private fun ThemePreview(modifier: Modifier) {
             sample.forEach { (condition, temp) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ConditionIcon(condition, isDay = true, Modifier.size(24.dp))
-                    Text("$temp°", style = MaterialTheme.typography.labelMedium)
+                    Text(LocalUnits.current.tempText(temp.toDouble()), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -516,6 +519,18 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
     }
     ScriptText(s.sourceVerdict, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
+}
+
+/** Display units, one group per measure. */
+@Composable
+private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
+    val s = LocalStrings.current
+    Titled(s.temperature, null, MaterialTheme.typography.titleSmall)
+    OptionGroup {
+        listOf(TempUnit.CELSIUS to s.celsius, TempUnit.FAHRENHEIT to s.fahrenheit).forEach { (value, name) ->
+            Option(units.temp == value, { onUnits(units.copy(temp = value)) }, OptionModifier()) { Titled(name, null) }
+        }
+    }
 }
 
 /** Where the present conditions come from, apart from the forecast. */
@@ -740,6 +755,7 @@ fun SettingsScreen(
     onSource: (SourceId) -> Unit,
     onAirSource: (AirSourceId) -> Unit,
     onNowSource: (NowSourceId) -> Unit,
+    onUnits: (Units) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
     onBack: () -> Unit,
@@ -750,6 +766,7 @@ fun SettingsScreen(
             Section(s.language) { LanguageChoices(settings.lang, onLang) }
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
+            Section(s.units) { UnitChoices(settings.units, onUnits) }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.nowSource) { NowSourceChoices(settings.nowSource, onNowSource) }
             Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }

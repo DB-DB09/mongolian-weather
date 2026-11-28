@@ -1,5 +1,8 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.i18n.ExplainerPicture
+import org.mnweather.data.TempUnit
+import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -288,7 +291,7 @@ private fun HumidityDetail(w: WeatherData) {
     val s = LocalStrings.current
     val humidity = w.current.humidityPct ?: return
     Summary("${humidity.roundToInt()}%", null, null)
-    DetailCard { InfoRow(s.dewPoint, "${dewPointC(w.current.tempC, humidity).roundToInt()}°") }
+    DetailCard { InfoRow(s.dewPoint, LocalUnits.current.tempText(dewPointC(w.current.tempC, humidity))) }
     ChartCard(
         points = w.hourly.mapNotNull { h -> h.humidityPct?.let { ChartPoint(h.epochSec, it) } },
         zone = w.zone(),
@@ -398,6 +401,11 @@ internal fun AboutPage(topic: Topic) {
                 Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 VerticalText(s.explainerScriptNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        // The guide's figures are written in °C; say so rather than leave "−30°" ambiguous.
+        val quotesTemps = text.sections.any { sec -> sec.body.any { '°' in it } || sec.picture == ExplainerPicture.FROSTBITE }
+        if (LocalUnits.current.temp == TempUnit.FAHRENHEIT && quotesTemps) {
+            Text(captions.guideInCelsius, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         text.sections.forEach { section ->
             Column(

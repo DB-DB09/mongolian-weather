@@ -182,6 +182,7 @@ data class AppSettings(
     val source: SourceId = SourceId.OPEN_METEO,
     val airSource: AirSourceId = AirSourceId.OPEN_METEO,
     val nowSource: NowSourceId = NowSourceId.FORECAST,
+    val units: Units = Units(),
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
     /** The place follows the device's location instead of a chosen city. */

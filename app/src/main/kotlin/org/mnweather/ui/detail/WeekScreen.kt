@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -84,6 +85,7 @@ fun WeekScreen(weather: WeatherData?, selected: Int, onSelect: (Int) -> Unit, on
 @Composable
 private fun WeekTrend(days: List<Day>, zone: ZoneId, selected: Int, onSelect: (Int) -> Unit) {
     val s = LocalStrings.current
+    val units = LocalUnits.current
     val lo = days.minOf { it.minC }
     val hi = days.maxOf { it.maxC }
     val span = (hi - lo).takeIf { it > 0 } ?: 1.0
@@ -124,9 +126,9 @@ private fun WeekTrend(days: List<Day>, zone: ZoneId, selected: Int, onSelect: (I
                     }
                     line(high) { it.maxC }
                     line(low) { it.minC }
-                    val hiText = measurer.measure("${d.maxC.roundToInt()}°", valueStyle)
+                    val hiText = measurer.measure(units.tempText(d.maxC), valueStyle)
                     drawText(hiText, topLeft = Offset(mid - hiText.size.width / 2, y(d.maxC) - hiText.size.height - 4.dp.toPx()))
-                    val loText = measurer.measure("${d.minC.roundToInt()}°", valueStyle.copy(color = low))
+                    val loText = measurer.measure(units.tempText(d.minC), valueStyle.copy(color = low))
                     drawText(loText, topLeft = Offset(mid - loText.size.width / 2, y(d.minC) + 4.dp.toPx()))
                 }
                 Text(
@@ -159,14 +161,15 @@ private fun shortDayName(epochSec: Long, zone: ZoneId, s: org.mnweather.i18n.Str
 @Composable
 private fun DayDetails(d: Day, zone: ZoneId) {
     val s = LocalStrings.current
+    val units = LocalUnits.current
     Summary(
-        "${d.maxC.roundToInt()}° / ${d.minC.roundToInt()}°",
+        "${units.tempText(d.maxC)} / ${units.tempText(d.minC)}",
         "${dayName(d.epochSec, zone, s)} · ${s.conditions.getValue(d.condition)}",
         null,
     )
     DetailCard {
         if (d.feelsMaxC != null && d.feelsMinC != null) {
-            InfoRow(s.feelsLike, "${d.feelsMaxC.roundToInt()}° / ${d.feelsMinC.roundToInt()}°")
+            InfoRow(s.feelsLike, "${units.tempText(d.feelsMaxC)} / ${units.tempText(d.feelsMinC)}")
         }
         d.precipPct?.let { InfoRow(s.precipChance, "$it%") }
         d.precipMm?.let { InfoRow(s.precipitation, "${"%.1f".format(java.util.Locale.ROOT, it)} ${s.mmUnit}") }

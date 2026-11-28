@@ -1,5 +1,6 @@
 package org.mnweather.widget
 
+import org.mnweather.data.Units
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -149,6 +150,7 @@ private class WidgetData(
     val landmark: Landmark,
     val weather: WeatherData?,
     val today: Day?,
+    val units: Units,
 ) {
     companion object {
         fun load(context: Context): WidgetData {
@@ -168,6 +170,7 @@ private class WidgetData(
                 landmark = Landmarks.forPlace(settings.place),
                 weather = weather,
                 today = weather?.daily?.firstOrNull(),
+                units = settings.units,
             )
         }
     }
@@ -216,12 +219,13 @@ private fun views(context: Context, manager: AppWidgetManager, id: Int, kind: Wi
     }
 
     val c = weather.current
-    val temp = "${c.tempC.roundToInt()}°"
+    val u = data.units
+    val temp = u.tempText(c.tempC)
     val condition = s.conditions.getValue(c.condition)
     views.setTextViewText(R.id.widget_temp, temp)
     views.setTextViewText(R.id.widget_condition, condition)
     views.setTextViewText(R.id.widget_place, data.placeName)
-    val range = data.today?.let { "↑ ${it.maxC.roundToInt()}°  ↓ ${it.minC.roundToInt()}°" }.orEmpty()
+    val range = data.today?.let { "↑ ${u.tempText(it.maxC)}  ↓ ${u.tempText(it.minC)}" }.orEmpty()
     if (kind != WidgetKind.FORECAST) views.setTextViewText(R.id.widget_range, range)
     // Only the forecast has an icon: on the others the picture itself shows the weather.
     if (kind == WidgetKind.FORECAST) views.setImageViewBitmap(R.id.widget_icon, icon(c.condition, c.isDay, 32, density))
@@ -236,8 +240,8 @@ private fun views(context: Context, manager: AppWidgetManager, id: Int, kind: Wi
             val name = if (date == todayDate) s.today else shortWeekday(s, data.lang, date.dayOfWeek.value - 1)
             views.setTextViewText(cell.name, name)
             views.setImageViewBitmap(cell.icon, icon(day.condition, true, 28, density))
-            views.setTextViewText(cell.high, "${day.maxC.roundToInt()}°")
-            views.setTextViewText(cell.low, "${day.minC.roundToInt()}°")
+            views.setTextViewText(cell.high, u.tempText(day.maxC))
+            views.setTextViewText(cell.low, u.tempText(day.minC))
         }
     }
     return views

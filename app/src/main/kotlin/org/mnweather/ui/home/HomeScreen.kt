@@ -1,5 +1,7 @@
 package org.mnweather.ui.home
 
+import androidx.compose.runtime.ReadOnlyComposable
+import org.mnweather.ui.LocalUnits
 import androidx.compose.ui.text.style.TextAlign
 import org.mnweather.data.NowSourceId
 import org.mnweather.data.SourceId
@@ -314,7 +316,10 @@ private fun StaleBanner(error: FetchError, modifier: Modifier = Modifier) {
     }
 }
 
-private fun temp(c: Double): String = "${c.roundToInt()}°"
+/** A temperature (stored in °C) in the chosen unit. */
+@Composable
+@ReadOnlyComposable
+private fun temp(c: Double): String = LocalUnits.current.tempText(c)
 
 private val onSceneShadow = Shadow(Color(0x66000000), Offset(0f, 2f), 8f)
 

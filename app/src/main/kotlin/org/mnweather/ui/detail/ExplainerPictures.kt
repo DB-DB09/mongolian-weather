@@ -54,6 +54,7 @@ internal fun ExplainerPictureView(picture: ExplainerPicture, s: Strings) {
         ExplainerPicture.HIGH_LOW -> HighAndLow(s)
         ExplainerPicture.SHADOW_RULE -> ShadowRule(s)
         ExplainerPicture.DEW_POINT -> ScaleTable(
+            // The guide's figures are all °C, pictures included, so a page never mixes units.
             listOf(Color(0xFF6DBE6A), Color(0xFFE6C84F), Color(0xFFD9453A)).zip(listOf("≤ 13°", "13–18°", "> 18°"))
                 .mapIndexed { i, (color, range) -> Triple(color, range, s.dewLevels[i]) },
         )
