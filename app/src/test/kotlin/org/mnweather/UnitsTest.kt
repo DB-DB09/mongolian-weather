@@ -3,6 +3,8 @@ package org.mnweather
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mnweather.data.TempUnit
+import org.mnweather.data.DistanceUnit
+import org.mnweather.data.PrecipUnit
 import org.mnweather.data.PressureUnit
 import org.mnweather.data.Units
 import org.mnweather.data.WindUnit
@@ -39,5 +41,17 @@ class UnitsTest {
         // Standard atmosphere: 1013.25 hPa is 760 mmHg and 29.92 inHg.
         assertEquals(760.0, Units(pressure = PressureUnit.MMHG).pressure(1013.25), 0.01)
         assertEquals(29.92, Units(pressure = PressureUnit.INHG).pressure(1013.25), 0.005)
+    }
+
+    @Test
+    fun distanceAndPrecipitation() {
+        assertEquals("22", metric.distanceNumber(22.4))
+        assertEquals("0.3", metric.distanceNumber(0.31)) // fog isn't shown as "0"
+        val imperial = Units(distance = DistanceUnit.MI, precip = PrecipUnit.IN)
+        assertEquals("6.2", imperial.distanceNumber(10.0))
+        assertEquals("14", imperial.distanceNumber(22.4))
+        assertEquals("0.8", metric.precipNumber(0.8))
+        assertEquals("1.00", imperial.precipNumber(25.4))
+        assertEquals("0.03", imperial.precipNumber(0.8))
     }
 }

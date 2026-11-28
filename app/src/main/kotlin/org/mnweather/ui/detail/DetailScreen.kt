@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.distanceText
 import org.mnweather.ui.label
 import org.mnweather.ui.windText
 import org.mnweather.i18n.ExplainerPicture
@@ -359,12 +360,13 @@ private fun PressureDetail(w: WeatherData) {
 private fun VisibilityDetail(w: WeatherData) {
     val s = LocalStrings.current
     val visibility = w.current.visibilityKm ?: return
-    Summary("${visibility.roundToInt()} ${s.kmUnit}", null, null)
+    val units = LocalUnits.current
+    Summary(units.distanceText(visibility, s), null, null)
     ChartCard(
-        points = w.hourly.mapNotNull { h -> h.visibilityKm?.let { ChartPoint(h.epochSec, it) } },
+        points = w.hourly.mapNotNull { h -> h.visibilityKm?.let { ChartPoint(h.epochSec, units.distance(it)) } },
         zone = w.zone(),
         bars = false,
-        minTop = 10.0,
+        minTop = units.distance(10.0),
         format = { it.roundToInt().toString() },
     )
 }

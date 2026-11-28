@@ -176,6 +176,9 @@ data class Strings(
     val pressureTitle: String,
     val pressureSeaLevelNote: String,
     val kmUnit: String,
+    /** Miles and inches, for Settings > Units. */
+    val miUnit: String,
+    val inUnit: String,
     val conditions: Map<Condition, String>,
     /** Monday first, matching java.time.DayOfWeek. */
     val weekdays: List<String>,
@@ -354,6 +357,8 @@ val Cyrillic = Strings(
     pressureTitle = "Даралт",
     pressureSeaLevelNote = "Бүх нэгжээр далайн түвшинд шилжүүлсэн даралтыг харуулна. Монголын мэдээнд ихэвчлэн станцын өндөр дэх даралтыг мм-ээр өгдөг бөгөөд Улаанбаатарт энэ нь 120 орчим мм-ээр бага (650 орчим).",
     kmUnit = "км",
+    miUnit = "миль",
+    inUnit = "инч",
     conditions = mapOf(
         Condition.CLEAR to "Цэлмэг",
         Condition.PARTLY_CLOUDY to "Багавтар үүлтэй",
@@ -548,6 +553,8 @@ val Traditional = Cyrillic.copy(
     pressureTitle = "ᠳᠠᠷᠤᠯᠲᠠ",
     pressureSeaLevelNote = "",
     kmUnit = "km",
+    miUnit = "mi",
+    inUnit = "in",
     conditions = mapOf(
         Condition.CLEAR to "ᠴᠡᠯᠮᠡᠭ",
         Condition.PARTLY_CLOUDY to "ᠪᠠᠭ᠎ᠠ ᠡᠭᠦᠯᠡᠲᠡᠢ",
@@ -738,6 +745,8 @@ val English = Strings(
     pressureTitle = "Pressure",
     pressureSeaLevelNote = "All units show the pressure adjusted to sea level. Mongolian forecasts often give the pressure at the station's own height in mm instead, which in Ulaanbaatar is about 120 mm lower (around 650).",
     kmUnit = "km",
+    miUnit = "mi",
+    inUnit = "in",
     conditions = mapOf(
         Condition.CLEAR to "Clear",
         Condition.PARTLY_CLOUDY to "Partly cloudy",

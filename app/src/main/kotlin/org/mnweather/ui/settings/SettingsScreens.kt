@@ -1,5 +1,7 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.data.PrecipUnit
+import org.mnweather.data.DistanceUnit
 import org.mnweather.data.PressureUnit
 import org.mnweather.ui.label
 import org.mnweather.data.WindUnit
@@ -548,6 +550,18 @@ private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
     }
     if (s.pressureSeaLevelNote.isNotEmpty()) {
         ScriptText(s.pressureSeaLevelNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Titled(s.visibility, null, MaterialTheme.typography.titleSmall)
+    OptionGroup {
+        DistanceUnit.entries.forEach { value ->
+            Option(units.distance == value, { onUnits(units.copy(distance = value)) }, OptionModifier()) { Titled(value.label(s), null) }
+        }
+    }
+    Titled(s.precipitation, null, MaterialTheme.typography.titleSmall)
+    OptionGroup {
+        PrecipUnit.entries.forEach { value ->
+            Option(units.precip == value, { onUnits(units.copy(precip = value)) }, OptionModifier()) { Titled(value.label(s), null) }
+        }
     }
 }
 

@@ -50,6 +50,7 @@
 | v0.22.2.1-fahrenheit | 2026-11-28 | Units 1: Settings > Units > Temperature, °C or °F, applied to home, week, details, setup preview and widgets; the guide stays °C and says so. 70 tests. Screenshots included. |
 | v0.22.2.2-wind-units | 2026-11-28 | Units 2: wind speed in m/s, km/h, mph or knots on home, the Wind page and its chart, and the week page. 71 tests. Screenshot included. |
 | v0.22.2.3-pressure-units | 2026-11-28 | Units 3: pressure in hPa, mmHg or inHg on home and the Pressure page, with a note that it is sea-level pressure. 72 tests. Screenshot included. |
+| v0.22.2.4-distance-precipitation-units | 2026-11-28 | Units 4: visibility in km or mi (one decimal below 10, so fog isn't "0"), precipitation in mm or in. 73 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

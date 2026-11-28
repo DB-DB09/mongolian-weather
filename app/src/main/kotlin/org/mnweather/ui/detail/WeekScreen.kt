@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.precipText
 import org.mnweather.ui.windText
 import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
@@ -173,7 +174,7 @@ private fun DayDetails(d: Day, zone: ZoneId) {
             InfoRow(s.feelsLike, "${units.tempText(d.feelsMaxC)} / ${units.tempText(d.feelsMinC)}")
         }
         d.precipPct?.let { InfoRow(s.precipChance, "$it%") }
-        d.precipMm?.let { InfoRow(s.precipitation, "${"%.1f".format(java.util.Locale.ROOT, it)} ${s.mmUnit}") }
+        d.precipMm?.let { InfoRow(s.precipitation, units.precipText(it, s)) }
         d.windMaxMs?.let { wind ->
             val direction = d.windFromDeg?.let { " · ${s.compass[compassIndex(it)]}" }.orEmpty()
             InfoRow(s.wind, "${units.windText(wind, s)}$direction")
