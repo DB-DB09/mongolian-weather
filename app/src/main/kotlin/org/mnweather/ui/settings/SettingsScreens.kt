@@ -530,6 +530,12 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
 @Composable
 private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
     val s = LocalStrings.current
+    // Presets first: one tap sets every unit. A mix of the two leaves neither selected.
+    OptionGroup {
+        listOf(Triple(Units.METRIC, s.metric, s.metricDesc), Triple(Units.IMPERIAL, s.imperial, s.imperialDesc)).forEach { (value, name, desc) ->
+            Option(units == value, { onUnits(value) }, OptionModifier()) { Titled(name, desc) }
+        }
+    }
     Titled(s.temperature, null, MaterialTheme.typography.titleSmall)
     OptionGroup {
         listOf(TempUnit.CELSIUS to s.celsius, TempUnit.FAHRENHEIT to s.fahrenheit).forEach { (value, name) ->

@@ -41,6 +41,14 @@ data class Units(
 
     fun precipNumber(mm: Double): String = "%.${precip.decimals}f".format(java.util.Locale.ROOT, mm * precip.perMm)
 
+    companion object {
+        /** Mongolia's own units, and the app's defaults. */
+        val METRIC = Units()
+
+        /** The US customary set. */
+        val IMPERIAL = Units(TempUnit.FAHRENHEIT, WindUnit.MPH, PressureUnit.INHG, DistanceUnit.MI, PrecipUnit.IN)
+    }
+
     fun wind(ms: Double): Double = ms * wind.perMs
 
     fun pressure(hpa: Double): Double = hpa * pressure.perHpa

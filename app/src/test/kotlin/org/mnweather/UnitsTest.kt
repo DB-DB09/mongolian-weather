@@ -54,4 +54,14 @@ class UnitsTest {
         assertEquals("1.00", imperial.precipNumber(25.4))
         assertEquals("0.03", imperial.precipNumber(0.8))
     }
+
+    @Test
+    fun presets() {
+        assertEquals(Units(), Units.METRIC)
+        val i = Units.IMPERIAL
+        assertEquals(listOf("32°", "22", "30.16", "6.2", "1.00"), listOf(i.tempText(0.0), i.wind(10.0).toInt().toString(), i.pressureNumber(1021.4), i.distanceNumber(10.0), i.precipNumber(25.4)))
+        // Changing one unit after a preset makes a custom mix that matches neither.
+        val mixed = Units.IMPERIAL.copy(pressure = PressureUnit.HPA)
+        assert(mixed != Units.METRIC && mixed != Units.IMPERIAL)
+    }
 }
