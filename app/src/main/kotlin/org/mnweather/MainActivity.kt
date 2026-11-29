@@ -1,5 +1,6 @@
 package org.mnweather
 
+import org.mnweather.ui.settings.UnitsScreen
 import org.mnweather.data.ScriptLayout
 import org.mnweather.ui.text.LocalSideways
 import org.mnweather.ui.LocalUnits
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
+                BackHandler(screen == Screen.UNITS) { screen = Screen.SETTINGS }
 
                 Box(
                     Modifier
@@ -109,7 +111,9 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(
                         targetState = target,
                         transitionSpec = {
-                            val direction = if (targetState == Screen.HOME) -1 else 1
+                            // Back to home, or from Units back to Settings, slides the other way.
+                            val back = targetState == Screen.HOME || (initialState == Screen.UNITS && targetState == Screen.SETTINGS)
+                            val direction = if (back) -1 else 1
                             (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { direction * it / 8 }) togetherWith
                                 (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { -direction * it / 8 })
                         },
@@ -141,7 +145,7 @@ class MainActivity : ComponentActivity() {
                             onSource = vm::setSource,
                             onAirSource = vm::setAirSource,
                             onNowSource = vm::setNowSource,
-                            onUnits = vm::setUnits,
+                            onOpenUnits = { screen = Screen.UNITS },
                             onScriptLayout = vm::setScriptLayout,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
@@ -162,6 +166,11 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = Screen.HOME },
                         )
                         shown == Screen.GUIDE -> GuideScreen(onBack = { screen = Screen.HOME })
+                        shown == Screen.UNITS -> UnitsScreen(
+                            units = state.settings.units,
+                            onUnits = vm::setUnits,
+                            onBack = { screen = Screen.SETTINGS },
+                        )
                         shown == Screen.SEARCH -> SearchScreen(
                             lang = state.settings.lang,
                             query = state.query,
@@ -204,5 +213,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS }
 }

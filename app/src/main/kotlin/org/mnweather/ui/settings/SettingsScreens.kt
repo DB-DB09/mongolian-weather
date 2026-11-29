@@ -141,7 +141,7 @@ private fun LanguageLabel(lang: AppLang, label: String) {
 
 /** A tappable choice that highlights when selected. */
 @Composable
-private fun Option(
+internal fun Option(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -220,7 +220,7 @@ private val LocalGrouped = staticCompositionLocalOf { false }
  * Vertical script keeps separate cards side by side, so there the group adds nothing.
  */
 @Composable
-private fun OptionGroup(content: @Composable () -> Unit) {
+internal fun OptionGroup(content: @Composable () -> Unit) {
     if (sideways()) {
         content()
         return
@@ -238,7 +238,7 @@ private fun OptionGroup(content: @Composable () -> Unit) {
 
 /** A column of sections normally, or a left-to-right row of columns for vertical script. */
 @Composable
-private fun SectionFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SectionFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     if (sideways()) {
         Row(
             modifier.fillMaxHeight().horizontalScroll(rememberScrollState()).padding(12.dp),
@@ -254,7 +254,7 @@ private fun SectionFlow(modifier: Modifier = Modifier, content: @Composable () -
 
 /** A titled group of choices, laid out to follow the script. */
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     val titleColor = MaterialTheme.colorScheme.primary
     if (sideways()) {
         Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -270,12 +270,12 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun OptionModifier(): Modifier =
+internal fun OptionModifier(): Modifier =
     if (sideways()) Modifier.heightIn(max = 280.dp) else Modifier.fillMaxWidth()
 
 /** A heading with smaller text after it, following the script direction. */
 @Composable
-private fun Titled(title: String, body: String?, titleStyle: TextStyle = MaterialTheme.typography.titleMedium) {
+internal fun Titled(title: String, body: String?, titleStyle: TextStyle = MaterialTheme.typography.titleMedium) {
     val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
     if (LocalStrings.current.vertical) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -528,50 +528,6 @@ private fun SourceChoices(settings: AppSettings, onSource: (SourceId) -> Unit, o
     if (settings.source == SourceId.ACCUWEATHER) AccuKeyField(settings.accuKey, onAccuKey)
 }
 
-/** Display units, one group per measure. */
-@Composable
-private fun UnitChoices(units: Units, onUnits: (Units) -> Unit) {
-    val s = LocalStrings.current
-    // Presets first: one tap sets every unit. A mix of the two leaves neither selected.
-    OptionGroup {
-        listOf(Triple(Units.METRIC, s.metric, s.metricDesc), Triple(Units.IMPERIAL, s.imperial, s.imperialDesc)).forEach { (value, name, desc) ->
-            Option(units == value, { onUnits(value) }, OptionModifier()) { Titled(name, desc) }
-        }
-    }
-    Titled(s.temperature, null, MaterialTheme.typography.titleSmall)
-    OptionGroup {
-        listOf(TempUnit.CELSIUS to s.celsius, TempUnit.FAHRENHEIT to s.fahrenheit).forEach { (value, name) ->
-            Option(units.temp == value, { onUnits(units.copy(temp = value)) }, OptionModifier()) { Titled(name, null) }
-        }
-    }
-    Titled(s.windSpeedTitle, null, MaterialTheme.typography.titleSmall)
-    OptionGroup {
-        WindUnit.entries.forEach { value ->
-            Option(units.wind == value, { onUnits(units.copy(wind = value)) }, OptionModifier()) { Titled(value.label(s), null) }
-        }
-    }
-    Titled(s.pressureTitle, null, MaterialTheme.typography.titleSmall)
-    OptionGroup {
-        PressureUnit.entries.forEach { value ->
-            Option(units.pressure == value, { onUnits(units.copy(pressure = value)) }, OptionModifier()) { Titled(value.label(s), null) }
-        }
-    }
-    if (s.pressureSeaLevelNote.isNotEmpty()) {
-        ScriptText(s.pressureSeaLevelNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Titled(s.visibility, null, MaterialTheme.typography.titleSmall)
-    OptionGroup {
-        DistanceUnit.entries.forEach { value ->
-            Option(units.distance == value, { onUnits(units.copy(distance = value)) }, OptionModifier()) { Titled(value.label(s), null) }
-        }
-    }
-    Titled(s.precipitation, null, MaterialTheme.typography.titleSmall)
-    OptionGroup {
-        PrecipUnit.entries.forEach { value ->
-            Option(units.precip == value, { onUnits(units.copy(precip = value)) }, OptionModifier()) { Titled(value.label(s), null) }
-        }
-    }
-}
 
 /** Where the present conditions come from, apart from the forecast. */
 @Composable
@@ -795,7 +751,7 @@ fun SettingsScreen(
     onSource: (SourceId) -> Unit,
     onAirSource: (AirSourceId) -> Unit,
     onNowSource: (NowSourceId) -> Unit,
-    onUnits: (Units) -> Unit,
+    onOpenUnits: () -> Unit,
     onScriptLayout: (ScriptLayout) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
@@ -819,7 +775,7 @@ fun SettingsScreen(
             }
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
-            Section(s.units) { UnitChoices(settings.units, onUnits) }
+            Section(s.units) { UnitsRow(settings.units, onOpenUnits) }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.nowSource) { NowSourceChoices(settings.nowSource, onNowSource) }
             Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }
