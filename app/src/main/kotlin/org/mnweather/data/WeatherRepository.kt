@@ -28,6 +28,7 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
     /**
      * The chosen source's weather. With [NowSourceId.NAMEM], the present comes from NAMEM's
      * nearest station instead, asked at the same time (NAMEM's own forecast already uses it).
+     * Anything still missing is filled from Open-Meteo ([GapFill]), as Breezy Weather does.
      */
     suspend fun fetchWeather(place: Place, source: SourceId, nowSource: NowSourceId = NowSourceId.FORECAST): WeatherData =
         coroutineScope {
@@ -36,8 +37,11 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
             } else {
                 null
             }
+            // Open-Meteo is asked alongside any other source, to fill what that source lacks.
+            val filler = if (source != SourceId.OPEN_METEO) async { orNull { openMeteo.fetch(place) } } else null
             val weather = sourceFor(source).fetch(place)
-            if (reading == null) weather else withReading(weather, reading.await())
+            val measured = if (reading == null) weather else withReading(weather, reading.await())
+            filler?.await()?.let { GapFill.fill(measured, it) } ?: measured
         }
 
     /**

@@ -18,6 +18,9 @@ data class WeatherData(
     val nowSourceId: String? = null,
     /** The chosen source for the present, when it had nothing and the forecast's own stood in. */
     val nowStandInFor: String? = null,
+    /** The source that filled values the chosen one lacked ([GapFill]), and which kinds ([FillPart] names). */
+    val filledFrom: String? = null,
+    val filledParts: List<String> = emptyList(),
 )
 
 @Serializable

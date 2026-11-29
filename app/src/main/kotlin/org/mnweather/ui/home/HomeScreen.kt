@@ -1,5 +1,6 @@
 package org.mnweather.ui.home
 
+import org.mnweather.data.FillPart
 import org.mnweather.ui.text.downwardScript
 import org.mnweather.ui.text.sideways
 import org.mnweather.ui.distanceText
@@ -437,10 +438,26 @@ internal fun dataFromLines(w: WeatherData, s: Strings): List<Pair<String, String
         w.nowSourceId == NowSourceId.NAMEM.id -> lines += s.now to s.namemStation
         w.nowStandInFor != null -> lines += s.now to s.inPlaceOf.format(name(w.sourceId), name(w.nowStandInFor))
     }
+    if (w.filledParts.isNotEmpty()) {
+        val parts = w.filledParts.mapNotNull { runCatching { FillPart.valueOf(it) }.getOrNull() }.map { it.label(s) }
+        lines += parts.joinToString(", ") to name(w.filledFrom)
+    }
     w.air?.let { a ->
         lines += s.airQuality to (a.standInFor?.let { s.inPlaceOf.format(name(a.sourceId), name(it)) } ?: name(a.sourceId))
     }
     return lines
+}
+
+/** What a filled-in kind of value is called on screen. */
+private fun FillPart.label(s: Strings): String = when (this) {
+    FillPart.FEELS_LIKE -> s.feelsLike
+    FillPart.HUMIDITY -> s.humidity
+    FillPart.PRESSURE -> s.pressure
+    FillPart.WIND -> s.wind
+    FillPart.UV -> s.uv
+    FillPart.VISIBILITY -> s.visibility
+    FillPart.PRECIPITATION -> s.precipitation
+    FillPart.SUN -> s.sunrise
 }
 
 @Composable
