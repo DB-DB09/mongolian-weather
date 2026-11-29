@@ -153,3 +153,18 @@ Under `app/src/main/kotlin/org/mnweather/`:
   doesn't copy its code. If you do reuse any, keep its license terms.
 - Font: Noto Sans Mongolian, under the SIL Open Font License. The license text is in
   `app/src/main/assets/licenses/`.
+
+## Version history
+
+Every saved version of the app is a commit on `main`, in order, with a tag of its version number
+(`v0.0.1` … `v0.22.2.5`). To see the code exactly as it was at a version, check out its tag, for example
+`git checkout v0.14.0`.
+
+- [`versions/HISTORY.md`](versions/HISTORY.md): one line per version, with its date and what changed.
+- `versions/<version>/VERSION_NOTES.md`: the full notes for each version: what was asked, what changed,
+  what was checked. Most versions have screenshots beside them.
+- Versions with a signed build have a GitHub Release with the APKs attached (arm64, armv7 and universal).
+
+The versions were saved as folders while the app was built (2026-11-05 to 2026-11-28) and turned into this
+git history on 2026-11-29; each commit carries its version's date. v0.2.1–v0.2.4 were split out of v0.3.0
+afterwards, as their notes say.
