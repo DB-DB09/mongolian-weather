@@ -182,7 +182,7 @@ private fun Option(
     val check: @Composable () -> Unit = {
         if (showIndicator && selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
     }
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Column(
             base,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -221,7 +221,7 @@ private val LocalGrouped = staticCompositionLocalOf { false }
  */
 @Composable
 private fun OptionGroup(content: @Composable () -> Unit) {
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         content()
         return
     }
@@ -239,7 +239,7 @@ private fun OptionGroup(content: @Composable () -> Unit) {
 /** A column of sections normally, or a left-to-right row of columns for vertical script. */
 @Composable
 private fun SectionFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Row(
             modifier.fillMaxHeight().horizontalScroll(rememberScrollState()).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -256,14 +256,14 @@ private fun SectionFlow(modifier: Modifier = Modifier, content: @Composable () -
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     val titleColor = MaterialTheme.colorScheme.primary
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ScriptText(title, style = MaterialTheme.typography.titleSmall, color = titleColor)
             content()
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = titleColor)
+            ScriptText(title, style = MaterialTheme.typography.titleSmall, color = titleColor)
             content()
         }
     }
@@ -271,7 +271,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun OptionModifier(): Modifier =
-    if (LocalStrings.current.vertical) Modifier.heightIn(max = 280.dp) else Modifier.fillMaxWidth()
+    if (sideways()) Modifier.heightIn(max = 280.dp) else Modifier.fillMaxWidth()
 
 /** A heading with smaller text after it, following the script direction. */
 @Composable
@@ -337,8 +337,8 @@ private fun ThemePreview(modifier: Modifier) {
     ) {
         TopBarSurface(Modifier.fillMaxWidth().clip(design.badge)) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(s.appName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(
+                ScriptText(s.appName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                ScriptText(
                     s.preview,
                     Modifier.clip(design.badge).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 6.dp, vertical = 2.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -442,8 +442,8 @@ private fun SourceCard(
         Text(name, style = MaterialTheme.typography.titleMedium)
         if (recommended) Badge(s.recommended)
     }
-    Option(selected, onClick, if (s.vertical) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth()) {
-        if (s.vertical) {
+    Option(selected, onClick, if (sideways()) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth()) {
+        if (sideways()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { title() }
                 Row(Modifier.heightIn(max = 420.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -467,7 +467,7 @@ private fun SourceCard(
 private fun AccuKeyField(key: String, onKey: (String) -> Unit) {
     val s = LocalStrings.current
     Column(
-        if (s.vertical) Modifier.width(280.dp) else Modifier.fillMaxWidth(),
+        if (sideways()) Modifier.width(280.dp) else Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         OutlinedTextField(
@@ -678,7 +678,7 @@ fun OnboardingScreen(
         }
     }
 
-    if (s.vertical) {
+    if (sideways()) {
         // Columns read left to right, so the controls sit at the right, where reading ends.
         Row(Modifier.fillMaxSize()) {
             // The title and theme preview stay put while the choices scroll, so every tap shows its effect.
@@ -722,7 +722,7 @@ fun OnboardingScreen(
     } else {
         Column(Modifier.fillMaxSize()) {
             // The title and theme preview stay put while the choices scroll, so every tap shows its effect.
-            Text(
+            ScriptText(
                 title,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
@@ -829,7 +829,7 @@ fun SettingsScreen(
                     s.credits,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = if (s.vertical) Modifier.width(240.dp) else Modifier,
+                    modifier = if (sideways()) Modifier.width(240.dp) else Modifier,
                 )
                 DesignOutlinedButton(onRestartSetup) { ButtonText(s.runSetupAgain) }
             }
@@ -876,7 +876,7 @@ fun SearchScreen(
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
             CitySearchField(query, onQuery, Modifier.weight(1f).padding(end = 12.dp))
         }
-        if (s.vertical) {
+        if (sideways()) {
             Row(
                 Modifier
                     .fillMaxSize()
@@ -900,7 +900,7 @@ fun SearchScreen(
             ) {
                 locationRow()
                 sections.forEach { (heading, places) ->
-                  Text(
+                  ScriptText(
                       heading,
                       style = MaterialTheme.typography.titleSmall,
                       color = MaterialTheme.colorScheme.primary,
@@ -1021,7 +1021,7 @@ private fun MyLocationChoice(
         }
         ScriptText(label, style = MaterialTheme.typography.titleMedium)
     }
-    if (s.vertical) {
+    if (sideways()) {
         Option(following, { if (!locating) start() }, Modifier.heightIn(max = 320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
@@ -1040,7 +1040,7 @@ private fun MyLocationChoice(
 @Composable
 private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -> Unit) {
     val s = LocalStrings.current
-    if (s.vertical) {
+    if (sideways()) {
         places.forEach { place ->
             Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp), showIndicator = false) {
                 ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
@@ -1052,7 +1052,7 @@ private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -
         places.forEach { place ->
             Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
                 Column {
-                    Text(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+                    ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
                     place.region?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -1083,7 +1083,7 @@ private fun LocationStep(
     val noResults: @Composable () -> Unit = {
         ScriptText(s.noResults, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (s.vertical) {
+    if (sideways()) {
         // The search bar runs across the top; below it, columns read left to right: the intro
         // and location button, then any results, so results appear in view as you type.
         Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1107,12 +1107,16 @@ private fun LocationStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            s.locationIntro,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        if (s.vertical) {
+            ScriptText(s.locationIntro, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text(
+                s.locationIntro,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
         DesignButton(
             onClick = { if (!locating) request() },
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -1128,7 +1132,7 @@ private fun LocationStep(
         LocationProblemNote(problem, request)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
-            Text(s.or, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ScriptText(s.or, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
         }
         CitySearchField(query, onQuery, Modifier.fillMaxWidth())
