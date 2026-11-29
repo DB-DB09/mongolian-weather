@@ -149,6 +149,13 @@ enum class AppLang { CYRILLIC, TRADITIONAL, ENGLISH }
 
 enum class AppTheme { OLED, DARK, LIGHT }
 
+/**
+ * How traditional script pages are laid out: sideways, with columns running left to right
+ * (the classic layout), or down, with cards stacked top to bottom and the vertical text
+ * wrapped in bands (an experiment, suggested by a tester).
+ */
+enum class ScriptLayout { SIDEWAYS, DOWN }
+
 /** The look of the app. Some designs only make sense with one theme. */
 enum class DesignStyle {
     MATERIAL3, LINEAR, CARDBOARD, RETRO;
@@ -183,6 +190,7 @@ data class AppSettings(
     val airSource: AirSourceId = AirSourceId.OPEN_METEO,
     val nowSource: NowSourceId = NowSourceId.FORECAST,
     val units: Units = Units(),
+    val scriptLayout: ScriptLayout = ScriptLayout.SIDEWAYS,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
     /** The place follows the device's location instead of a chosen city. */

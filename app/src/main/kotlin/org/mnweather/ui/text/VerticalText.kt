@@ -4,7 +4,9 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -26,10 +28,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import org.mnweather.R
 import org.mnweather.i18n.LocalStrings
 
 val MongolianFont = FontFamily(Font(R.font.noto_sans_mongolian_regular))
+
+/**
+ * Whether pages scroll sideways, with columns of text running left to right across the
+ * screen (the traditional layout), or down like Cyrillic and English. Only matters for
+ * traditional script; provided at the top of the app.
+ */
+val LocalSideways = staticCompositionLocalOf { true }
 
 /**
  * Traditional Mongolian: letters run top to bottom and columns run left to right.
@@ -38,6 +48,11 @@ val MongolianFont = FontFamily(Font(R.font.noto_sans_mongolian_regular))
  * correct positional forms. Rotating that clockwise gets the letters right, but
  * would put the first line on the right, so each line is drawn separately with
  * its column position mirrored back to left-to-right order.
+ *
+ * With a height limit (pages that scroll sideways) each line is one column as tall as the
+ * space allows. Without one (pages that scroll down) lines are [BAND_HEIGHT] long, and
+ * when the columns fill the available width the text carries on in a new band below,
+ * as a page of vertical text does.
  */
 @Composable
 fun VerticalText(
@@ -50,18 +65,21 @@ fun VerticalText(
     val resolved = style.copy(fontFamily = MongolianFont, color = color)
     // Filled during measure and read during draw. Not state: a new text or color
     // recomposes this function, and the new draw lambda already causes a redraw.
-    val holder = remember { arrayOfNulls<TextLayoutResult>(1) }
+    val holder = remember { arrayOfNulls<Placement>(1) }
 
     Layout(
         content = {},
         modifier = modifier
             .semantics { this.text = AnnotatedString(text) }
             .drawBehind {
-                val layout = holder[0] ?: return@drawBehind
+                val placed = holder[0] ?: return@drawBehind
+                val layout = placed.layout
                 for (line in 0 until layout.lineCount) {
                     val top = layout.getLineTop(line)
                     val bottom = layout.getLineBottom(line)
-                    translate(left = top + bottom) {
+                    // The line's column: its x within its band, and the band's y.
+                    val x = top - layout.getLineTop(placed.bandStart[line])
+                    translate(left = x + bottom, top = placed.bandTop[line]) {
                         rotate(90f, pivot = Offset.Zero) {
                             clipRect(
                                 left = 0f,
@@ -76,21 +94,55 @@ fun VerticalText(
                 }
             },
     ) { _, constraints ->
-        val available = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
+        val bounded = constraints.hasBoundedHeight
+        val lineLength = if (bounded) constraints.maxHeight else BAND_HEIGHT.roundToPx()
         val layout = measurer.measure(
             text = text,
             style = resolved,
-            constraints = Constraints(maxWidth = available),
+            constraints = Constraints(maxWidth = lineLength),
         )
-        holder[0] = layout
+        // Split the columns into bands that fit the width; with a height limit there is one band.
+        val bandStart = IntArray(layout.lineCount)
+        val bandTop = FloatArray(layout.lineCount)
+        var start = 0
+        var y = 0f
+        var bandLength = 0f
+        var widest = 0f
+        for (line in 0 until layout.lineCount) {
+            val across = layout.getLineBottom(line) - layout.getLineTop(start)
+            if (!bounded && constraints.hasBoundedWidth && line > start && across > constraints.maxWidth) {
+                y += bandLength
+                start = line
+                bandLength = 0f
+            }
+            bandStart[line] = start
+            bandTop[line] = y
+            bandLength = maxOf(bandLength, layout.getLineRight(line))
+            widest = maxOf(widest, layout.getLineBottom(line) - layout.getLineTop(start))
+        }
+        holder[0] = Placement(layout, bandStart, bandTop)
+        val height = if (bounded) layout.size.width.toFloat() else y + bandLength
         layout(
-            constraints.constrainWidth(layout.size.height),
-            constraints.constrainHeight(layout.size.width),
+            constraints.constrainWidth(kotlin.math.ceil(widest).toInt()),
+            constraints.constrainHeight(kotlin.math.ceil(height).toInt()),
         ) {}
     }
 }
 
-/** Follows the chosen script: vertical for traditional Mongolian, otherwise normal text. */
+/** Where each line of a [VerticalText] goes: the first line of its band, and the band's top. */
+private class Placement(val layout: TextLayoutResult, val bandStart: IntArray, val bandTop: FloatArray)
+
+/** How long a column of text is on pages that scroll down. */
+private val BAND_HEIGHT = 220.dp
+
+/** Mongolian script letters (U+1800–U+18AF). */
+private fun hasMongolian(text: String) = text.any { it in '\u1800'..'\u18AF' }
+
+/**
+ * Follows the chosen script: vertical for traditional Mongolian, otherwise normal text. On pages
+ * that scroll down, text with no Mongolian letters in it (numbers, times, units, source names)
+ * lies flat, as it would in a printed vertical page's horizontal inserts.
+ */
 @Composable
 fun ScriptText(
     text: String,
@@ -99,7 +151,7 @@ fun ScriptText(
     color: Color = LocalContentColor.current,
     maxLines: Int = Int.MAX_VALUE,
 ) {
-    if (LocalStrings.current.vertical) {
+    if (LocalStrings.current.vertical && (LocalSideways.current || hasMongolian(text))) {
         VerticalText(text, modifier, style, color)
     } else {
         Text(
@@ -112,3 +164,13 @@ fun ScriptText(
         )
     }
 }
+
+/** True when traditional script is shown on pages that scroll down (the experimental layout). */
+@Composable
+@ReadOnlyComposable
+fun downwardScript(): Boolean = LocalStrings.current.vertical && !LocalSideways.current
+
+/** True when the page is laid out sideways: traditional script in its classic layout. */
+@Composable
+@ReadOnlyComposable
+fun sideways(): Boolean = LocalStrings.current.vertical && LocalSideways.current

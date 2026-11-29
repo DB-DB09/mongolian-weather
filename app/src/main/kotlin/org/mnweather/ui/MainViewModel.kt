@@ -1,5 +1,6 @@
 package org.mnweather.ui
 
+import org.mnweather.data.ScriptLayout
 import org.mnweather.data.Units
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -217,6 +218,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         edit { it.copy(airSource = airSource) }
         if (state.value.settings.onboarded) refresh()
     }
+
+    /** Traditional script's page layout; only the screens change. */
+    fun setScriptLayout(layout: ScriptLayout) = edit { it.copy(scriptLayout = layout) }
 
     /** Display units only: nothing is fetched again. The widgets are redrawn in the new units. */
     fun setUnits(units: Units) {

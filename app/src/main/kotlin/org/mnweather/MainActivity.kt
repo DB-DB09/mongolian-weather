@@ -1,5 +1,7 @@
 package org.mnweather
 
+import org.mnweather.data.ScriptLayout
+import org.mnweather.ui.text.LocalSideways
 import org.mnweather.ui.LocalUnits
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalStrings provides stringsFor(state.settings.lang),
                 LocalUnits provides state.settings.units,
+                LocalSideways provides (state.settings.scriptLayout == ScriptLayout.SIDEWAYS),
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             ) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -139,6 +142,7 @@ class MainActivity : ComponentActivity() {
                             onAirSource = vm::setAirSource,
                             onNowSource = vm::setNowSource,
                             onUnits = vm::setUnits,
+                            onScriptLayout = vm::setScriptLayout,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
                                 screen = Screen.HOME

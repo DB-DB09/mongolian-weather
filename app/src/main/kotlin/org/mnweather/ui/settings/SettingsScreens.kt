@@ -1,5 +1,6 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.data.ScriptLayout
 import org.mnweather.data.PrecipUnit
 import org.mnweather.data.DistanceUnit
 import org.mnweather.data.PressureUnit
@@ -794,6 +795,7 @@ fun SettingsScreen(
     onAirSource: (AirSourceId) -> Unit,
     onNowSource: (NowSourceId) -> Unit,
     onUnits: (Units) -> Unit,
+    onScriptLayout: (ScriptLayout) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
     onBack: () -> Unit,
@@ -802,6 +804,18 @@ fun SettingsScreen(
     ScreenFrame(s.settings, onBack) {
         SectionFlow {
             Section(s.language) { LanguageChoices(settings.lang, onLang) }
+            if (settings.lang == AppLang.TRADITIONAL) {
+                Section(s.scrollTitle) {
+                    OptionGroup {
+                        listOf(
+                            Triple(ScriptLayout.SIDEWAYS, s.scrollSideways, s.scrollSidewaysDesc),
+                            Triple(ScriptLayout.DOWN, s.scrollDown, s.scrollDownDesc),
+                        ).forEach { (value, name, desc) ->
+                            Option(settings.scriptLayout == value, { onScriptLayout(value) }, OptionModifier()) { Titled(name, desc) }
+                        }
+                    }
+                }
+            }
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
             Section(s.units) { UnitChoices(settings.units, onUnits) }

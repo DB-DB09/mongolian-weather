@@ -1,5 +1,7 @@
 package org.mnweather.ui.home
 
+import org.mnweather.ui.text.downwardScript
+import org.mnweather.ui.text.sideways
 import org.mnweather.ui.distanceText
 import org.mnweather.ui.label
 import org.mnweather.ui.windText
@@ -158,7 +160,7 @@ fun HomeScreen(
         LocalOpenDay provides onOpenDay,
         LocalOpenGuide provides onOpenGuide,
     ) {
-    if (s.vertical) {
+    if (sideways()) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
@@ -213,12 +215,11 @@ private fun TopRow(
         ) {
             Icon(if (following) MyLocationIcon else Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text(
+            ScriptText(
                 placeName,
                 Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = s.search, Modifier.size(20.dp))
         }
@@ -262,7 +263,7 @@ private fun VerticalRail(
 @Composable
 private fun LoadingBlock() {
     val s = LocalStrings.current
-    if (s.vertical) {
+    if (sideways()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator()
             ScriptText(s.loading)
@@ -288,7 +289,7 @@ private fun ErrorBlock(error: FetchError, onRetry: () -> Unit) {
         ScriptText(message, style = MaterialTheme.typography.bodyLarge)
         DesignButton(onRetry) { ButtonText(s.retry) }
     }
-    if (s.vertical) {
+    if (sideways()) {
         Row(
             Modifier.fillMaxHeight().padding(vertical = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -364,14 +365,14 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
         Hero(w, landmark)
         if (w.hourly.isNotEmpty()) {
             Card {
-                Text(s.hourly, style = MaterialTheme.typography.titleSmall)
+                ScriptText(s.hourly, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
             }
         }
         if (w.daily.isNotEmpty()) {
             Card {
-                Text(s.daily, style = MaterialTheme.typography.titleSmall)
+                ScriptText(s.daily, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 val zone = w.zone()
                 val lo = w.daily.minOf { it.minC }
@@ -392,19 +393,31 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
             }
         }
         GuideLink(LocalOpenGuide.current, Modifier.fillMaxWidth())
-        Text(
-            "${s.updated} ${updatedText(w, w.zone())}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        Text(
-            s.dataFrom + "\n" + dataFromLines(w, s).joinToString("\n") { (part, from) -> "$part: $from" },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
+        if (downwardScript()) {
+            // Vertical labels side by side, each line its own column, as in the sideways layout.
+            Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScriptText(s.updated, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(updatedText(w, w.zone()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ScriptText(s.dataFrom, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                dataFromLines(w, s).forEach { (part, from) ->
+                    ScriptText("$part: $from", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            Text(
+                "${s.updated} ${updatedText(w, w.zone())}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            Text(
+                s.dataFrom + "\n" + dataFromLines(w, s).joinToString("\n") { (part, from) -> "$part: $from" },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
     }
 }
 
@@ -436,6 +449,27 @@ private fun Hero(w: WeatherData, landmark: Landmark) {
     val today = w.daily.firstOrNull()
     Box(Modifier.fillMaxWidth().height(420.dp).designSurface(Color.Transparent, LocalDesign.current.hero)) {
         WeatherScene(sceneFor(w, landmark), Modifier.fillMaxSize())
+        if (downwardScript()) {
+            Column(Modifier.padding(24.dp)) {
+                Text(
+                    temp(w.current.tempC),
+                    color = Color.White,
+                    style = TextStyle(fontSize = 92.sp, fontWeight = FontWeight.Light, shadow = onSceneShadow),
+                )
+                // Vertical text can't stack under itself, so the words stand side by side.
+                Row(Modifier.heightIn(max = 200.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val big = MaterialTheme.typography.titleLarge.copy(shadow = onSceneShadow)
+                    val small = MaterialTheme.typography.bodyLarge.copy(shadow = onSceneShadow)
+                    ScriptText(s.conditions.getValue(w.current.condition), color = Color.White, style = big)
+                    w.current.feelsLikeC?.let { ScriptText("${s.feelsLike} ${temp(it)}", color = Color.White, style = small) }
+                    today?.let {
+                        ScriptText("${s.high} ${temp(it.maxC)}", color = Color.White, style = small)
+                        ScriptText("${s.low} ${temp(it.minC)}", color = Color.White, style = small)
+                    }
+                }
+            }
+            return@Box
+        }
         Column(Modifier.padding(24.dp)) {
             Text(
                 temp(w.current.tempC),
@@ -490,7 +524,7 @@ private fun HourCells(w: WeatherData) {
     val nowSec = LocalNowMillis.current / 1000
     w.hourly.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
+            ScriptText(
                 h.label(zone, s, nowSec),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -529,13 +563,14 @@ private fun HourCells(w: WeatherData) {
 @Composable
 private fun DayRow(d: Day, zone: ZoneId, lo: Double, hi: Double, rainColumn: Boolean, modifier: Modifier) {
     val s = LocalStrings.current
-    Row(modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
+    // A vertical day name is taller than 44 dp, so in that case the row grows to fit it.
+    val rowHeight = if (downwardScript()) Modifier.heightIn(min = 44.dp).padding(vertical = 4.dp) else Modifier.height(44.dp)
+    Row(modifier.fillMaxWidth().then(rowHeight), verticalAlignment = Alignment.CenterVertically) {
+        ScriptText(
             d.label(zone, s),
             Modifier.width(78.dp),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         ConditionIcon(d.condition, true, Modifier.size(28.dp).semantics {
             contentDescription = s.conditions.getValue(d.condition)
@@ -657,7 +692,7 @@ private fun MetricTile(m: Metric, modifier: Modifier) {
             .clickable { open(m.page) }
             .padding(16.dp),
     ) {
-        if (s.vertical) {
+        if (sideways()) {
             Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ScriptText(
                     m.title,
@@ -672,13 +707,13 @@ private fun MetricTile(m: Metric, modifier: Modifier) {
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+                ScriptText(
                     m.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(m.value, style = MaterialTheme.typography.headlineMedium)
-                m.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                m.detail?.let { ScriptText(it, style = MaterialTheme.typography.bodySmall) }
                 m.graphic(Modifier.fillMaxWidth().height(32.dp))
             }
         }

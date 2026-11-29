@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.text.sideways
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +99,7 @@ fun GuideLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
     val base = modifier.designSurface().clickable(onClick = onClick).padding(16.dp)
-    if (s.vertical) {
+    if (sideways()) {
         Column(base, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             icons()
             ScriptText(s.guide, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
