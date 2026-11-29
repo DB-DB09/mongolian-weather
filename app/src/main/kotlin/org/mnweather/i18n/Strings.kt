@@ -142,6 +142,10 @@ data class Strings(
     val imperialDesc: String,
     /** A mix of units that matches neither preset. */
     val unitsCustom: String,
+    /** The converter on the Units page. */
+    val converter: String,
+    val lengthTitle: String,
+    val speedTitle: String,
     val namemStability: String,
     val namemAccuracy: String,
     val namemRange: String,
@@ -336,6 +340,9 @@ val Cyrillic = Strings(
     imperial = "Англи-Америкийн",
     imperialDesc = "°F · mph · inHg · миль · инч",
     unitsCustom = "Өөрийн сонголт",
+    converter = "Хөрвүүлэгч",
+    lengthTitle = "Урт",
+    speedTitle = "Хурд",
     namemStability = "Төрийн сайт, түлхүүр шаардлагагүй. Заримдаа хариу өгөхгүй байсан. Агаарын чанарын эх сурвалжийг доор тусад нь сонгоно.",
     namemAccuracy = "Монголын цаг уурчдын урьдчилсан мэдээ, 321 станцын хэмжилттэй. Бусадтай харьцуулсан нийтлэгдсэн судалгаа алга.",
     namemRange = "5 хоног · 3 цаг тутам · Зөвхөн Монголд (бусад газарт Open-Meteo)",
@@ -543,6 +550,10 @@ val Traditional = Cyrillic.copy(
     imperialDesc = "inHg · mi · in",
     // Draft: өөрийн сонголт.
     unitsCustom = "ᠥᠪᠡᠷ ᠤᠨ ᠰᠣᠩᠭᠣᠯᠲᠠ",
+    // Drafts: хөрвүүлэгч, урт, хурд.
+    converter = "ᠬᠥᠷᠪᠡᠭᠦᠯᠡᠭᠴᠢ",
+    lengthTitle = "ᠤᠷᠲᠤ",
+    speedTitle = "ᠬᠤᠷᠳᠤ",
     namemStability = "ᠲᠦᠯᠬᠢᠭᠦᠷ ᠬᠡᠷᠡᠭ ᠦᠭᠡᠢ",
     namemAccuracy = "ᠮᠣᠩᠭᠣᠯ\u202Fᠤᠨ ᠮᠡᠳᠡᠭᠡ",
     namemRange = "5 ᠬᠣᠨᠤᠭ · 3 ᠴᠠᠭ",
@@ -747,6 +758,9 @@ val English = Strings(
     imperial = "Imperial (US)",
     imperialDesc = "°F · mph · inHg · mi · in",
     unitsCustom = "Custom",
+    converter = "Converter",
+    lengthTitle = "Length",
+    speedTitle = "Speed",
     namemStability = "Government site, no key needed. It has been unreachable at times. Air quality has its own source setting below.",
     namemAccuracy = "Forecasts by Mongolia's own forecasters, with readings from 321 stations. No published comparison with the others.",
     namemRange = "5 days · every 3 hours · Mongolia only (Open-Meteo elsewhere)",

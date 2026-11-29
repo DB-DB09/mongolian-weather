@@ -1,5 +1,19 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.ui.theme.designSurface
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import org.mnweather.data.Quantity
+import org.mnweather.data.Converter
+import org.mnweather.data.ConvUnit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -101,6 +115,7 @@ fun UnitsScreen(units: Units, onUnits: (Units) -> Unit, onBack: () -> Unit) {
                 "1 ${s.inUnit} = 25.4 ${s.mmUnit}",
                 PrecipUnit.entries, units.precip, { it.label(s) },
             ) { onUnits(units.copy(precip = it)) }
+            ConverterCard()
         }
     }
 }
@@ -154,5 +169,86 @@ private fun UnitExplanation(topic: UnitTopic, modifier: Modifier) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+
+
+/** Cyrillic symbols for the converter's units; the international ones elsewhere. */
+private val cyrillicSymbols = mapOf(
+    "mm" to "мм", "cm" to "см", "m" to "м", "km" to "км", "in" to "инч", "ft" to "фут", "yd" to "ярд", "mi" to "миль",
+    "m/s" to "м/с", "km/h" to "км/ц", "mph" to "миль/ц", "kn" to "зангилаа", "hPa" to "гПа", "kPa" to "кПа", "mmHg" to "мм м.у.б",
+)
+
+private fun ConvUnit.symbol(s: Strings) = if (s.lang == AppLang.CYRILLIC) cyrillicSymbols[id] ?: id else id
+
+private fun Quantity.title(s: Strings) = when (this) {
+    Quantity.LENGTH -> s.lengthTitle
+    Quantity.TEMPERATURE -> s.temperature
+    Quantity.SPEED -> s.speedTitle
+    Quantity.PRESSURE -> s.pressureTitle
+}
+
+/** Each quantity starts from its everyday unit. */
+private fun Quantity.startUnit() = when (this) {
+    Quantity.LENGTH -> "m"
+    Quantity.TEMPERATURE -> "°C"
+    Quantity.SPEED -> "m/s"
+    Quantity.PRESSURE -> "hPa"
+}
+
+/**
+ * Converts any amount between units: type a number, pick its unit, and every other unit of the
+ * same kind is listed, such as 1 m = 39.37 in = 3.2808 ft.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ConverterCard() {
+    val s = LocalStrings.current
+    var quantity by rememberSaveable { mutableStateOf(Quantity.LENGTH) }
+    var fromId by rememberSaveable { mutableStateOf(Quantity.LENGTH.startUnit()) }
+    var text by rememberSaveable { mutableStateOf("1") }
+    val from = ConvUnit.ALL.first { it.id == fromId }
+    val value = text.trim().replace(',', '.').toDoubleOrNull()
+    Column(
+        (if (sideways()) Modifier.width(300.dp).fillMaxHeight() else Modifier.fillMaxWidth())
+            .designSurface()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ScriptText(s.converter, style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quantity.entries.forEach { q ->
+                FilterChip(
+                    selected = q == quantity,
+                    onClick = {
+                        quantity = q
+                        fromId = q.startUnit()
+                    },
+                    label = { ScriptText(q.title(s)) },
+                )
+            }
+        }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            suffix = { Text(from.symbol(s)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConvUnit.of(quantity).forEach { u ->
+                FilterChip(selected = u.id == fromId, onClick = { fromId = u.id }, label = { Text(u.symbol(s)) })
+            }
+        }
+        if (value != null) {
+            Converter.convert(value, from).filter { it.first.id != fromId }.forEach { (u, v) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(Converter.format(v), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(u.symbol(s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }
 
