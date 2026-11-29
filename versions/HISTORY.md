@@ -53,6 +53,7 @@
 | v0.22.2.4-distance-precipitation-units | 2026-11-28 | Units 4: visibility in km or mi (one decimal below 10, so fog isn't "0"), precipitation in mm or in. 73 tests. Screenshot included. |
 | v0.22.2.5-unit-presets | 2026-11-28 | Units 5: one-tap Metric and Imperial (US) presets. Feature 0.22.2 complete. 74 tests. Released (0.22.2.5, code 45). Screenshots included. |
 | v0.23.1.1-scroll-down-home | 2026-11-29 | Scroll down 1: traditional script gets a sideways/down scrolling setting; vertical text wraps in bands; home screen laid out top to bottom in down mode. 74 tests. Screenshots included. |
+| v0.23.1.2-scroll-down-pages | 2026-11-29 | Scroll down 2: detail pages, charts, week page and guide stack top to bottom in down mode. 74 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

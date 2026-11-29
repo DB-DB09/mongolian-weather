@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.text.sideways
 import org.mnweather.ui.distanceText
 import org.mnweather.ui.label
 import org.mnweather.ui.windText
@@ -127,7 +128,7 @@ fun DetailScreen(weather: WeatherData?, detail: Detail, onBack: () -> Unit) {
 
 @Composable
 internal fun DetailLayout(content: @Composable () -> Unit) {
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Row(
             Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -142,7 +143,7 @@ internal fun DetailLayout(content: @Composable () -> Unit) {
 
 @Composable
 internal fun DetailCard(title: String? = null, content: @Composable () -> Unit) {
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Row(
             Modifier.fillMaxHeight().designSurface().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -155,7 +156,7 @@ internal fun DetailCard(title: String? = null, content: @Composable () -> Unit) 
             Modifier.fillMaxWidth().designSurface().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            title?.let { ScriptText(it, style = MaterialTheme.typography.titleSmall) }
             content()
         }
     }
@@ -164,7 +165,7 @@ internal fun DetailCard(title: String? = null, content: @Composable () -> Unit) 
 /** The big value, then its level and what it means. */
 @Composable
 internal fun Summary(value: String, level: String?, explanation: String?, levelColor: Color? = null) {
-    val vertical = LocalStrings.current.vertical
+    val vertical = sideways()
     DetailCard {
         Text(value, style = MaterialTheme.typography.displaySmall)
         level?.let {
@@ -173,7 +174,7 @@ internal fun Summary(value: String, level: String?, explanation: String?, levelC
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     levelColor?.let { c -> Box(Modifier.size(12.dp).clip(CircleShape).background(c)) }
-                    Text(it, style = MaterialTheme.typography.titleMedium)
+                    ScriptText(it, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -187,7 +188,7 @@ internal fun Summary(value: String, level: String?, explanation: String?, levelC
 @Composable
 internal fun InfoRow(label: String, value: String, highlight: Boolean = false, dot: Color? = null) {
     val weight = if (highlight) FontWeight.SemiBold else FontWeight.Normal
-    if (LocalStrings.current.vertical) {
+    if (sideways()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             dot?.let { Box(Modifier.size(10.dp).clip(CircleShape).background(it)) }
             Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = weight))
@@ -199,8 +200,8 @@ internal fun InfoRow(label: String, value: String, highlight: Boolean = false, d
                 Box(Modifier.size(10.dp).clip(CircleShape).background(it))
                 Box(Modifier.width(10.dp))
             }
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = weight))
-            Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = weight))
+            ScriptText(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = weight))
+            ScriptText(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = weight))
         }
     }
 }
@@ -382,7 +383,7 @@ internal fun AboutLink(title: String, onClick: () -> Unit) {
         ScriptText("${s.about} · $title", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     }
     val modifier = Modifier.designSurface().clickable(onClick = onClick).padding(16.dp)
-    if (s.vertical) {
+    if (sideways()) {
         Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     } else {
         Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
@@ -468,7 +469,7 @@ private fun ChartCard(
             HourChart(day, zone, bars, format, minTop, fixedRange, colorFor, arrows?.take(day.size), m)
         }
         val width = (day.size * 44).dp
-        if (s.vertical) {
+        if (sideways()) {
             // The page itself scrolls sideways here, so the chart doesn't scroll on its own.
             chart(Modifier.width(width).height(190.dp))
         } else {

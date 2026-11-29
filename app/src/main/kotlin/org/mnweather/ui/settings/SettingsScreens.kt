@@ -1,5 +1,6 @@
 package org.mnweather.ui.settings
 
+import org.mnweather.ui.text.sideways
 import org.mnweather.data.ScriptLayout
 import org.mnweather.data.PrecipUnit
 import org.mnweather.data.DistanceUnit
@@ -758,14 +759,14 @@ private fun BackHeader(title: String, onBack: () -> Unit) {
     val s = LocalStrings.current
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        ScriptText(title, style = MaterialTheme.typography.titleLarge)
     }
 }
 
 @Composable
 internal fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     val s = LocalStrings.current
-    if (s.vertical) {
+    if (sideways()) {
         Row(Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxHeight().padding(4.dp),

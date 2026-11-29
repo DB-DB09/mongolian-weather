@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import org.mnweather.ui.text.sideways
 import org.mnweather.ui.precipText
 import org.mnweather.ui.windText
 import org.mnweather.ui.LocalUnits
@@ -142,7 +143,7 @@ private fun WeekTrend(days: List<Day>, zone: ZoneId, selected: Int, onSelect: (I
         }
     }
     // Vertical script scrolls the whole page sideways, so the trend doesn't scroll on its own there.
-    if (s.vertical) {
+    if (sideways()) {
         Row { row() }
     } else {
         val scroll = rememberScrollState()

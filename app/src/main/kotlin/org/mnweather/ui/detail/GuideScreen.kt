@@ -82,7 +82,7 @@ private fun TopicRow(topic: Topic, onClick: () -> Unit) {
         ScriptText(topic.title(s), style = MaterialTheme.typography.titleMedium)
     }
     val modifier = Modifier.designSurface().clickable(onClick = onClick).padding(16.dp)
-    if (s.vertical) {
+    if (sideways()) {
         Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     } else {
         Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { content() }
