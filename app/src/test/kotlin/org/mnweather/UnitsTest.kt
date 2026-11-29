@@ -64,4 +64,15 @@ class UnitsTest {
         val mixed = Units.IMPERIAL.copy(pressure = PressureUnit.HPA)
         assert(mixed != Units.METRIC && mixed != Units.IMPERIAL)
     }
+
+    @Test
+    fun everyMeasureIsExplainedInBothLanguages() {
+        org.mnweather.i18n.UnitTopic.entries.forEach { topic ->
+            val en = org.mnweather.i18n.unitExplanation(topic, org.mnweather.data.AppLang.ENGLISH)
+            val cy = org.mnweather.i18n.unitExplanation(topic, org.mnweather.data.AppLang.CYRILLIC)
+            assert(en.length > 40 && cy.length > 40 && en != cy) { topic.name }
+            // Traditional script shows the Cyrillic text.
+            assertEquals(cy, org.mnweather.i18n.unitExplanation(topic, org.mnweather.data.AppLang.TRADITIONAL))
+        }
+    }
 }

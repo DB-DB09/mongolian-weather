@@ -57,6 +57,7 @@
 | v0.23.1.3-scroll-down-settings | 2026-11-29 | Scroll down 3: Settings, search and setup in down mode. Feature 0.23.1 complete. 74 tests. Released (0.23.1.3, code 48). Screenshot included. |
 | v0.23.2.1-fill-gaps | 2026-11-29 | Fill gaps: values the chosen source lacks (NAMEM: humidity, pressure, UV, visibility…) are filled from Open-Meteo, Breezy Weather style, and named under "Data from". 77 tests. Screenshot included. |
 | v0.23.3.1-units-page | 2026-11-29 | Units 1: Settings has one Units row that opens a Units page; one rounded card per measure with how its units compare (no loose headings between boxes). 77 tests. Screenshots included. |
+| v0.23.3.2-units-explained | 2026-11-29 | Units 2: each card on the Units page explains its units (where they're used, everyday examples), in English and Cyrillic. 78 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

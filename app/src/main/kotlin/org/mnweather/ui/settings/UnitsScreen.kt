@@ -1,5 +1,12 @@
 package org.mnweather.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import org.mnweather.data.AppLang
+import org.mnweather.i18n.unitExplanation
+import org.mnweather.i18n.UnitTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -70,27 +77,27 @@ fun UnitsScreen(units: Units, onUnits: (Units) -> Unit, onBack: () -> Unit) {
                     Option(units == value, { onUnits(value) }, OptionModifier()) { Titled(name, desc) }
                 }
             }
-            UnitCard(s.temperature, "°F = °C × 9/5 + 32", TempUnit.entries, units.temp, { if (it == TempUnit.CELSIUS) s.celsius else s.fahrenheit }) {
+            UnitCard(s.temperature, UnitTopic.TEMPERATURE, "°F = °C × 9/5 + 32", TempUnit.entries, units.temp, { if (it == TempUnit.CELSIUS) s.celsius else s.fahrenheit }) {
                 onUnits(units.copy(temp = it))
             }
             UnitCard(
-                s.windSpeedTitle,
+                s.windSpeedTitle, UnitTopic.WIND,
                 "1 ${s.windUnit} = 3.6 ${s.windKmh} = 2.24 ${s.windMph} = 1.94 ${s.windKnots}",
                 WindUnit.entries, units.wind, { it.label(s) },
             ) { onUnits(units.copy(wind = it)) }
             UnitCard(
-                s.pressureTitle,
+                s.pressureTitle, UnitTopic.PRESSURE,
                 "1013 ${s.pressureUnit} = 760 ${s.pressureMmHg} = 29.92 ${s.pressureInHg}",
                 PressureUnit.entries, units.pressure, { it.label(s) },
                 note = s.pressureSeaLevelNote.ifEmpty { null },
             ) { onUnits(units.copy(pressure = it)) }
             UnitCard(
-                s.visibility,
+                s.visibility, UnitTopic.VISIBILITY,
                 "1 ${s.kmUnit} = 0.62 ${s.miUnit} · 1 ${s.miUnit} = 1.61 ${s.kmUnit}",
                 DistanceUnit.entries, units.distance, { it.label(s) },
             ) { onUnits(units.copy(distance = it)) }
             UnitCard(
-                s.precipitation,
+                s.precipitation, UnitTopic.PRECIPITATION,
                 "1 ${s.inUnit} = 25.4 ${s.mmUnit}",
                 PrecipUnit.entries, units.precip, { it.label(s) },
             ) { onUnits(units.copy(precip = it)) }
@@ -102,6 +109,7 @@ fun UnitsScreen(units: Units, onUnits: (Units) -> Unit, onBack: () -> Unit) {
 @Composable
 private fun <T> UnitCard(
     title: String,
+    topic: UnitTopic,
     comparison: String,
     values: List<T>,
     selected: T,
@@ -111,7 +119,16 @@ private fun <T> UnitCard(
 ) {
     OptionGroup {
         val header = if (sideways()) Modifier.padding(8.dp) else Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)
-        Box(header) { Titled(title, comparison, MaterialTheme.typography.titleSmall) }
+        // Title, comparison and explanation in one block, so no divider runs between them.
+        if (sideways()) {
+            Box(header) { Titled(title, comparison, MaterialTheme.typography.titleSmall) }
+            UnitExplanation(topic, Modifier.width(240.dp).padding(8.dp))
+        } else {
+            Column(header, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Titled(title, comparison, MaterialTheme.typography.titleSmall)
+                UnitExplanation(topic, Modifier)
+            }
+        }
         values.forEach { value ->
             Option(selected == value, { onSelect(value) }, OptionModifier()) { Titled(name(value), null) }
         }
@@ -122,3 +139,20 @@ private fun <T> UnitCard(
         }
     }
 }
+
+/**
+ * What the units are. The text is Cyrillic for traditional script (see [unitExplanation]), so it is
+ * always set horizontally, in a narrow column when the page runs sideways.
+ */
+@Composable
+private fun UnitExplanation(topic: UnitTopic, modifier: Modifier) {
+    val s = LocalStrings.current
+    val textLang = if (s.lang == AppLang.TRADITIONAL) AppLang.CYRILLIC else s.lang
+    Text(
+        unitExplanation(topic, textLang),
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
