@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import org.mnweather.data.WeatherData
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
+import org.mnweather.data.nextHours
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
 import org.mnweather.i18n.aqiLevel
@@ -248,7 +249,7 @@ private fun UvDetail(w: WeatherData) {
     val level = uvLevel(uv)
     Summary(uv.roundToInt().toString(), s.uvLevels[level], s.uvAdvice[level], UvStops[level])
     ChartCard(
-        points = w.hourly.mapNotNull { h -> h.uvIndex?.let { ChartPoint(h.epochSec, it) } },
+        points = w.nextHours().mapNotNull { h -> h.uvIndex?.let { ChartPoint(h.epochSec, it) } },
         zone = w.zone(),
         bars = true,
         minTop = 3.0,
@@ -280,7 +281,7 @@ private fun WindDetail(w: WeatherData) {
     val units = LocalUnits.current
     Summary(units.windText(speed, s), from?.let { s.compass[compassIndex(it)] }, null)
     from?.let { DetailCard { WindCompass(it, Modifier.size(160.dp)) } }
-    val hours = w.hourly.filter { it.windMs != null }
+    val hours = w.nextHours().filter { it.windMs != null }
     ChartCard(
         points = hours.map { ChartPoint(it.epochSec, units.wind(it.windMs!!)) },
         zone = w.zone(),
@@ -298,7 +299,7 @@ private fun HumidityDetail(w: WeatherData) {
     Summary("${humidity.roundToInt()}%", null, null)
     DetailCard { InfoRow(s.dewPoint, LocalUnits.current.tempText(dewPointC(w.current.tempC, humidity))) }
     ChartCard(
-        points = w.hourly.mapNotNull { h -> h.humidityPct?.let { ChartPoint(h.epochSec, it) } },
+        points = w.nextHours().mapNotNull { h -> h.humidityPct?.let { ChartPoint(h.epochSec, it) } },
         zone = w.zone(),
         bars = false,
         fixedRange = 0.0..100.0,
@@ -336,7 +337,7 @@ private fun SunDetail(w: WeatherData) {
 private fun PressureDetail(w: WeatherData) {
     val s = LocalStrings.current
     val pressure = w.current.pressureHpa ?: return
-    val hours = w.hourly.filter { it.pressureHpa != null }
+    val hours = w.nextHours().filter { it.pressureHpa != null }
     // The trend over the next three hours, as barometers show it.
     val later = hours.firstOrNull { it.epochSec >= (hours.firstOrNull()?.epochSec ?: 0) + 3 * 3600 }?.pressureHpa
     val trend = later?.let {
@@ -364,7 +365,7 @@ private fun VisibilityDetail(w: WeatherData) {
     val units = LocalUnits.current
     Summary(units.distanceText(visibility, s), null, null)
     ChartCard(
-        points = w.hourly.mapNotNull { h -> h.visibilityKm?.let { ChartPoint(h.epochSec, units.distance(it)) } },
+        points = w.nextHours().mapNotNull { h -> h.visibilityKm?.let { ChartPoint(h.epochSec, units.distance(it)) } },
         zone = w.zone(),
         bars = false,
         minTop = units.distance(10.0),

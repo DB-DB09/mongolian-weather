@@ -59,6 +59,7 @@
 | v0.23.3.1-units-page | 2026-11-29 | Units 1: Settings has one Units row that opens a Units page; one rounded card per measure with how its units compare (no loose headings between boxes). 77 tests. Screenshots included. |
 | v0.23.3.2-units-explained | 2026-11-29 | Units 2: each card on the Units page explains its units (where they're used, everyday examples), in English and Cyrillic. 78 tests. Screenshot included. |
 | v0.23.3.3-unit-converter | 2026-11-29 | Units 3: a converter on the Units page (length, temperature, speed, pressure; e.g. 1 m = 39.37 in = 3.2808 ft). Feature 0.23.3 complete. 81 tests. Released (0.23.3.3, code 52). Screenshot included. |
+| v0.24.1.1-hours-for-every-day | 2026-12-03 | Hours for every day 1: Open-Meteo hourly for all 10 forecast days instead of 25 hours; home row and 24-hour charts still show the next day only. 85 tests. Screenshot included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

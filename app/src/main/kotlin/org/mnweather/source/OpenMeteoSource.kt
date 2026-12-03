@@ -25,7 +25,6 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                 "weather_code,wind_speed_10m,wind_direction_10m,uv_index,visibility,is_day" +
                 "&hourly=temperature_2m,weather_code,precipitation_probability,is_day,apparent_temperature," +
                 "relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,uv_index,visibility" +
-                "&forecast_hours=25" +
                 "&daily=temperature_2m_max,temperature_2m_min,weather_code,uv_index_max," +
                 "precipitation_probability_max,sunrise,sunset,apparent_temperature_max,apparent_temperature_min," +
                 "precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10",

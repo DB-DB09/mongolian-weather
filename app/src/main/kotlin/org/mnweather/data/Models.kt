@@ -72,6 +72,22 @@ data class Day(
     val windFromDeg: Double? = null,
 )
 
+/**
+ * The coming day's hours, as the home screen and the detail pages show them: from the first hour
+ * through the same time tomorrow (25 hourly steps, or nine of NAMEM's three-hour steps). [hourly]
+ * itself runs as far as the source forecasts, for the day pages.
+ */
+fun WeatherData.nextHours(): List<Hour> {
+    val start = hourly.firstOrNull()?.epochSec ?: return emptyList()
+    return hourly.takeWhile { it.epochSec <= start + 24 * 3600 }
+}
+
+/** The hours that start on [date] in the place's own time zone. */
+fun WeatherData.hoursOn(date: java.time.LocalDate): List<Hour> {
+    val zone = zone()
+    return hourly.filter { Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate() == date }
+}
+
 /** The place's own time zone, or the phone's if the name is unknown. */
 fun WeatherData.zone(): ZoneId = runCatching { ZoneId.of(timeZone) }.getOrDefault(ZoneId.systemDefault())
 

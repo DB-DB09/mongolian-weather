@@ -83,6 +83,7 @@ import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
+import org.mnweather.data.nextHours
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
 import org.mnweather.i18n.aqiLevel
@@ -368,7 +369,7 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
             Card {
                 ScriptText(s.hourly, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+                Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), w.zone()) }
             }
         }
         if (w.daily.isNotEmpty()) {
@@ -527,19 +528,18 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope
     )
 }
 
-/** One column per hour, joined by a temperature line drawn across the cells. */
+/** One column per hour, joined by a temperature line drawn across the cells. Also used by the day page. */
 @Composable
-private fun HourCells(w: WeatherData) {
+internal fun HourCells(hours: List<Hour>, zone: ZoneId) {
     val s = LocalStrings.current
-    val zone = w.zone()
-    val lo = w.hourly.minOfOrNull { it.tempC } ?: return
-    val hi = w.hourly.maxOf { it.tempC }
+    val lo = hours.minOfOrNull { it.tempC } ?: return
+    val hi = hours.maxOf { it.tempC }
     val lineColor = MaterialTheme.colorScheme.primary
     fun norm(t: Double) = if (hi == lo) 0.5f else ((t - lo) / (hi - lo)).toFloat()
 
-    val anyRain = w.hourly.any { (it.precipPct ?: 0) > 0 }
+    val anyRain = hours.any { (it.precipPct ?: 0) > 0 }
     val nowSec = LocalNowMillis.current / 1000
-    w.hourly.forEachIndexed { i, h ->
+    hours.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ScriptText(
                 h.label(zone, s, nowSec),
@@ -557,10 +557,10 @@ private fun HourCells(w: WeatherData) {
                 fun y(n: Float) = size.height * (1 - n)
                 val here = norm(h.tempC)
                 val mid = Offset(size.width / 2, y(here))
-                w.hourly.getOrNull(i - 1)?.let {
+                hours.getOrNull(i - 1)?.let {
                     drawLine(lineColor, Offset(0f, y((here + norm(it.tempC)) / 2)), mid, 1.25.dp.toPx(), StrokeCap.Round)
                 }
-                w.hourly.getOrNull(i + 1)?.let {
+                hours.getOrNull(i + 1)?.let {
                     drawLine(lineColor, mid, Offset(size.width, y((here + norm(it.tempC)) / 2)), 1.25.dp.toPx(), StrokeCap.Round)
                 }
                 drawCircle(lineColor, 1.75.dp.toPx(), mid)
@@ -821,7 +821,7 @@ private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchErro
             Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (w.hourly.isNotEmpty()) {
                     VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w) }
+                        Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), zone) }
                     }
                 }
                 if (w.daily.isNotEmpty()) {
