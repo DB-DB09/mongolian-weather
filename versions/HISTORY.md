@@ -65,6 +65,7 @@
 | v0.24.2.1-every-hour-every-day | 2026-12-03 | Every hour of every day: hours NAMEM doesn't give (between its 3-hour steps, before its forecast starts, after its last) come from Open-Meteo, so every day has 24 hours. "Other hours: Open-Meteo" under "Data from". 87 tests. Released (0.24.2.1, code 56). Screenshots included. |
 | v0.24.3.1-unbroken-lines | 2026-12-03 | Traditional script: labels in a row share the tallest height, so the temperature lines in the hourly row and the week trend no longer crack. 87 tests. Before/after screenshots. |
 | v0.24.4.1-aqi-gauge | 2026-12-03 | Air quality page 1: a Breezy Weather-style gauge (270° arc in the AQI bands, filled to the present index, number in the middle). 87 tests. Screenshot included. |
+| v0.24.4.2-pollutant-bars | 2026-12-03 | Air quality page 2: all six pollutants (PM2.5, PM10, O₃, NO₂, SO₂, CO) with bars against the WHO 2021 guideline, Breezy Weather style. Feature 0.24.4 complete. 90 tests. Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

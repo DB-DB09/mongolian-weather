@@ -121,6 +121,11 @@ data class AirQuality(
     val sourceId: String = AirSourceId.OPEN_METEO.id,
     /** The chosen source, when it didn't answer and [sourceId] stood in for it. */
     val standInFor: String? = null,
+    /** Ozone, nitrogen dioxide, sulphur dioxide and carbon monoxide now, µg/m³ ([Pollutant]). */
+    val o3: Double? = null,
+    val no2: Double? = null,
+    val so2: Double? = null,
+    val co: Double? = null,
 )
 
 @Serializable

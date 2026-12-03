@@ -36,7 +36,7 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
     suspend fun fetchAir(place: Place): AirQuality? = parseAir(
         http.get(
             "https://air-quality-api.open-meteo.com/v1/air-quality?timezone=auto&timeformat=unixtime" +
-                "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10" +
+                "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide" +
                 "&hourly=us_aqi,pm2_5,pm10&forecast_hours=24",
         ),
     )
@@ -119,7 +119,7 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                 val value = r.hourly.usAqi.getOrNull(i) ?: return@mapNotNull null
                 AirHour(r.hourly.time[i], value.roundToInt(), r.hourly.pm25.getOrNull(i), r.hourly.pm10.getOrNull(i))
             }
-            return AirQuality(aqi.roundToInt(), c.pm25, c.pm10, hourly)
+            return AirQuality(aqi.roundToInt(), c.pm25, c.pm10, hourly, o3 = c.ozone, no2 = c.no2, so2 = c.so2, co = c.co)
         }
 
         fun parseSearch(body: String): List<Place> = decode<SearchDto>(body).results.map {
@@ -228,6 +228,10 @@ private data class AirCurrentDto(
     @SerialName("us_aqi") val usAqi: Double? = null,
     @SerialName("pm2_5") val pm25: Double? = null,
     val pm10: Double? = null,
+    val ozone: Double? = null,
+    @SerialName("nitrogen_dioxide") val no2: Double? = null,
+    @SerialName("sulphur_dioxide") val so2: Double? = null,
+    @SerialName("carbon_monoxide") val co: Double? = null,
 )
 
 @Serializable

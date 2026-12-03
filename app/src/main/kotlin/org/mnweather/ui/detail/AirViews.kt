@@ -1,5 +1,16 @@
 package org.mnweather.ui.detail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.CornerRadius
+import org.mnweather.data.Pollutant
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,5 +104,93 @@ private fun Gauge(aqi: Int, modifier: Modifier) {
         val endY = c.y + r * sin(Math.toRadians(start.toDouble())).toFloat() + width
         drawText(low, topLeft = Offset(c.x - r * 0.72f - low.size.width / 2, endY))
         drawText(high, topLeft = Offset(c.x + r * 0.72f - high.size.width / 2, endY))
+    }
+}
+
+/**
+ * Each pollutant the source gives, as Breezy Weather lists them: its symbol and name, the amount now, and a bar
+ * against the WHO guideline. The bar's track is four times the guideline, with a tick at the guideline itself;
+ * its colour follows how many times over the guideline the amount is ([Pollutant.band]).
+ */
+@Composable
+internal fun PollutantsCard(air: AirQuality) {
+    val s = LocalStrings.current
+    val present = Pollutant.entries.mapNotNull { p -> p.amountIn(air)?.let { p to it } }
+    if (present.isEmpty()) return
+    DetailCard(s.pollutants) {
+        present.forEach { (p, amount) ->
+            if (sideways()) PollutantColumn(p, amount, s.pollutantNames[p.ordinal]) else PollutantRow(p, amount, s.pollutantNames[p.ordinal])
+        }
+        ScriptText(s.pollutantsNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** "2.1 × WHO guideline", with one decimal below 10 and none above. */
+private fun timesText(ratio: Double, s: org.mnweather.i18n.Strings): String =
+    (if (ratio < 10) "%.1f".format(java.util.Locale.ROOT, ratio) else "%.0f".format(java.util.Locale.ROOT, ratio)) + s.whoTimes
+
+private fun amountText(ugm3: Double): String = "${ugm3.roundToInt()} µg/m³"
+
+@Composable
+private fun PollutantRow(p: Pollutant, amount: Double, name: String) {
+    val s = LocalStrings.current
+    val ratio = p.ratio(amount)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Text(p.symbol, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(8.dp))
+            ScriptText(
+                name,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(amountText(amount), style = MaterialTheme.typography.bodyMedium)
+        }
+        GuidelineBar(ratio, Modifier.fillMaxWidth().height(10.dp), horizontal = true)
+        ScriptText(timesText(ratio, s), style = MaterialTheme.typography.labelSmall, color = AqiStops[Pollutant.band(ratio)])
+    }
+}
+
+/** Sideways the page runs left to right, so each pollutant is a column with an upright bar. */
+@Composable
+private fun PollutantColumn(p: Pollutant, amount: Double, name: String) {
+    val s = LocalStrings.current
+    val ratio = p.ratio(amount)
+    Column(
+        Modifier.fillMaxHeight().width(72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(p.symbol, style = MaterialTheme.typography.titleMedium)
+        Text(amountText(amount), style = MaterialTheme.typography.labelSmall)
+        GuidelineBar(ratio, Modifier.width(10.dp).weight(1f), horizontal = false)
+        ScriptText(timesText(ratio, s), style = MaterialTheme.typography.labelSmall, color = AqiStops[Pollutant.band(ratio)])
+        ScriptText(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Track up to four times the guideline, filled to the amount, with a tick at the guideline. */
+@Composable
+private fun GuidelineBar(ratio: Double, modifier: Modifier, horizontal: Boolean) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val tick = MaterialTheme.colorScheme.onSurface
+    val fill = AqiStops[Pollutant.band(ratio)]
+    Canvas(modifier) {
+        val thick = if (horizontal) size.height else size.width
+        val long = if (horizontal) size.width else size.height
+        val corner = CornerRadius(thick / 2)
+        drawRoundRect(track, cornerRadius = corner)
+        val filled = (long * (ratio / 4).coerceIn(0.0, 1.0).toFloat()).coerceAtLeast(thick)
+        if (horizontal) {
+            drawRoundRect(fill, size = Size(filled, thick), cornerRadius = corner)
+            val x = long / 4
+            drawLine(tick, Offset(x, -3.dp.toPx()), Offset(x, thick + 3.dp.toPx()), 2.dp.toPx())
+        } else {
+            drawRoundRect(fill, topLeft = Offset(0f, long - filled), size = Size(thick, filled), cornerRadius = corner)
+            val y = long - long / 4
+            drawLine(tick, Offset(-3.dp.toPx(), y), Offset(thick + 3.dp.toPx(), y), 2.dp.toPx())
+        }
     }
 }
