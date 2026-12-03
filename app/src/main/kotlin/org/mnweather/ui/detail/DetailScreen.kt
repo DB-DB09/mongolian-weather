@@ -214,7 +214,7 @@ private fun AirDetail(w: WeatherData) {
     val s = LocalStrings.current
     val air = w.air ?: return
     val level = aqiLevel(air.usAqi)
-    Summary(air.usAqi.toString(), s.aqiLevels[level], s.aqiAdvice[level], AqiStops[level])
+    AqiGauge(air)
     // Say where the reading came from when it isn't the usual model.
     when {
         air.standInFor != null -> DetailCard { ScriptText(s.airStandIn, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
