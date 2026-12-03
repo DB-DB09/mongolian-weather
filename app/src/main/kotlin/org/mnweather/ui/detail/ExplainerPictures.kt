@@ -1,5 +1,9 @@
 package org.mnweather.ui.detail
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import org.mnweather.R
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -193,44 +197,35 @@ private fun DrawScope.drawTorso(c: Offset, r: Float, color: Color) {
 }
 
 /**
- * A hair seen end on, cut across, with particles drawn to the same scale inside it: one PM10 particle, and a row
- * of PM2.5 particles from edge to edge. A hair is about 50–70 µm across (US EPA), drawn here at 70 µm, so 28
- * particles of 2.5 µm span it. The key beside it says what each is and where it comes from.
+ * The US EPA's well-known picture of particle sizes (a hair, fine beach sand, PM10 and PM2.5; a US government work,
+ * in the public domain), credited under it. Its labels are English, so a key in the page's language follows,
+ * coloured as in the picture, then how far each size gets into the body.
  */
 @Composable
 private fun ParticleSizes(s: Strings) {
-    val hair = Color(0xFF7A5A3C)
-    val dust = Color(0xFFE0B477)
-    val smoke = Color(0xFFB9BCC8)
+    val hair = Color(0xFFB9B4AC)
+    val sand = Color(0xFFD9A441)
+    val dust = Color(0xFF4F8FE8)
+    val smoke = Color(0xFFE0455C)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Canvas(
-                Modifier
-                    .size(150.dp)
-                    .semantics { contentDescription = "${s.humanHair} 70 µm, PM10 10 µm, PM2.5 2.5 µm. ${s.pmAcross}" },
-            ) {
-                val perMicron = size.width / 70f
-                val c = center
-                // The hair, cut across: a darker rim around the inside.
-                drawCircle(hair, size.width / 2, c)
-                drawCircle(Color.Black.copy(alpha = 0.18f), size.width / 2, c, style = Stroke(3.dp.toPx()))
-                drawCircle(Color.White.copy(alpha = 0.06f), size.width * 0.36f, c)
-                // 28 PM2.5 particles side by side, edge to edge across the middle.
-                val r25 = 2.5f * perMicron / 2
-                for (k in 0 until 28) {
-                    drawCircle(smoke, r25 * 0.9f, Offset(r25 * (2 * k + 1), c.y))
-                }
-                // One PM10 particle above them.
-                drawCircle(dust, 10 * perMicron / 2, Offset(c.x, c.y - 22 * perMicron))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SizeKey(hair, "${s.humanHair} · 50–70 µm", null, 14.dp)
-                SizeKey(dust, "PM10 · 10 µm", s.pm10Kind, 10.dp)
-                SizeKey(smoke, "PM2.5 · 2.5 µm", s.pm25Kind, 6.dp)
-            }
+        Image(
+            painterResource(R.drawable.epa_pm_sizes),
+            contentDescription = "${s.humanHair} 50–70 µm, ${s.beachSand} 90 µm, PM10 10 µm, PM2.5 2.5 µm",
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White)
+                .padding(6.dp),
+            contentScale = ContentScale.FillWidth,
+        )
+        Text(s.epaCredit, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SizeKey(sand, "${s.beachSand} · 90 µm", null, 14.dp)
+            SizeKey(hair, "${s.humanHair} · 50–70 µm", null, 12.dp)
+            SizeKey(dust, "PM10 · 10 µm", s.pm10Kind, 9.dp)
+            SizeKey(smoke, "PM2.5 · 2.5 µm", s.pm25Kind, 6.dp)
         }
         Text(s.pmAcross, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-        Text(s.toScale, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         HowDeep(s, dust, smoke)
     }

@@ -70,9 +70,11 @@ data class Strings(
     val humanHair: String,
     /** Under the particle sizes picture. */
     val pmAcross: String,
+    val beachSand: String,
+    /** Credit under the US EPA's particle size picture. */
+    val epaCredit: String,
     val pm10Kind: String,
     val pm25Kind: String,
-    val toScale: String,
     val pmDepthTitle: String,
     /** Nose and throat, airways, deep in the lungs, blood. */
     val pmDepthZones: List<String>,
@@ -234,7 +236,8 @@ data class Strings(
 private const val CREDITS =
     "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather, NAMEM (weather.gov.mn). " +
         "Source design informed by Breezy Weather (LGPL-3.0). " +
-        "Font: Noto Sans Mongolian (SIL OFL 1.1)."
+        "Font: Noto Sans Mongolian (SIL OFL 1.1). " +
+        "Particle size picture: US EPA (public domain)."
 
 val Cyrillic = Strings(
     lang = AppLang.CYRILLIC,
@@ -290,9 +293,10 @@ val Cyrillic = Strings(
     minuteUnit = "мин",
     humanHair = "Хүний үс",
     pmAcross = "Үсний зузаанд PM2.5 тоосонцор 28 ширхэг зэрэгцэн багтана.",
+    beachSand = "Далайн эргийн нарийн элс",
+    epaCredit = "Зураг: АНУ-ын Байгаль орчныг хамгаалах агентлаг (US EPA)",
     pm10Kind = "тоос шороо, цэцгийн тоос",
     pm25Kind = "утаа, тортог",
-    toScale = "Бүгдийг ижил масштабаар зурсан.",
     pmDepthTitle = "Хэр гүн нэвтэрдэг вэ",
     pmDepthZones = listOf("Хамар, хоолой", "Амьсгалын зам", "Уушгины гүн", "Цус"),
     pressureHigh = "Өндөр даралт",
@@ -507,9 +511,10 @@ val Traditional = Cyrillic.copy(
     // Draft.
     humanHair = "ᠬᠦᠮᠦᠨ ᠦ ᠦᠰᠦ",
     pmAcross = "ᠦᠰᠦᠨ ᠦ ᠵᠤᠵᠠᠭᠠᠨ ᠳᠤ PM2.5 ᠲᠣᠭᠣᠰᠣᠨᠴᠣᠷ 28 ᠰᠢᠷᠬᠡᠭ ᠵᠡᠷᠭᠡᠴᠡᠨ ᠪᠠᠭᠲᠠᠨ᠎ᠠ᠃",
+    beachSand = "ᠳᠠᠯᠠᠢ ᠶᠢᠨ ᠡᠷᠭᠡ ᠶᠢᠨ ᠨᠠᠷᠢᠨ ᠡᠯᠡᠰᠦ",
+    epaCredit = "ᠵᠢᠷᠤᠭ: US EPA",
     pm10Kind = "ᠲᠣᠭᠣᠰᠣ ᠱᠢᠷᠣᠢ᠂ ᠴᠡᠴᠡᠭ ᠦᠨ ᠲᠣᠭᠣᠰᠣ",
     pm25Kind = "ᠤᠲᠤᠭ᠎ᠠ᠂ ᠬᠣᠭ",
-    toScale = "ᠪᠦᠬᠦ ᠶᠢ ᠢᠵᠢᠯ ᠮᠠᠰᠰᠲᠠᠪ ᠢᠶᠠᠷ ᠵᠢᠷᠤᠭᠰᠠᠨ᠃",
     pmDepthTitle = "ᠬᠡᠷ ᠭᠦᠨ ᠨᠡᠪᠲᠡᠷᠡᠳᠡᠭ ᠪᠤᠢ",
     pmDepthZones = listOf("ᠬᠠᠮᠠᠷ᠂ ᠬᠣᠭᠣᠯᠠᠢ", "ᠠᠮᠢᠰᠬᠤᠯ ᠤᠨ ᠵᠠᠮ", "ᠡᠭᠦᠰᠬᠡ ᠶᠢᠨ ᠭᠦᠨ", "ᠴᠢᠰᠤ"),
     // Drafts.
@@ -740,9 +745,10 @@ val English = Strings(
     minuteUnit = "min",
     humanHair = "Human hair",
     pmAcross = "28 PM2.5 particles side by side are as wide as one hair.",
+    beachSand = "Fine beach sand",
+    epaCredit = "Image: US Environmental Protection Agency (EPA)",
     pm10Kind = "dust, pollen",
     pm25Kind = "smoke, soot",
-    toScale = "All drawn to the same scale.",
     pmDepthTitle = "How far they get in",
     pmDepthZones = listOf("Nose and throat", "Airways", "Deep in the lungs", "Blood"),
     pressureHigh = "High pressure",
