@@ -42,6 +42,10 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.mnweather.data.Day
+import org.mnweather.data.Hour
+import org.mnweather.data.hoursOn
+import org.mnweather.ui.home.HourCells
+import java.time.Instant
 import org.mnweather.data.WeatherData
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
@@ -77,7 +81,8 @@ fun WeekScreen(weather: WeatherData?, selected: Int, onSelect: (Int) -> Unit, on
         val zone = w.zone()
         DetailLayout {
             DetailCard { WeekTrend(w.daily, zone, index, onSelect) }
-            DayDetails(w.daily[index], zone)
+            val day = w.daily[index]
+            DayDetails(day, zone, w.hoursOn(Instant.ofEpochSecond(day.epochSec).atZone(zone).toLocalDate()))
             AboutLink(s.precipitation) { about = Topic.PRECIPITATION }
             AboutLink(s.coldAndHeat) { about = Topic.COLD_HEAT }
         }
@@ -162,7 +167,7 @@ private fun shortDayName(epochSec: Long, zone: ZoneId, s: org.mnweather.i18n.Str
     dayName(epochSec, zone, s).let { if (s.lang == org.mnweather.data.AppLang.ENGLISH && it != s.today) it.take(3) else it }
 
 @Composable
-private fun DayDetails(d: Day, zone: ZoneId) {
+private fun DayDetails(d: Day, zone: ZoneId, hours: List<Hour>) {
     val s = LocalStrings.current
     val units = LocalUnits.current
     Summary(
@@ -170,6 +175,17 @@ private fun DayDetails(d: Day, zone: ZoneId) {
         "${dayName(d.epochSec, zone, s)} · ${s.conditions.getValue(d.condition)}",
         null,
     )
+    // That day hour by hour, as on the home screen. Hidden past the last forecast hour.
+    if (hours.isNotEmpty()) {
+        DetailCard(s.hourly) {
+            // Sideways the whole page scrolls, so the hours sit in one row without their own scrolling.
+            if (sideways()) {
+                Row { HourCells(hours, zone) }
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(hours, zone) }
+            }
+        }
+    }
     DetailCard {
         if (d.feelsMaxC != null && d.feelsMinC != null) {
             InfoRow(s.feelsLike, "${units.tempText(d.feelsMaxC)} / ${units.tempText(d.feelsMinC)}")
