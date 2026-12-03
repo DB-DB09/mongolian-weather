@@ -1,6 +1,8 @@
 package org.mnweather.ui.detail
 
 import org.mnweather.ui.text.sideways
+import org.mnweather.ui.text.SharedHeightLabel
+import org.mnweather.ui.text.rememberSharedHeight
 import org.mnweather.ui.precipText
 import org.mnweather.ui.windText
 import org.mnweather.ui.LocalUnits
@@ -103,6 +105,7 @@ private fun WeekTrend(days: List<Day>, zone: ZoneId, selected: Int, onSelect: (I
     val valueStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
     val chosen = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
     val shape = LocalDesign.current.option
+    val nameHeight = rememberSharedHeight()
     val row: @Composable () -> Unit = {
         days.forEachIndexed { i, d ->
             Column(
@@ -118,7 +121,9 @@ private fun WeekTrend(days: List<Day>, zone: ZoneId, selected: Int, onSelect: (I
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ScriptText(shortDayName(d.epochSec, zone, s), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                SharedHeightLabel(nameHeight) {
+                    ScriptText(shortDayName(d.epochSec, zone, s), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
                 Spacer(Modifier.height(6.dp))
                 ConditionIcon(d.condition, true, Modifier.size(30.dp))
                 Canvas(Modifier.fillMaxWidth().height(150.dp)) {

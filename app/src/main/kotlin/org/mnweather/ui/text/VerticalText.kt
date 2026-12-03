@@ -1,5 +1,13 @@
 package org.mnweather.ui.text
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
@@ -174,3 +182,24 @@ fun downwardScript(): Boolean = LocalStrings.current.vertical && !LocalSideways.
 @Composable
 @ReadOnlyComposable
 fun sideways(): Boolean = LocalStrings.current.vertical && LocalSideways.current
+
+/**
+ * The tallest of a row of labels. In vertical script a label's height depends on its length ("now" against
+ * "20:00", or one day name against another), which would shift whatever sits under each label and break a
+ * line drawn across the columns. Each label reports its height here and is given the tallest one.
+ */
+class SharedHeight {
+    var px by mutableIntStateOf(0)
+}
+
+@Composable
+fun rememberSharedHeight(): SharedHeight = remember { SharedHeight() }
+
+/** A label that takes the tallest height of its row ([SharedHeight]), sitting at the bottom of that space. */
+@Composable
+fun SharedHeightLabel(height: SharedHeight, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    Box(Modifier.heightIn(min = with(density) { height.px.toDp() }), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.onSizeChanged { if (it.height > height.px) height.px = it.height }) { content() }
+    }
+}

@@ -84,6 +84,8 @@ import org.mnweather.data.displayName
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
 import org.mnweather.data.nextHours
+import org.mnweather.ui.text.SharedHeightLabel
+import org.mnweather.ui.text.rememberSharedHeight
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
 import org.mnweather.i18n.aqiLevel
@@ -540,14 +542,17 @@ internal fun HourCells(hours: List<Hour>, zone: ZoneId) {
 
     val anyRain = hours.any { (it.precipPct ?: 0) > 0 }
     val nowSec = LocalNowMillis.current / 1000
+    val labelHeight = rememberSharedHeight()
     hours.forEachIndexed { i, h ->
         Column(Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            ScriptText(
-                h.label(zone, s, nowSec),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            SharedHeightLabel(labelHeight) {
+                ScriptText(
+                    h.label(zone, s, nowSec),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             ConditionIcon(h.condition, h.isDay, Modifier.size(32.dp).semantics {
                 contentDescription = s.conditions.getValue(h.condition)
