@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                 LocalStrings provides stringsFor(state.settings.lang),
                 LocalUnits provides state.settings.units,
                 LocalSideways provides (state.settings.scriptLayout == ScriptLayout.SIDEWAYS),
+                org.mnweather.ui.detail.LocalAirChart provides state.settings.airChart,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             ) {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -147,6 +148,7 @@ class MainActivity : ComponentActivity() {
                             onNowSource = vm::setNowSource,
                             onOpenUnits = { screen = Screen.UNITS },
                             onScriptLayout = vm::setScriptLayout,
+                            onAirChart = vm::setAirChart,
                             onAccuKey = vm::setAccuKey,
                             onRestartSetup = {
                                 screen = Screen.HOME

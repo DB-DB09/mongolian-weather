@@ -753,6 +753,7 @@ fun SettingsScreen(
     onNowSource: (NowSourceId) -> Unit,
     onOpenUnits: () -> Unit,
     onScriptLayout: (ScriptLayout) -> Unit,
+    onAirChart: (org.mnweather.data.AirChartStyle) -> Unit,
     onAccuKey: (String) -> Unit,
     onRestartSetup: () -> Unit,
     onBack: () -> Unit,
@@ -776,6 +777,16 @@ fun SettingsScreen(
             Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
             Section(s.design) { DesignChoices(settings, onDesign) }
             Section(s.units) { UnitsRow(settings.units, onOpenUnits) }
+            Section(s.charts) {
+                OptionGroup {
+                    listOf(
+                        Triple(org.mnweather.data.AirChartStyle.LINE, s.airChartLine, s.airChartLineDesc),
+                        Triple(org.mnweather.data.AirChartStyle.BARS, s.airChartBars, s.airChartBarsDesc),
+                    ).forEach { (value, name, desc) ->
+                        Option(settings.airChart == value, { onAirChart(value) }, OptionModifier()) { Titled(name, desc) }
+                    }
+                }
+            }
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.nowSource) { NowSourceChoices(settings.nowSource, onNowSource) }
             Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }

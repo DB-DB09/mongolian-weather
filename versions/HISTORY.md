@@ -69,6 +69,7 @@
 | v0.24.5.1-hair-to-scale | 2026-12-03 | Particle sizes 1: the hair drawn end on with one PM10 and a row of 28 PM2.5 particles inside it, to scale, with a key. 90 tests. Before/after screenshots. |
 | v0.24.5.2-how-deep-they-go | 2026-12-03 | Particle sizes 2: a diagram of how far PM10 and PM2.5 get into the body (nose and throat → airways → lungs → blood); compact pollutant rows in scroll-down traditional script. Feature 0.24.5 complete. 90 tests. Released (0.24.5.2, code 61). Screenshots included. |
 | v0.24.6.1-air-line-chart | 2026-12-03 | Air chart 1: the air quality 24-hour chart is a line like the temperature's, coloured by AQI level. 90 tests. Before/after screenshots. |
+| v0.24.6.2-chart-setting | 2026-12-03 | Air chart 2: a Charts section in Settings to choose the air quality chart style, Line (default) or Bars. Feature 0.24.6 complete. 90 tests. Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`

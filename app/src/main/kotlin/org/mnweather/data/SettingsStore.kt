@@ -27,6 +27,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         airSource = enumOr(prefs.getString(KEY_AIR_SOURCE, null), AirSourceId.OPEN_METEO),
         nowSource = enumOr(prefs.getString(KEY_NOW_SOURCE, null), NowSourceId.FORECAST),
         scriptLayout = enumOr(prefs.getString(KEY_SCRIPT_LAYOUT, null), ScriptLayout.SIDEWAYS),
+        airChart = enumOr(prefs.getString(KEY_AIR_CHART, null), AirChartStyle.LINE),
         units = Units(
             temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS),
             wind = enumOr(prefs.getString(KEY_WIND_UNIT, null), WindUnit.MS),
@@ -50,6 +51,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_AIR_SOURCE, s.airSource.name)
         putString(KEY_NOW_SOURCE, s.nowSource.name)
         putString(KEY_SCRIPT_LAYOUT, s.scriptLayout.name)
+        putString(KEY_AIR_CHART, s.airChart.name)
         putString(KEY_TEMP_UNIT, s.units.temp.name)
         putString(KEY_WIND_UNIT, s.units.wind.name)
         putString(KEY_PRESSURE_UNIT, s.units.pressure.name)
@@ -105,6 +107,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_AIR_SOURCE = "air_source"
         const val KEY_NOW_SOURCE = "now_source"
         const val KEY_SCRIPT_LAYOUT = "script_layout"
+        const val KEY_AIR_CHART = "air_chart"
         const val KEY_TEMP_UNIT = "temp_unit"
         const val KEY_WIND_UNIT = "wind_unit"
         const val KEY_PRESSURE_UNIT = "pressure_unit"

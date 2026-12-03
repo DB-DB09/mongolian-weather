@@ -221,6 +221,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Traditional script's page layout; only the screens change. */
     fun setScriptLayout(layout: ScriptLayout) = edit { it.copy(scriptLayout = layout) }
+    fun setAirChart(style: org.mnweather.data.AirChartStyle) = edit { it.copy(airChart = style) }
 
     /** Display units only: nothing is fetched again. The widgets are redrawn in the new units. */
     fun setUnits(units: Units) {
