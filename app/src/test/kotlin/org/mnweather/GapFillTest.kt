@@ -85,4 +85,29 @@ class GapFillTest {
         assertEquals("Open-Meteo", line.second)
         assert(line.first.startsWith("Feels like, Humidity, Pressure")) { line.first }
     }
+
+    /** Open-Meteo's hours for two days, as it now sends them. */
+    private val openMeteoTwoDays = openMeteo.copy(hourly = (0 until 48).map { i -> Hour(t0 + i * 3600, -15.0, Condition.CLEAR, false) })
+
+    @Test
+    fun hoursAfterTheSourcesLastOneComeFromOpenMeteo() {
+        val w = GapFill.fill(namem, openMeteoTwoDays)
+        // NAMEM's two 3-hour blocks stay; its last one covers 00:00 to 03:00, so Open-Meteo starts at 03:00.
+        assertEquals(Condition.SNOW, w.hourly[0].condition)
+        assertEquals(Condition.CLOUDY, w.hourly[1].condition)
+        assertEquals(t0 + 6 * 3600, w.hourly[2].epochSec)
+        assertEquals(Condition.CLEAR, w.hourly[2].condition)
+        assertEquals(t0 + 47 * 3600, w.hourly.last().epochSec)
+        assertEquals(2 + 42, w.hourly.size)
+        assert(FillPart.HOURS.name in w.filledParts)
+        val line = dataFromLines(w, stringsFor(AppLang.ENGLISH))[1]
+        assert(line.first.endsWith("Later hours")) { line.first }
+    }
+
+    @Test
+    fun noLaterHoursWhenTheSourceReachesAsFar() {
+        val w = GapFill.fill(namem, openMeteo) // Open-Meteo's 6 hours end before NAMEM's last block does
+        assertEquals(2, w.hourly.size)
+        assert(FillPart.HOURS.name !in w.filledParts)
+    }
 }

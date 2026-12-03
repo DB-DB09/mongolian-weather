@@ -3,7 +3,7 @@ package org.mnweather.data
 import java.time.Instant
 
 /** A kind of value that can be filled in from another source. Names are stored in [WeatherData.filledParts]. */
-enum class FillPart { FEELS_LIKE, HUMIDITY, PRESSURE, WIND, UV, VISIBILITY, PRECIPITATION, SUN }
+enum class FillPart { FEELS_LIKE, HUMIDITY, PRESSURE, WIND, UV, VISIBILITY, PRECIPITATION, SUN, HOURS }
 
 /**
  * Like Breezy Weather: when the chosen source has no value for something (NAMEM gives no
@@ -51,6 +51,13 @@ object GapFill {
             )
         }
 
+        // Whole hours after the chosen source's last one (AccuWeather gives 12, NAMEM a few days), so every
+        // day page has hours. They start where the last step ends: three hours on for NAMEM's blocks.
+        val last = main.hourly.lastOrNull()
+        val step = main.hourly.takeLast(2).let { if (it.size == 2) it[1].epochSec - it[0].epochSec else 3600L }
+        val later = extra.hourly.filter { last == null || it.epochSec >= last.epochSec + step }
+        if (later.isNotEmpty()) filled += FillPart.HOURS
+
         // Days line up by calendar date in the place's own time zone.
         val zone = main.zone()
         val extraZone = extra.zone()
@@ -73,7 +80,7 @@ object GapFill {
         if (filled.isEmpty()) return main
         return main.copy(
             current = current,
-            hourly = hourly,
+            hourly = hourly + later,
             daily = daily,
             filledFrom = extra.sourceId,
             filledParts = FillPart.entries.filter { it in filled }.map { it.name },

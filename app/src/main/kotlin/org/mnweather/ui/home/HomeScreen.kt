@@ -459,6 +459,7 @@ private fun FillPart.label(s: Strings): String = when (this) {
     FillPart.VISIBILITY -> s.visibility
     FillPart.PRECIPITATION -> s.precipitation
     FillPart.SUN -> s.sunrise
+    FillPart.HOURS -> s.laterHours
 }
 
 @Composable
