@@ -180,6 +180,9 @@ enum class AppTheme { OLED, DARK, LIGHT }
  */
 enum class ScriptLayout { SIDEWAYS, DOWN }
 
+/** How the air quality page draws the coming hours: a line like the temperature's, or bars. */
+enum class AirChartStyle { LINE, BARS }
+
 /** The look of the app. Some designs only make sense with one theme. */
 enum class DesignStyle {
     MATERIAL3, LINEAR, CARDBOARD, RETRO;

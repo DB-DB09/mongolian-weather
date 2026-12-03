@@ -38,6 +38,9 @@ import org.mnweather.ui.text.downwardScript
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** The air chart style chosen in Settings, provided by MainActivity. */
+val LocalAirChart = androidx.compose.runtime.staticCompositionLocalOf { org.mnweather.data.AirChartStyle.LINE }
+
 /** The gauge runs from 0 to this; anything higher fills it. 301+ is "hazardous" on the US scale. */
 private const val GAUGE_TOP = 300.0
 

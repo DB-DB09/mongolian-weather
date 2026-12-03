@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import org.mnweather.data.AirSourceId
+import org.mnweather.data.AirChartStyle
 import org.mnweather.data.AppLang
 import org.mnweather.i18n.Topic
 import org.mnweather.i18n.explainer
@@ -225,7 +226,8 @@ private fun AirDetail(w: WeatherData) {
     if (air.hourly.isNotEmpty()) ChartCard(
         points = air.hourly.map { ChartPoint(it.epochSec, it.usAqi.toDouble()) },
         zone = w.zone(),
-        bars = true,
+        // A line like the temperature's by default; bars can be chosen in Settings.
+        bars = LocalAirChart.current == AirChartStyle.BARS,
         minTop = 100.0,
         format = { it.roundToInt().toString() },
         colorFor = { AqiStops[aqiLevel(it.roundToInt())] },
@@ -522,12 +524,25 @@ private fun HourChart(
                 )
             }
         } else {
-            val path = Path()
-            points.forEachIndexed { i, p ->
-                if (i == 0) path.moveTo(centers[i], y(p.value)) else path.lineTo(centers[i], y(p.value))
+            if (colorFor == null) {
+                val path = Path()
+                points.forEachIndexed { i, p ->
+                    if (i == 0) path.moveTo(centers[i], y(p.value)) else path.lineTo(centers[i], y(p.value))
+                }
+                drawPath(path, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                points.forEachIndexed { i, p -> drawCircle(line, 3.dp.toPx(), Offset(centers[i], y(p.value))) }
+            } else {
+                // Each stretch of the line, and each point, in the colour of its level (air quality's bands).
+                for (i in 0 until points.size - 1) {
+                    val a = Offset(centers[i], y(points[i].value))
+                    val b = Offset(centers[i + 1], y(points[i + 1].value))
+                    drawLine(colorFor(maxOf(points[i].value, points[i + 1].value)), a, b, 2.5.dp.toPx(), StrokeCap.Round)
+                }
+                points.forEachIndexed { i, p ->
+                    drawCircle(track, 5.dp.toPx(), Offset(centers[i], y(p.value)))
+                    drawCircle(colorFor(p.value), 3.5.dp.toPx(), Offset(centers[i], y(p.value)))
+                }
             }
-            drawPath(path, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            points.forEachIndexed { i, p -> drawCircle(line, 3.dp.toPx(), Offset(centers[i], y(p.value))) }
         }
 
         points.forEachIndexed { i, p ->
