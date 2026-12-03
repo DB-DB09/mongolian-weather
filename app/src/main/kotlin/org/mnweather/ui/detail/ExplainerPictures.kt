@@ -1,5 +1,6 @@
 package org.mnweather.ui.detail
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Canvas
@@ -230,6 +231,70 @@ private fun ParticleSizes(s: Strings) {
         }
         Text(s.pmAcross, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
         Text(s.toScale, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        HowDeep(s, dust, smoke)
+    }
+}
+
+/**
+ * How far each size gets into the body, top to bottom: PM10 is mostly stopped in the nose, throat and upper
+ * airways; PM2.5 reaches deep into the lungs and can pass into the blood (US EPA, WHO).
+ */
+@Composable
+private fun HowDeep(s: Strings, dust: Color, smoke: Color) {
+    val zoneHeight = 40.dp
+    val gap = 4.dp
+    val trackWidth = 64.dp
+    val deep = Color(0xFFD9534F)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(s.pmDepthTitle, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Spacer(Modifier.weight(1f))
+            listOf("PM10" to dust, "PM2.5" to smoke).forEach { (name, color) ->
+                Box(Modifier.width(trackWidth), contentAlignment = Alignment.Center) {
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = color)
+                }
+            }
+        }
+        Row {
+            // The zones, redder the deeper they are.
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+                s.pmDepthZones.forEachIndexed { i, zone ->
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(zoneHeight)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(deep.copy(alpha = 0.12f + 0.12f * i))
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { Text(zone, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+            // An arrow per particle size, ending in the deepest zone it reaches.
+            Canvas(
+                Modifier
+                    .width(trackWidth * 2)
+                    .height(zoneHeight * 4 + gap * 3)
+                    .semantics { contentDescription = "PM10: ${s.pmDepthZones[1]}. PM2.5: ${s.pmDepthZones[3]}." },
+            ) {
+                fun middleOf(zone: Int) = (zoneHeight * zone + gap * zone + zoneHeight / 2).toPx()
+                fun arrow(x: Float, endZone: Int, color: Color) {
+                    val end = middleOf(endZone)
+                    val w = 4.dp.toPx()
+                    drawLine(color, Offset(x, 4.dp.toPx()), Offset(x, end - 8.dp.toPx()), w, StrokeCap.Round)
+                    val head = Path().apply {
+                        moveTo(x - 8.dp.toPx(), end - 12.dp.toPx())
+                        lineTo(x + 8.dp.toPx(), end - 12.dp.toPx())
+                        lineTo(x, end + 2.dp.toPx())
+                        close()
+                    }
+                    drawPath(head, color)
+                }
+                arrow((trackWidth / 2).toPx(), 1, dust)
+                arrow((trackWidth * 1.5f).toPx(), 3, smoke)
+            }
+        }
     }
 }
 

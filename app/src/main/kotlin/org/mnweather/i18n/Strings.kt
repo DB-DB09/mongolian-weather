@@ -73,6 +73,9 @@ data class Strings(
     val pm10Kind: String,
     val pm25Kind: String,
     val toScale: String,
+    val pmDepthTitle: String,
+    /** Nose and throat, airways, deep in the lungs, blood. */
+    val pmDepthZones: List<String>,
     /** Labels in the highs-and-lows picture. */
     val pressureHigh: String,
     val pressureLow: String,
@@ -284,6 +287,8 @@ val Cyrillic = Strings(
     pm10Kind = "тоос шороо, цэцгийн тоос",
     pm25Kind = "утаа, тортог",
     toScale = "Бүгдийг ижил масштабаар зурсан.",
+    pmDepthTitle = "Хэр гүн нэвтэрдэг вэ",
+    pmDepthZones = listOf("Хамар, хоолой", "Амьсгалын зам", "Уушгины гүн", "Цус"),
     pressureHigh = "Өндөр даралт",
     pressureLow = "Нам даралт",
     dewLevels = listOf("Хуурай, тав тухтай", "Наалдамхай", "Бүгчим, хүнд"),
@@ -494,6 +499,8 @@ val Traditional = Cyrillic.copy(
     pm10Kind = "ᠲᠣᠭᠣᠰᠣ ᠱᠢᠷᠣᠢ᠂ ᠴᠡᠴᠡᠭ ᠦᠨ ᠲᠣᠭᠣᠰᠣ",
     pm25Kind = "ᠤᠲᠤᠭ᠎ᠠ᠂ ᠬᠣᠭ",
     toScale = "ᠪᠦᠬᠦ ᠶᠢ ᠢᠵᠢᠯ ᠮᠠᠰᠰᠲᠠᠪ ᠢᠶᠠᠷ ᠵᠢᠷᠤᠭᠰᠠᠨ᠃",
+    pmDepthTitle = "ᠬᠡᠷ ᠭᠦᠨ ᠨᠡᠪᠲᠡᠷᠡᠳᠡᠭ ᠪᠤᠢ",
+    pmDepthZones = listOf("ᠬᠠᠮᠠᠷ᠂ ᠬᠣᠭᠣᠯᠠᠢ", "ᠠᠮᠢᠰᠬᠤᠯ ᠤᠨ ᠵᠠᠮ", "ᠡᠭᠦᠰᠬᠡ ᠶᠢᠨ ᠭᠦᠨ", "ᠴᠢᠰᠤ"),
     // Drafts.
     pressureHigh = "ᠥᠨᠳᠥᠷ ᠳᠠᠷᠤᠯᠲᠠ",
     pressureLow = "ᠨᠠᠮ ᠳᠠᠷᠤᠯᠲᠠ",
@@ -720,6 +727,8 @@ val English = Strings(
     pm10Kind = "dust, pollen",
     pm25Kind = "smoke, soot",
     toScale = "All drawn to the same scale.",
+    pmDepthTitle = "How far they get in",
+    pmDepthZones = listOf("Nose and throat", "Airways", "Deep in the lungs", "Blood"),
     pressureHigh = "High pressure",
     pressureLow = "Low pressure",
     dewLevels = listOf("Dry and comfortable", "Sticky", "Oppressive"),

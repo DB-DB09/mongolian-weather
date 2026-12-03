@@ -34,6 +34,7 @@ import org.mnweather.i18n.aqiLevel
 import org.mnweather.ui.home.AqiStops
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.text.sideways
+import org.mnweather.ui.text.downwardScript
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -126,8 +127,10 @@ internal fun PollutantsCard(air: AirQuality) {
 }
 
 /** "2.1 × WHO guideline", with one decimal below 10 and none above. */
-private fun timesText(ratio: Double, s: org.mnweather.i18n.Strings): String =
-    (if (ratio < 10) "%.1f".format(java.util.Locale.ROOT, ratio) else "%.0f".format(java.util.Locale.ROOT, ratio)) + s.whoTimes
+private fun timesText(ratio: Double, s: org.mnweather.i18n.Strings): String = ratioText(ratio) + s.whoTimes
+
+private fun ratioText(ratio: Double): String =
+    if (ratio < 10) "%.1f".format(java.util.Locale.ROOT, ratio) else "%.0f".format(java.util.Locale.ROOT, ratio)
 
 private fun amountText(ugm3: Double): String = "${ugm3.roundToInt()} µg/m³"
 
@@ -135,6 +138,22 @@ private fun amountText(ugm3: Double): String = "${ugm3.roundToInt()} µg/m³"
 private fun PollutantRow(p: Pollutant, amount: Double, name: String) {
     val s = LocalStrings.current
     val ratio = p.ratio(amount)
+    if (downwardScript()) {
+        // Vertical script down the page: the name stands upright beside the bar, and the ratio stays short
+        // ("0.8 × WHO"; the note under the list says what it means), so a row isn't stretched by vertical text.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ScriptText(name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Text(p.symbol, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(amountText(amount), style = MaterialTheme.typography.bodyMedium)
+                }
+                GuidelineBar(ratio, Modifier.fillMaxWidth().height(10.dp), horizontal = true)
+                Text(ratioText(ratio) + " × WHO", style = MaterialTheme.typography.labelSmall, color = AqiStops[Pollutant.band(ratio)])
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(p.symbol, style = MaterialTheme.typography.titleMedium)

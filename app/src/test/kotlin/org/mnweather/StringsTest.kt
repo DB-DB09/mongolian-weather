@@ -24,6 +24,8 @@ class StringsTest {
             assertEquals(8, s.compass.size)
             assertEquals(s.aqiLevels.size, s.aqiAdvice.size)
             assertEquals(s.uvLevels.size, s.uvAdvice.size)
+            assertEquals(6, s.pollutantNames.size)
+            assertEquals(4, s.pmDepthZones.size)
         }
     }
 

@@ -67,6 +67,7 @@
 | v0.24.4.1-aqi-gauge | 2026-12-03 | Air quality page 1: a Breezy Weather-style gauge (270° arc in the AQI bands, filled to the present index, number in the middle). 87 tests. Screenshot included. |
 | v0.24.4.2-pollutant-bars | 2026-12-03 | Air quality page 2: all six pollutants (PM2.5, PM10, O₃, NO₂, SO₂, CO) with bars against the WHO 2021 guideline, Breezy Weather style. Feature 0.24.4 complete. 90 tests. Screenshots included. |
 | v0.24.5.1-hair-to-scale | 2026-12-03 | Particle sizes 1: the hair drawn end on with one PM10 and a row of 28 PM2.5 particles inside it, to scale, with a key. 90 tests. Before/after screenshots. |
+| v0.24.5.2-how-deep-they-go | 2026-12-03 | Particle sizes 2: a diagram of how far PM10 and PM2.5 get into the body (nose and throat → airways → lungs → blood); compact pollutant rows in scroll-down traditional script. Feature 0.24.5 complete. 90 tests. Released (0.24.5.2, code 61). Screenshots included. |
 
 Each folder's VERSION_NOTES.md has the details. Each folder is a full copy of the project
 without build output. From v0.1.0 on, each one builds directly with `./gradlew assembleDebug`
