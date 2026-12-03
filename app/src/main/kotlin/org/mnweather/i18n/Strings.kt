@@ -68,6 +68,11 @@ data class Strings(
     val minuteUnit: String,
     /** Label in the particle-size picture. */
     val humanHair: String,
+    /** Under the particle sizes picture. */
+    val pmAcross: String,
+    val pm10Kind: String,
+    val pm25Kind: String,
+    val toScale: String,
     /** Labels in the highs-and-lows picture. */
     val pressureHigh: String,
     val pressureLow: String,
@@ -275,6 +280,10 @@ val Cyrillic = Strings(
     hourUnit = "ц",
     minuteUnit = "мин",
     humanHair = "Хүний үс",
+    pmAcross = "Үсний зузаанд PM2.5 тоосонцор 28 ширхэг зэрэгцэн багтана.",
+    pm10Kind = "тоос шороо, цэцгийн тоос",
+    pm25Kind = "утаа, тортог",
+    toScale = "Бүгдийг ижил масштабаар зурсан.",
     pressureHigh = "Өндөр даралт",
     pressureLow = "Нам даралт",
     dewLevels = listOf("Хуурай, тав тухтай", "Наалдамхай", "Бүгчим, хүнд"),
@@ -481,6 +490,10 @@ val Traditional = Cyrillic.copy(
     minuteUnit = "ᠮᠢᠨ",
     // Draft.
     humanHair = "ᠬᠦᠮᠦᠨ ᠦ ᠦᠰᠦ",
+    pmAcross = "ᠦᠰᠦᠨ ᠦ ᠵᠤᠵᠠᠭᠠᠨ ᠳᠤ PM2.5 ᠲᠣᠭᠣᠰᠣᠨᠴᠣᠷ 28 ᠰᠢᠷᠬᠡᠭ ᠵᠡᠷᠭᠡᠴᠡᠨ ᠪᠠᠭᠲᠠᠨ᠎ᠠ᠃",
+    pm10Kind = "ᠲᠣᠭᠣᠰᠣ ᠱᠢᠷᠣᠢ᠂ ᠴᠡᠴᠡᠭ ᠦᠨ ᠲᠣᠭᠣᠰᠣ",
+    pm25Kind = "ᠤᠲᠤᠭ᠎ᠠ᠂ ᠬᠣᠭ",
+    toScale = "ᠪᠦᠬᠦ ᠶᠢ ᠢᠵᠢᠯ ᠮᠠᠰᠰᠲᠠᠪ ᠢᠶᠠᠷ ᠵᠢᠷᠤᠭᠰᠠᠨ᠃",
     // Drafts.
     pressureHigh = "ᠥᠨᠳᠥᠷ ᠳᠠᠷᠤᠯᠲᠠ",
     pressureLow = "ᠨᠠᠮ ᠳᠠᠷᠤᠯᠲᠠ",
@@ -703,6 +716,10 @@ val English = Strings(
     hourUnit = "h",
     minuteUnit = "min",
     humanHair = "Human hair",
+    pmAcross = "28 PM2.5 particles side by side are as wide as one hair.",
+    pm10Kind = "dust, pollen",
+    pm25Kind = "smoke, soot",
+    toScale = "All drawn to the same scale.",
     pressureHigh = "High pressure",
     pressureLow = "Low pressure",
     dewLevels = listOf("Dry and comfortable", "Sticky", "Oppressive"),

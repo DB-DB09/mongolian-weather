@@ -1,5 +1,7 @@
 package org.mnweather.ui.detail
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -190,43 +192,57 @@ private fun DrawScope.drawTorso(c: Offset, r: Float, color: Color) {
 }
 
 /**
- * A hair beside a PM10 and a PM2.5 particle, all to the same scale: a hair is about 50–70 µm
- * across (US EPA), drawn here at 70 µm.
+ * A hair seen end on, cut across, with particles drawn to the same scale inside it: one PM10 particle, and a row
+ * of PM2.5 particles from edge to edge. A hair is about 50–70 µm across (US EPA), drawn here at 70 µm, so 28
+ * particles of 2.5 µm span it. The key beside it says what each is and where it comes from.
  */
 @Composable
 private fun ParticleSizes(s: Strings) {
-    val label = MaterialTheme.colorScheme.onSurface
     val hair = Color(0xFF7A5A3C)
-    val dust = Color(0xFFB08A5A)
-    val smoke = Color(0xFF6E6E78)
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(150.dp)
-            .semantics { contentDescription = "${s.humanHair} 70 µm, PM10 10 µm, PM2.5 2.5 µm" },
-    ) {
-        val perMicron = 1.6.dp.toPx()
-        val hairW = 70 * perMicron
-        // The hair runs top to bottom down the left, as if seen under a microscope.
-        drawRoundRect(hair, Offset(8.dp.toPx(), 0f), Size(hairW, size.height), CornerRadius(hairW / 3))
-        for (k in 0 until 6) {
-            val y = size.height * (k + 0.5f) / 6
-            drawLine(Color.Black.copy(alpha = 0.12f), Offset(8.dp.toPx(), y - 6.dp.toPx()), Offset(8.dp.toPx() + hairW, y + 4.dp.toPx()), 1.5f)
+    val dust = Color(0xFFE0B477)
+    val smoke = Color(0xFFB9BCC8)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Canvas(
+                Modifier
+                    .size(150.dp)
+                    .semantics { contentDescription = "${s.humanHair} 70 µm, PM10 10 µm, PM2.5 2.5 µm. ${s.pmAcross}" },
+            ) {
+                val perMicron = size.width / 70f
+                val c = center
+                // The hair, cut across: a darker rim around the inside.
+                drawCircle(hair, size.width / 2, c)
+                drawCircle(Color.Black.copy(alpha = 0.18f), size.width / 2, c, style = Stroke(3.dp.toPx()))
+                drawCircle(Color.White.copy(alpha = 0.06f), size.width * 0.36f, c)
+                // 28 PM2.5 particles side by side, edge to edge across the middle.
+                val r25 = 2.5f * perMicron / 2
+                for (k in 0 until 28) {
+                    drawCircle(smoke, r25 * 0.9f, Offset(r25 * (2 * k + 1), c.y))
+                }
+                // One PM10 particle above them.
+                drawCircle(dust, 10 * perMicron / 2, Offset(c.x, c.y - 22 * perMicron))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SizeKey(hair, "${s.humanHair} · 50–70 µm", null, 14.dp)
+                SizeKey(dust, "PM10 · 10 µm", s.pm10Kind, 10.dp)
+                SizeKey(smoke, "PM2.5 · 2.5 µm", s.pm25Kind, 6.dp)
+            }
         }
-        val textX = 8.dp.toPx() + hairW + 70.dp.toPx()
-        val rows = listOf(
-            Triple("${s.humanHair} · 50–70 µm", 0f, hair),
-            Triple("PM10 · 10 µm", 10 * perMicron / 2, dust),
-            Triple("PM2.5 · 2.5 µm", 2.5f * perMicron / 2, smoke),
-        )
-        rows.forEachIndexed { i, (text, r, c) ->
-            val y = size.height * (i + 0.5f) / rows.size
-            if (r > 0f) drawCircle(c, r, Offset(8.dp.toPx() + hairW + 35.dp.toPx(), y))
-            else drawLine(label.copy(alpha = 0.5f), Offset(8.dp.toPx() + hairW + 6.dp.toPx(), y), Offset(textX - 8.dp.toPx(), y), 1.5f)
-            val m = measurer.measure(text, style.copy(color = label))
-            drawText(m, topLeft = Offset(textX, y - m.size.height / 2f))
+        Text(s.pmAcross, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+        Text(s.toScale, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** One line of the particle key: a dot in the particle's colour, its name and size, and where it comes from. */
+@Composable
+private fun SizeKey(color: Color, title: String, from: String?, dot: androidx.compose.ui.unit.Dp) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.padding(top = 4.dp).size(14.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(dot).clip(CircleShape).background(color))
+        }
+        Column {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            from?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
