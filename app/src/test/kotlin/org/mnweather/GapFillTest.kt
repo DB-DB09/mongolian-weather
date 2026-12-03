@@ -52,19 +52,22 @@ class GapFillTest {
         assertEquals(Condition.SNOW, w.current.condition)
         assertEquals(40, w.hourly[0].precipPct)
         assertEquals(3.0, w.hourly[0].windMs!!, 0.0)
+        val block2 = w.hourly.single { it.epochSec == t0 + 3 * 3600 }
         assertEquals(-8.0, w.daily[0].maxC, 0.0)
         assertEquals(60, w.daily[0].precipPct)
         // What NAMEM lacked comes from Open-Meteo, for the same hour.
         assertEquals(1030.0, w.current.pressureHpa!!, 0.0)
         assertEquals(15.0, w.current.visibilityKm!!, 0.0)
         assertEquals(1029.0, w.hourly[0].pressureHpa!!, 0.0)
-        assertEquals(1032.0, w.hourly[1].pressureHpa!!, 0.0) // 3 hours later
-        assertEquals(75.0, w.hourly[1].humidityPct!!, 0.0)
+        assertEquals(1032.0, block2.pressureHpa!!, 0.0) // 3 hours later
+        assertEquals(75.0, block2.humidityPct!!, 0.0)
+        assertEquals(Condition.CLOUDY, block2.condition)
+        assertEquals(10, block2.precipPct)
         assertEquals(2.0, w.daily[0].uvMax!!, 0.0)
         assertEquals(t0 + 600, w.daily[0].sunriseSec)
         assertEquals("openmeteo", w.filledFrom)
         assertEquals(
-            listOf(FillPart.FEELS_LIKE, FillPart.HUMIDITY, FillPart.PRESSURE, FillPart.WIND, FillPart.UV, FillPart.VISIBILITY, FillPart.SUN).map { it.name },
+            listOf(FillPart.FEELS_LIKE, FillPart.HUMIDITY, FillPart.PRESSURE, FillPart.WIND, FillPart.UV, FillPart.VISIBILITY, FillPart.SUN, FillPart.HOURS).map { it.name },
             w.filledParts,
         )
         // The forecast is still NAMEM's.
@@ -90,24 +93,28 @@ class GapFillTest {
     private val openMeteoTwoDays = openMeteo.copy(hourly = (0 until 48).map { i -> Hour(t0 + i * 3600, -15.0, Condition.CLEAR, false) })
 
     @Test
-    fun hoursAfterTheSourcesLastOneComeFromOpenMeteo() {
+    fun everyHourIsThereWithTheSourcesOwnHoursKept() {
         val w = GapFill.fill(namem, openMeteoTwoDays)
-        // NAMEM's two 3-hour blocks stay; its last one covers 00:00 to 03:00, so Open-Meteo starts at 03:00.
+        // One entry per hour for both days, in order.
+        assertEquals((0 until 48).map { t0 + it * 3600 }, w.hourly.map { it.epochSec })
+        // NAMEM's two 3-hour blocks keep their own forecast; the hours between and after are Open-Meteo's.
         assertEquals(Condition.SNOW, w.hourly[0].condition)
-        assertEquals(Condition.CLOUDY, w.hourly[1].condition)
-        assertEquals(t0 + 6 * 3600, w.hourly[2].epochSec)
-        assertEquals(Condition.CLEAR, w.hourly[2].condition)
-        assertEquals(t0 + 47 * 3600, w.hourly.last().epochSec)
-        assertEquals(2 + 42, w.hourly.size)
+        assertEquals(-12.0, w.hourly[0].tempC, 0.0)
+        assertEquals(Condition.CLOUDY, w.hourly[3].condition)
+        assertEquals(-10.0, w.hourly[3].tempC, 0.0)
+        assertEquals(Condition.CLEAR, w.hourly[1].condition) // between the blocks
+        assertEquals(Condition.CLEAR, w.hourly[47].condition) // after NAMEM's last block
         assert(FillPart.HOURS.name in w.filledParts)
         val line = dataFromLines(w, stringsFor(AppLang.ENGLISH))[1]
-        assert(line.first.endsWith("Later hours")) { line.first }
+        assert(line.first.endsWith("Other hours")) { line.first }
     }
 
     @Test
-    fun noLaterHoursWhenTheSourceReachesAsFar() {
-        val w = GapFill.fill(namem, openMeteo) // Open-Meteo's 6 hours end before NAMEM's last block does
-        assertEquals(2, w.hourly.size)
-        assert(FillPart.HOURS.name !in w.filledParts)
+    fun hoursBeforeTheSourcesForecastStartsAreFilled() {
+        // NAMEM's forecast can start a few hours from now; the hours until then come from Open-Meteo.
+        val earlier = openMeteoTwoDays.copy(hourly = listOf(Hour(t0 - 3600, -9.0, Condition.CLEAR, false)) + openMeteoTwoDays.hourly)
+        val w = GapFill.fill(namem, earlier)
+        assertEquals(t0 - 3600, w.hourly.first().epochSec)
+        assertEquals(Condition.SNOW, w.hourly[1].condition) // then NAMEM's own block
     }
 }

@@ -51,12 +51,13 @@ object GapFill {
             )
         }
 
-        // Whole hours after the chosen source's last one (AccuWeather gives 12, NAMEM a few days), so every
-        // day page has hours. They start where the last step ends: three hours on for NAMEM's blocks.
-        val last = main.hourly.lastOrNull()
-        val step = main.hourly.takeLast(2).let { if (it.size == 2) it[1].epochSec - it[0].epochSec else 3600L }
-        val later = extra.hourly.filter { last == null || it.epochSec >= last.epochSec + step }
-        if (later.isNotEmpty()) filled += FillPart.HOURS
+        // Every hour of every day: hours the chosen source doesn't give at all are taken whole from the other
+        // source. That is the hours before its forecast starts (NAMEM's can start hours from now), between
+        // NAMEM's three-hour steps, and after its last hour (AccuWeather gives 12, NAMEM a few days). The
+        // source's own hours stay where they are. Hours that have ended are dropped later ([trimmedTo]).
+        val own = main.hourly.mapTo(HashSet()) { it.epochSec }
+        val other = extra.hourly.filter { it.epochSec !in own }
+        if (other.isNotEmpty()) filled += FillPart.HOURS
 
         // Days line up by calendar date in the place's own time zone.
         val zone = main.zone()
@@ -80,7 +81,7 @@ object GapFill {
         if (filled.isEmpty()) return main
         return main.copy(
             current = current,
-            hourly = hourly + later,
+            hourly = (hourly + other).sortedBy { it.epochSec },
             daily = daily,
             filledFrom = extra.sourceId,
             filledParts = FillPart.entries.filter { it in filled }.map { it.name },
