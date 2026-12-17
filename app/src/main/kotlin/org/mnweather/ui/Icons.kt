@@ -22,3 +22,19 @@ val MyLocationIcon: ImageVector = ImageVector.Builder(
     ).toNodes(),
     fill = SolidColor(Color.Black),
 ).build()
+
+/** Material's "map" glyph (Apache 2.0), which isn't in the core icon set. */
+val MapGlyph: ImageVector = ImageVector.Builder(
+    name = "Map",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(
+    pathData = PathParser().parsePathString(
+        "M20.5,3l-0.16,0.03L15,5.1L9,3L3.36,4.9c-0.21,0.07 -0.36,0.25 -0.36,0.48V20.5" +
+            "c0,0.28 0.22,0.5 0.5,0.5l0.16,-0.03L9,18.9l6,2.1l5.64,-1.9c0.21,-0.07 0.36,-0.25 0.36,-0.48V3.5" +
+            "c0,-0.28 -0.22,-0.5 -0.5,-0.5zM15,19l-6,-2.1V5l6,2.1V19z",
+    ).toNodes(),
+    fill = SolidColor(Color.Black),
+).build()

@@ -43,11 +43,13 @@ import org.mnweather.data.AppTheme
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.MainViewModel
+import org.mnweather.ui.MapViewModel
 import org.mnweather.ui.detail.Detail
 import org.mnweather.ui.detail.DetailScreen
 import org.mnweather.ui.detail.GuideScreen
 import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
+import org.mnweather.ui.map.MapScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.SearchScreen
 import org.mnweather.ui.settings.SettingsScreen
@@ -55,6 +57,7 @@ import org.mnweather.ui.theme.MnWeatherTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+    private val mapViewModel: MapViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App(vm: MainViewModel) {
         val state by vm.state.collectAsStateWithLifecycle()
+        val mapOverlay by mapViewModel.overlay.collectAsStateWithLifecycle()
         val theme = state.settings.theme
         LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppVisible() }
 
@@ -92,7 +96,7 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
+                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE || screen == Screen.MAP) {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
@@ -189,6 +193,11 @@ class MainActivity : ComponentActivity() {
                             },
                             onBack = { screen = Screen.HOME },
                         )
+                        shown == Screen.MAP -> MapScreen(
+                            place = state.settings.place,
+                            overlay = mapOverlay,
+                            onBack = { screen = Screen.HOME },
+                        )
                         else -> HomeScreen(
                             state = state,
                             onRefresh = { vm.refresh() },
@@ -206,6 +215,7 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.WEEK
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
+                            onOpenMap = { screen = Screen.MAP },
                         )
                     }
                     }
@@ -215,5 +225,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS, MAP }
 }
