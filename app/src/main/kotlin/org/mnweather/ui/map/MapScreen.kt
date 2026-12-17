@@ -50,7 +50,7 @@ fun MapScreen(place: Place, overlay: MapOverlay, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "v0.28.0.1",
+                "v0.28.1.1",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

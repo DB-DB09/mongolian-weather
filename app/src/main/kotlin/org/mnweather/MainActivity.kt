@@ -215,7 +215,10 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.WEEK
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
-                            onOpenMap = { screen = Screen.MAP },
+                            onOpenMap = {
+                                screen = Screen.MAP
+                                mapViewModel.refresh()
+                            },
                         )
                     }
                     }
