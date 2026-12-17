@@ -21,6 +21,22 @@ class MapTest {
          "ptu_date":"2026-12-17T12:00:00.000Z","ttt":"-31.5"}]}"""
     private val now = Instant.parse("2026-12-17T13:00:00.000Z").toEpochMilli()
 
+    // Shaped like the real agaar/multi reply: one station with the country's index,
+    // one reporting only a concentration (not an index), one reporting nothing.
+    private val air = """{"data":[
+        {"lat":47.9,"lon":106.9,"elementList":[{"id":"pm25","unit":"АЧИ","current":3},{"id":"pm10","unit":"АЧИ","current":4}]},
+        {"lat":48.0,"lon":92.0,"elementList":[{"id":"pm25","unit":"мкг/м3","current":50}]},
+        {"lat":48.1,"lon":93.0,"elementList":[]}]}"""
+
+    @Test
+    fun airPointsKeepOnlyStationsWithAnIndex() {
+        val points = NamemSource.parseAirPoints(air)
+        assertEquals(1, points.size)
+        val ub = points.first()
+        assertEquals(47.9, ub.latitude, 1e-9)
+        assertTrue(ub.value!! > 0) // a US AQI, not a concentration
+    }
+
     @Test
     fun freshTempsAreKeptStaleOnesDropped() {
         val points = NamemSource.parseTemps(bulk, now)

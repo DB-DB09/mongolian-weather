@@ -213,6 +213,26 @@ class NamemSource(
         suspend fun fetchTemps(http: NamemHttp): List<MapPoint> =
             parseTemps(http.post("$BASE/api/get/obs/aws", "{}"), System.currentTimeMillis())
 
+        /**
+         * The map's air-quality layer: every agaar station with a usable index, turned into
+         * the US AQI the app shows. Unlike [parseAir] there is no distance filter — the map
+         * draws the whole country, not one place's air — and a station that reports no
+         * particles is simply left out.
+         */
+        fun parseAirPoints(body: String): List<MapPoint> =
+            decode<NamemAirDto>(body).data.mapNotNull { st ->
+                val lat = st.lat ?: return@mapNotNull null
+                val lon = st.lon ?: return@mapNotNull null
+                fun index(id: String) = st.elements.firstOrNull { it.isIndex && it.id == id }?.current
+                val us = Aqi.usFrom(index("pm25")?.let(Aqi::pm25FromMongolian), index("pm10")?.let(Aqi::pm10FromMongolian))
+                    ?: return@mapNotNull null
+                MapPoint(latitude = lat, longitude = lon, value = us.toDouble())
+            }
+
+        /** Asks [parseAirPoints] for the bulk air readings, now. */
+        suspend fun fetchAirPoints(http: NamemHttp): List<MapPoint> =
+            parseAirPoints(http.post("$BASE/api/get/agaar/multi", "{}"))
+
         /** Mongolia's farthest corners are within this distance of some station. */
         const val MAX_STATION_KM = 60.0
 
