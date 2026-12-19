@@ -92,7 +92,6 @@ import org.mnweather.i18n.aqiLevel
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
-import org.mnweather.ui.MapGlyph
 import org.mnweather.data.Place
 import org.mnweather.layers.MapOverlay
 import org.mnweather.layers.MapViewport
@@ -180,7 +179,7 @@ fun HomeScreen(
     ) {
     if (sideways()) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings, onOpenMap)
+            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
                     weather != null -> VerticalContent(weather, landmark, state.error, state.settings.place, mapOverlay, onOpenMap)
@@ -191,7 +190,7 @@ fun HomeScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenSearch, onOpenSettings, onOpenMap) }
+            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenSearch, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
@@ -217,7 +216,6 @@ private fun TopRow(
     following: Boolean,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenMap: () -> Unit,
 ) {
     val s = LocalStrings.current
     Row(
@@ -244,8 +242,6 @@ private fun TopRow(
         }
         Spacer(Modifier.width(8.dp))
         IconButton(onOpenSettings) { Icon(Icons.Filled.Settings, s.settings) }
-        Spacer(Modifier.width(8.dp))
-        IconButton(onOpenMap) { Icon(MapGlyph, s.map) }
     }
 }
 
@@ -257,12 +253,10 @@ private fun VerticalRail(
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenMap: () -> Unit,
 ) {
     val s = LocalStrings.current
     Column(Modifier.fillMaxHeight().width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(onOpenSettings) { Icon(Icons.Filled.Settings, s.settings) }
-        IconButton(onOpenMap) { Icon(MapGlyph, s.map) }
         if (loading) {
             CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
         } else {
