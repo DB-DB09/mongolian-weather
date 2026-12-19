@@ -48,9 +48,13 @@ import org.mnweather.ui.detail.DetailScreen
 import org.mnweather.ui.detail.GuideScreen
 import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
+import org.mnweather.ui.settings.AboutScreen
+import org.mnweather.ui.settings.LanguageScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.SearchScreen
 import org.mnweather.ui.settings.SettingsScreen
+import org.mnweather.ui.settings.SourcesScreen
+import org.mnweather.ui.settings.ThemeScreen
 import org.mnweather.ui.theme.MnWeatherTheme
 
 class MainActivity : ComponentActivity() {
@@ -96,7 +100,10 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
-                BackHandler(screen == Screen.UNITS) { screen = Screen.SETTINGS }
+                BackHandler(
+                    screen == Screen.UNITS || screen == Screen.THEME || screen == Screen.LANGUAGE ||
+                        screen == Screen.SOURCES || screen == Screen.ABOUT,
+                ) { screen = Screen.SETTINGS }
 
                 Box(
                     Modifier
@@ -140,21 +147,40 @@ class MainActivity : ComponentActivity() {
                         )
                         shown == Screen.SETTINGS -> SettingsScreen(
                             settings = state.settings,
-                            onLang = vm::setLang,
+                            onOpenTheme = { screen = Screen.THEME },
+                            onOpenLanguage = { screen = Screen.LANGUAGE },
+                            onOpenUnits = { screen = Screen.UNITS },
+                            onOpenSources = { screen = Screen.SOURCES },
+                            onOpenAbout = { screen = Screen.ABOUT },
+                            onBack = closeSettings,
+                        )
+                        shown == Screen.THEME -> ThemeScreen(
+                            settings = state.settings,
                             onTheme = vm::setTheme,
                             onDesign = vm::setDesign,
-                            onSource = vm::setSource,
-                            onAirSource = vm::setAirSource,
-                            onNowSource = vm::setNowSource,
-                            onOpenUnits = { screen = Screen.UNITS },
-                            onScriptLayout = vm::setScriptLayout,
                             onAirChart = vm::setAirChart,
+                            onBack = { screen = Screen.SETTINGS },
+                        )
+                        shown == Screen.LANGUAGE -> LanguageScreen(
+                            settings = state.settings,
+                            onLang = vm::setLang,
+                            onScriptLayout = vm::setScriptLayout,
+                            onBack = { screen = Screen.SETTINGS },
+                        )
+                        shown == Screen.SOURCES -> SourcesScreen(
+                            settings = state.settings,
+                            onSource = vm::setSource,
+                            onNowSource = vm::setNowSource,
+                            onAirSource = vm::setAirSource,
                             onAccuKey = vm::setAccuKey,
+                            onBack = { screen = Screen.SETTINGS },
+                        )
+                        shown == Screen.ABOUT -> AboutScreen(
                             onRestartSetup = {
                                 screen = Screen.HOME
                                 vm.restartSetup()
                             },
-                            onBack = closeSettings,
+                            onBack = { screen = Screen.SETTINGS },
                         )
                         shown == Screen.DETAIL -> DetailScreen(
                             weather = state.weather,
@@ -215,5 +241,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS, THEME, LANGUAGE, SOURCES, ABOUT }
 }

@@ -55,26 +55,6 @@ internal fun Units.summary(s: Strings): String = listOf(
     precip.label(s),
 ).joinToString(" · ")
 
-/** Settings' one line for units: the set in use, opening [UnitsScreen]. */
-@Composable
-internal fun UnitsRow(units: Units, onOpen: () -> Unit) {
-    val s = LocalStrings.current
-    val name = when (units) {
-        Units.METRIC -> s.metric
-        Units.IMPERIAL -> s.imperial
-        else -> s.unitsCustom
-    }
-    OptionGroup {
-        Option(false, onOpen, OptionModifier(), showIndicator = false) {
-            // The arrow at the row's far end, as on list rows that open another page.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Titled(name, units.summary(s)) }
-                if (!sideways()) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-            }
-        }
-    }
-}
-
 /**
  * Units on a page of their own: the two presets, then one card per measure with its choices
  * and how the units compare. Each card is a single rounded group, header included, so there

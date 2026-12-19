@@ -742,24 +742,90 @@ internal fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable
     }
 }
 
+/**
+ * Settings, organized the way Breezy Weather does it: one list of tabs, each opening
+ * its own page for a family of related settings, so no single screen piles them up.
+ * The units tab shows what's set, through [UnitsRow]'s summary helper.
+ */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
-    onLang: (AppLang) -> Unit,
-    onTheme: (AppTheme) -> Unit,
-    onDesign: (DesignStyle) -> Unit,
-    onSource: (SourceId) -> Unit,
-    onAirSource: (AirSourceId) -> Unit,
-    onNowSource: (NowSourceId) -> Unit,
+    onOpenTheme: () -> Unit,
+    onOpenLanguage: () -> Unit,
     onOpenUnits: () -> Unit,
-    onScriptLayout: (ScriptLayout) -> Unit,
-    onAirChart: (org.mnweather.data.AirChartStyle) -> Unit,
-    onAccuKey: (String) -> Unit,
-    onRestartSetup: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
 ) {
     val s = LocalStrings.current
     ScreenFrame(s.settings, onBack) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsRow(s.theme, null, onOpenTheme)
+            SettingsRow(s.language, null, onOpenLanguage)
+            SettingsRow(s.units, settings.units.summary(s), onOpenUnits)
+            SettingsRow(s.source, null, onOpenSources)
+            SettingsRow(s.about, null, onOpenAbout)
+        }
+    }
+}
+
+/** One settings tab: its name, what's set where that matters, and the arrow to its page. */
+@Composable
+private fun SettingsRow(title: String, summary: String?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .designSurface()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { Titled(title, summary, MaterialTheme.typography.titleMedium) }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+    }
+}
+
+/** Theme, design and chart style: how the app looks. */
+@Composable
+fun ThemeScreen(
+    settings: AppSettings,
+    onTheme: (AppTheme) -> Unit,
+    onDesign: (DesignStyle) -> Unit,
+    onAirChart: (org.mnweather.data.AirChartStyle) -> Unit,
+    onBack: () -> Unit,
+) {
+    val s = LocalStrings.current
+    ScreenFrame(s.theme, onBack) {
+        SectionFlow {
+            Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
+            Section(s.design) { DesignChoices(settings, onDesign) }
+            Section(s.charts) {
+                OptionGroup {
+                    listOf(
+                        Triple(org.mnweather.data.AirChartStyle.LINE, s.airChartLine, s.airChartLineDesc),
+                        Triple(org.mnweather.data.AirChartStyle.BARS, s.airChartBars, s.airChartBarsDesc),
+                    ).forEach { (value, name, desc) ->
+                        Option(settings.airChart == value, { onAirChart(value) }, OptionModifier()) { Titled(name, desc) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Language and, for traditional script, how its columns run. */
+@Composable
+fun LanguageScreen(
+    settings: AppSettings,
+    onLang: (AppLang) -> Unit,
+    onScriptLayout: (ScriptLayout) -> Unit,
+    onBack: () -> Unit,
+) {
+    val s = LocalStrings.current
+    ScreenFrame(s.language, onBack) {
         SectionFlow {
             Section(s.language) { LanguageChoices(settings.lang, onLang) }
             if (settings.lang == AppLang.TRADITIONAL) {
@@ -774,22 +840,36 @@ fun SettingsScreen(
                     }
                 }
             }
-            Section(s.theme) { ThemeChoices(settings.theme, onTheme) }
-            Section(s.design) { DesignChoices(settings, onDesign) }
-            Section(s.units) { UnitsRow(settings.units, onOpenUnits) }
-            Section(s.charts) {
-                OptionGroup {
-                    listOf(
-                        Triple(org.mnweather.data.AirChartStyle.LINE, s.airChartLine, s.airChartLineDesc),
-                        Triple(org.mnweather.data.AirChartStyle.BARS, s.airChartBars, s.airChartBarsDesc),
-                    ).forEach { (value, name, desc) ->
-                        Option(settings.airChart == value, { onAirChart(value) }, OptionModifier()) { Titled(name, desc) }
-                    }
-                }
-            }
+        }
+    }
+}
+
+/** Where the forecast, the current conditions and the air quality come from. */
+@Composable
+fun SourcesScreen(
+    settings: AppSettings,
+    onSource: (SourceId) -> Unit,
+    onNowSource: (NowSourceId) -> Unit,
+    onAirSource: (AirSourceId) -> Unit,
+    onAccuKey: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val s = LocalStrings.current
+    ScreenFrame(s.source, onBack) {
+        SectionFlow {
             Section(s.source) { SourceChoices(settings, onSource, onAccuKey) }
             Section(s.nowSource) { NowSourceChoices(settings.nowSource, onNowSource) }
             Section(s.airSource) { AirSourceChoices(settings.airSource, onAirSource) }
+        }
+    }
+}
+
+/** Credits and the way back through the setup. */
+@Composable
+fun AboutScreen(onRestartSetup: () -> Unit, onBack: () -> Unit) {
+    val s = LocalStrings.current
+    ScreenFrame(s.about, onBack) {
+        SectionFlow {
             Section(s.about) {
                 // Legal attributions stay horizontal so they remain readable as written.
                 Text(
