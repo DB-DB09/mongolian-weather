@@ -408,6 +408,8 @@ private fun HorizontalContent(
                 }
             }
         }
+        // The map sits under the week and above the measure tiles (air quality first).
+        MapCard(place, mapOverlay, onOpenMap)
         val tiles = metricTiles(w)
         tiles.chunked(2).forEach { pair ->
             // Paired tiles share a height; an unpaired last tile takes the whole row.

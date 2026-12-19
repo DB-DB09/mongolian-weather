@@ -56,7 +56,7 @@ fun MapScreen(place: Place, overlay: MapOverlay, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "v0.28.2.3 · map data © OpenStreetMap contributors",
+                "v0.28.2.4 · map data © OpenStreetMap contributors",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
