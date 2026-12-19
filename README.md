@@ -60,11 +60,12 @@ inspired by Pixel Weather, and the data sources were informed by
   widget text falls back to Cyrillic. Check them on a debug build with
   `adb shell appwidget grantbind --package org.mnweather` then
   `adb shell am start -n org.mnweather/.WidgetPreviewActivity`.
-- **Live map:** a map card on home, under the week and above the measure tiles, opens a full
-  map drawn on OpenStreetMap tiles centered on the place. NAMEM's fresh station temperatures
-  are warm dots and agaar.mn's reporting air stations are green rings (US AQI), with a
-  crosshair on the place. The vector grid stays under the tiles as the fallback when they
-  don't load. Station readings refresh at most every 30 minutes.
+- **Live map:** a map card on home, under the week and above the measure tiles, frames the
+  whole of Mongolia on OpenStreetMap tiles; dragging pans it and pinching zooms it, and a tap
+  opens the full map centered on the place. NAMEM's fresh station temperatures are warm dots
+  and agaar.mn's reporting air stations are green rings (US AQI). The vector grid stays under
+  the tiles as the fallback when they don't load. Station readings refresh at most every
+  30 minutes.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build

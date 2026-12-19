@@ -43,6 +43,37 @@ internal fun wrapHalf(f: Double): Double {
     return (w + 1.0) % 1.0 - 0.5
 }
 
+/** Latitude from a Mercator fraction: the inverse of [worldY], so a drag can move the center. */
+internal fun worldYToLat(f: Double): Double {
+    val t = java.lang.Math.exp((1.0 - 2.0 * f.coerceIn(0.0, 1.0)) * java.lang.Math.PI)
+    return (2.0 * java.lang.Math.atan(t) - java.lang.Math.PI / 2.0) * 180.0 / java.lang.Math.PI
+}
+
+/** The viewport after a finger drag of [dxPx] x [dyPx] px: the map follows the finger. */
+fun MapViewport.panBy(dxPx: Float, dyPx: Float): MapViewport {
+    val px = worldPx(zoom)
+    val lon = ((centerLon + dxPx / px * 360.0 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    return copy(centerLat = worldYToLat(worldY(centerLat) - dyPx / px), centerLon = lon)
+}
+
+/** The viewport after a pinch of [factor]: zoom around the center, kept in the sane slippy range. */
+fun MapViewport.zoomedBy(factor: Double): MapViewport = copy(zoom = (zoom * factor).coerceIn(1.0, 13.0))
+
+/** Mongolia's extent, with a little room to spare, so a view can frame the whole country. */
+const val MN_LAT_MIN = 41.4
+const val MN_LAT_MAX = 52.5
+const val MN_LON_MIN = 87.5
+const val MN_LON_MAX = 120.2
+
+/** The zoom at which the lat/lon box fits a canvas of [widthPx] x [heightPx] px, on both sides. */
+fun zoomToFit(minLat: Double, maxLat: Double, minLon: Double, maxLon: Double, widthPx: Int, heightPx: Int): Double {
+    val spanX = kotlin.math.abs(wrapHalf(worldX(maxLon) - worldX(minLon)))
+    val spanY = kotlin.math.abs(worldY(maxLat) - worldY(minLat))
+    val byWidth = java.lang.Math.log(widthPx / (TILE_PX * spanX)) / java.lang.Math.log(2.0)
+    val byHeight = java.lang.Math.log(heightPx / (TILE_PX * spanY)) / java.lang.Math.log(2.0)
+    return kotlin.math.min(byWidth, byHeight).coerceIn(0.0, 19.0)
+}
+
 /** A graticule spacing that keeps gridlines at least about 48 px apart at [zoom]. */
 fun gridStepDeg(zoom: Double): Double {
     val degPerPx = 360.0 / worldPx(zoom)

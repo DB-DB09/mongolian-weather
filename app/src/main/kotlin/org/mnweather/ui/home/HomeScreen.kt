@@ -92,17 +92,27 @@ import org.mnweather.i18n.aqiLevel
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
-import org.mnweather.data.Place
+import org.mnweather.layers.MN_LAT_MAX
+import org.mnweather.layers.MN_LAT_MIN
+import org.mnweather.layers.MN_LON_MAX
+import org.mnweather.layers.MN_LON_MIN
 import org.mnweather.layers.MapOverlay
 import org.mnweather.layers.MapViewport
 import org.mnweather.layers.airLayer
 import org.mnweather.layers.drawCrosshair
 import org.mnweather.layers.drawMapPlaceholder
 import org.mnweather.layers.drawTiles
+import org.mnweather.layers.panBy
 import org.mnweather.layers.rememberMapTiles
 import org.mnweather.layers.temperatureLayer
+import org.mnweather.layers.zoomToFit
+import org.mnweather.layers.zoomedBy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.mnweather.ui.MyLocationIcon
 import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
@@ -182,7 +192,7 @@ fun HomeScreen(
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
-                    weather != null -> VerticalContent(weather, landmark, state.error, state.settings.place, mapOverlay, onOpenMap)
+                    weather != null -> VerticalContent(weather, landmark, state.error, mapOverlay, onOpenMap)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -198,7 +208,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    weather != null -> HorizontalContent(weather, landmark, state.error, state.settings.place, mapOverlay, onOpenMap)
+                    weather != null -> HorizontalContent(weather, landmark, state.error, mapOverlay, onOpenMap)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -373,7 +383,6 @@ private fun HorizontalContent(
     w: WeatherData,
     landmark: Landmark,
     error: FetchError?,
-    place: Place,
     mapOverlay: MapOverlay,
     onOpenMap: () -> Unit,
 ) {
@@ -409,7 +418,7 @@ private fun HorizontalContent(
             }
         }
         // The map sits under the week and above the measure tiles (air quality first).
-        MapCard(place, mapOverlay, onOpenMap)
+        MapCard(mapOverlay, onOpenMap)
         val tiles = metricTiles(w)
         tiles.chunked(2).forEach { pair ->
             // Paired tiles share a height; an unpaired last tile takes the whole row.
@@ -449,25 +458,35 @@ private fun HorizontalContent(
 
 /**
  * The home's window onto the live map: the same tiles, temperature dots and air
- * rings as the full map screen, smaller. Tapping it opens the full screen.
+ * rings as the full map screen, framed on the whole of Mongolia. Dragging pans
+ * it and pinching zooms it; a tap opens the full screen.
  */
 @Composable
-private fun MapCard(place: Place, overlay: MapOverlay, onOpenMap: () -> Unit, modifier: Modifier = Modifier) {
-    val s = LocalStrings.current
+private fun MapCard(overlay: MapOverlay, onOpenMap: () -> Unit, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val crossColor = MaterialTheme.colorScheme.primary
-    // A wider view than the full screen's: the card frames the country, not a province.
-    val viewport = MapViewport(centerLat = place.lat, centerLon = place.lon, zoom = 6.0)
+    val density = LocalDensity.current
     Card(modifier) {
-        ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
-        Spacer(Modifier.height(8.dp))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // The card opens framed on the whole country, sized to its canvas.
+            val widthPx = with(density) { maxWidth.roundToPx() }
+            val heightPx = with(density) { 180.dp.roundToPx() }
+            val fittedZoom =
+                zoomToFit(MN_LAT_MIN, MN_LAT_MAX, MN_LON_MIN, MN_LON_MAX, widthPx, heightPx)
+            var viewport by remember(maxWidth, fittedZoom) {
+                mutableStateOf(MapViewport(centerLat = 46.86, centerLon = 103.85, zoom = fittedZoom))
+            }
             val tiles = rememberMapTiles(viewport, maxWidth, 180.dp)
             Canvas(
                 Modifier
                     .fillMaxWidth()
                     .height(180.dp)
                     .clip(RoundedCornerShape(12.dp))
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            viewport = viewport.zoomedBy(zoom.toDouble()).panBy(pan.x, pan.y)
+                        }
+                    }
                     .clickable(onClick = onOpenMap),
             ) {
                 drawMapPlaceholder(viewport, gridColor)
@@ -870,7 +889,6 @@ private fun VerticalContent(
     w: WeatherData,
     landmark: Landmark,
     error: FetchError?,
-    place: Place,
     mapOverlay: MapOverlay,
     onOpenMap: () -> Unit,
 ) {
@@ -905,7 +923,7 @@ private fun VerticalContent(
             }
             // The map column sits after the forecasts and before the measure tiles,
             // as in the horizontal layout's order.
-            MapCard(place, mapOverlay, onOpenMap, Modifier.width(240.dp))
+            MapCard(mapOverlay, onOpenMap, Modifier.width(240.dp))
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }

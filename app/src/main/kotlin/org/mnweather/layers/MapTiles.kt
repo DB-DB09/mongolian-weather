@@ -3,7 +3,9 @@ package org.mnweather.layers
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -34,7 +36,7 @@ import kotlin.math.floor
 data class TileCoord(val z: Int, val x: Int, val y: Int)
 
 /** OSM asks every tile request to say who is sending it. */
-private const val USER_AGENT = "MongolianWeather/0.28.2.2 (Android weather app for Mongolia)"
+private const val USER_AGENT = "MongolianWeather/0.28.2.5 (Android weather app for Mongolia)"
 
 private val tileClient by lazy {
     OkHttpClient.Builder()
@@ -87,24 +89,32 @@ fun DrawScope.drawTiles(tiles: Map<TileCoord, ImageBitmap>, viewport: MapViewpor
 }
 
 /**
- * The tiles for the current viewport, downloaded and decoded off the main thread;
- * re-fetched when the viewport or canvas size changes. Every tile is asked for at
- * once and the set lands together — before it does, the grid shows through.
+ * The tiles for the current viewport, downloaded and decoded off the main thread.
+ * A drag or a pinch must not download on every frame: the fetch only re-runs when
+ * the tile zoom or the tile holding the center changes, and the tiles already
+ * loaded stay in a cache the drawing keeps using while the viewport moves.
  */
 @Composable
 fun rememberMapTiles(viewport: MapViewport, width: Dp, height: Dp): Map<TileCoord, ImageBitmap> {
     val density = LocalDensity.current
     val widthPx = with(density) { width.roundToPx() }
     val heightPx = with(density) { height.roundToPx() }
-    val tiles by produceState(initialValue = emptyMap<TileCoord, ImageBitmap>(), viewport, widthPx, heightPx) {
+    val z = tileZoom(viewport)
+    val n = tilesPerWorld(z.toDouble())
+    val keyTileX = ((floor(worldX(viewport.centerLon) * n)).toInt() % n + n) % n
+    val keyTileY = floor(worldY(viewport.centerLat) * n).toInt().coerceIn(0, n - 1)
+    val cache = remember { mutableMapOf<TileCoord, ImageBitmap>() }
+    val tiles by produceState(cache.toMap(), z, keyTileX, keyTileY, widthPx, heightPx) {
         val coords = visibleTiles(viewport, widthPx, heightPx)
-        value = withContext(Dispatchers.Default) {
+        val fetched = withContext(Dispatchers.Default) {
             coroutineScope {
                 coords.map { coord -> async { coord to runCatching { fetchTile(coord) }.getOrNull() } }
-                    .mapNotNull { fetched -> fetched.await().second?.let { fetched.await().first to it } }
-                    .toMap()
+                    .map { it.await() }
+                    .mapNotNull { (coord, tile) -> tile?.let { coord to it } }
             }
         }
+        cache.putAll(fetched)
+        value = cache.toMap()
     }
     return tiles
 }
