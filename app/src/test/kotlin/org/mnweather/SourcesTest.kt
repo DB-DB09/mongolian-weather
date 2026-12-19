@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mnweather.data.AppLang
 import org.mnweather.data.Condition
 import org.mnweather.data.Places
 import org.mnweather.data.TempBand
@@ -50,6 +51,13 @@ class SourcesTest {
 
     @Test fun openMeteoSearchEmptyResponse() {
         assertTrue(OpenMeteoSource.parseSearch("""{"generationtime_ms":0.2}""").isEmpty())
+    }
+
+    @Test fun searchLanguageFollowsTheScript() {
+        // The geocoder knows English and Russian; a Cyrillic query is asked in Russian.
+        assertEquals("ru", OpenMeteoSource.searchLanguage(AppLang.CYRILLIC))
+        assertEquals("en", OpenMeteoSource.searchLanguage(AppLang.TRADITIONAL))
+        assertEquals("en", OpenMeteoSource.searchLanguage(AppLang.ENGLISH))
     }
 
     @Test(expected = FetchException::class)

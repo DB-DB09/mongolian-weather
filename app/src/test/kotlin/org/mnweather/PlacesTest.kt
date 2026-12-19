@@ -1,9 +1,16 @@
 package org.mnweather
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mnweather.data.Place
 import org.mnweather.data.Places
+import org.mnweather.data.countryName
+import org.mnweather.data.searchName
+import org.mnweather.i18n.Cyrillic
+import org.mnweather.i18n.English
+import org.mnweather.i18n.Traditional
 
 class PlacesTest {
     /** Rough country boxes: a city outside its box means a typo in the coordinates. */
@@ -36,5 +43,26 @@ class PlacesTest {
         assertEquals("Ulan-Ude", Places.searchBuiltIn("Улаан-Үд").single().nameEn)
         assertEquals("Almaty", Places.searchBuiltIn("Алматы").single().nameEn)
         assertEquals("Oskemen", Places.searchBuiltIn("Өскемен").single().nameEn)
+    }
+
+    @Test fun searchNamesFollowTheScript() {
+        // Built-in cities keep their Mongolian names; a geocoded place carries only the name
+        // the geocoder returned, and traditional script never falls back to Cyrillic.
+        assertEquals("Улаанбаатар", Places.ULAANBAATAR.searchName(Cyrillic))
+        assertEquals("ᠤᠯᠠᠭᠠᠨᠪᠠᠭᠠᠲᠤᠷ", Places.ULAANBAATAR.searchName(Traditional))
+        assertEquals("Ulaanbaatar", Places.ULAANBAATAR.searchName(English))
+        val tokyo = Place("Токио", null, null, 35.68, 139.69, country = "JP")
+        assertEquals("Токио", tokyo.searchName(Cyrillic))
+        assertNull(tokyo.countryName(Cyrillic))
+        val tongliao = Places.china.single { it.nameEn == "Tongliao" }
+        assertEquals("Tongliao", tongliao.searchName(Traditional))
+    }
+
+    @Test fun countryNamesUseTheAppsOwnWords() {
+        assertEquals("Монгол", Places.ULAANBAATAR.countryName(Cyrillic))
+        assertEquals("Хятад", Places.china[0].countryName(Cyrillic))
+        assertEquals("Орос", Places.russia[0].countryName(Cyrillic))
+        assertEquals("Казахстан", Places.kazakhstan[0].countryName(Cyrillic))
+        assertEquals("Mongolia", Places.ULAANBAATAR.countryName(English))
     }
 }

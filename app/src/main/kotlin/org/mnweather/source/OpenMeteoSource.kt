@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.mnweather.data.AirHour
 import org.mnweather.data.AirQuality
+import org.mnweather.data.AppLang
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
 import org.mnweather.data.Day
@@ -41,17 +42,28 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
         ),
     )
 
-    suspend fun search(query: String): List<Place> {
+    /**
+     * The whole world's places. The geocoder answers in English and Russian only, so a Cyrillic
+     * query is asked in Russian — Russian cities come back under their Russian names, and the
+     * built-in lists ([Places]) keep the Mongolian ones.
+     */
+    suspend fun search(query: String, lang: AppLang): List<Place> {
         val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
             .addQueryParameter("name", query)
             .addQueryParameter("count", "15")
-            .addQueryParameter("language", "en")
+            .addQueryParameter("language", searchLanguage(lang))
             .addQueryParameter("format", "json")
             .build()
         return parseSearch(http.get(url.toString()))
     }
 
     companion object {
+        /** The geocoder knows only English and Russian. */
+        fun searchLanguage(lang: AppLang): String = when (lang) {
+            AppLang.CYRILLIC -> "ru"
+            AppLang.TRADITIONAL -> "en"
+            AppLang.ENGLISH -> "en"
+        }
         fun parseForecast(body: String, nowMillis: Long): WeatherData {
             val r = decode<ForecastDto>(body)
             val c = r.current

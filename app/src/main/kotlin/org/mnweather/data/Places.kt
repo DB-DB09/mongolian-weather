@@ -1,9 +1,11 @@
 package org.mnweather.data
 
+import org.mnweather.i18n.Strings
+
 /**
  * Cities built into the app: Mongolia, China, Russia and Kazakhstan, with Mongolian names.
- * Open-Meteo's geocoder returns nothing for Cyrillic queries, so these lists are what make
- * Cyrillic search work.
+ * They anchor search with names the geocoder doesn't know; Open-Meteo's geocoder covers the
+ * rest of the world (a Cyrillic query is asked in Russian — see OpenMeteoSource.search).
  */
 object Places {
     val ULAANBAATAR = Place("Ulaanbaatar", "Улаанбаатар", "ᠤᠯᠠᠭᠠᠨᠪᠠᠭᠠᠲᠤᠷ", 47.9184, 106.9177, country = "MN")
@@ -137,8 +139,31 @@ fun coordinateLabel(lat: Double, lon: Double): String =
         kotlin.math.abs(lon), if (lon >= 0) "E" else "W",
     )
 
+/** The name a place shows under the chosen script: built-in cities keep their own names. */
 fun Place.displayName(lang: AppLang): String = when (lang) {
     AppLang.CYRILLIC -> nameCyrl ?: nameEn
     AppLang.TRADITIONAL -> nameMong ?: nameCyrl ?: nameEn
     AppLang.ENGLISH -> nameEn
+}
+
+/**
+ * The name a search result shows: the name the geocoder returned in its own words, otherwise
+ * the English name every place has. Built-in cities are unaffected — those keep their own names.
+ */
+fun Place.searchName(s: Strings): String = when (s.lang) {
+    AppLang.CYRILLIC -> nameCyrl ?: nameEn
+    AppLang.TRADITIONAL -> nameMong ?: nameEn
+    AppLang.ENGLISH -> nameEn
+}
+
+/**
+ * The country under a search result: the app's own word for its four built-in countries,
+ * the geocoder's name for everywhere else.
+ */
+fun Place.countryName(s: Strings): String? = when (country) {
+    "MN" -> s.mongoliaCountry
+    "CN" -> s.chinaCountry
+    "RU" -> s.russiaCountry
+    "KZ" -> s.kazakhstanCountry
+    else -> null
 }

@@ -253,10 +253,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(query = query, results = builtIn) }
         searchJob?.cancel()
         if (query.trim().length < 2) return
+        val lang = state.value.settings.lang
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
             val remote = try {
-                weatherSource.openMeteo.search(query.trim())
+                weatherSource.openMeteo.search(query.trim(), lang)
             } catch (_: FetchException) {
                 // The built-in list still answers when offline.
                 return@launch

@@ -107,7 +107,8 @@ import org.mnweather.data.AppTheme
 import org.mnweather.data.Place
 import org.mnweather.data.Places
 import org.mnweather.data.SourceId
-import org.mnweather.data.displayName
+import org.mnweather.data.countryName
+import org.mnweather.data.searchName
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.text.VerticalText
@@ -934,7 +935,7 @@ fun SearchScreen(
                 locationRow()
                 sections.forEach { (heading, places) ->
                     ScriptText(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    PlaceResults(lang, places, onSelect)
+                    PlaceResults(places, onSelect)
                 }
             }
         } else {
@@ -953,7 +954,7 @@ fun SearchScreen(
                       color = MaterialTheme.colorScheme.primary,
                       modifier = Modifier.padding(top = 8.dp),
                   )
-                  PlaceResults(lang, places, onSelect)
+                  PlaceResults(places, onSelect)
                 }
                 Spacer(Modifier.size(16.dp))
             }
@@ -1083,14 +1084,18 @@ private fun MyLocationChoice(
     }
 }
 
-/** Search results as tappable rows (or columns, for vertical script). */
+/**
+ * Search results as tappable rows (or columns, for vertical script). Under the name: the
+ * geocoder's region for places it named, the app's own word for the four built-in countries
+ * (whose cities carry no region of their own).
+ */
 @Composable
-private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -> Unit) {
+private fun PlaceResults(places: List<Place>, onSelect: (Place) -> Unit) {
     val s = LocalStrings.current
     if (sideways()) {
         places.forEach { place ->
             Option(false, { onSelect(place) }, Modifier.heightIn(max = 320.dp), showIndicator = false) {
-                ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
+                ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
             }
         }
         return
@@ -1099,8 +1104,8 @@ private fun PlaceResults(lang: AppLang, places: List<Place>, onSelect: (Place) -
         places.forEach { place ->
             Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
                 Column {
-                    ScriptText(place.displayName(lang), style = MaterialTheme.typography.titleMedium)
-                    place.region?.let {
+                    ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
+                    (place.region ?: place.countryName(s))?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -1143,7 +1148,7 @@ private fun LocationStep(
                 when {
                     query.isBlank() -> Unit
                     results.isEmpty() -> noResults()
-                    else -> PlaceResults(lang, results, onSelect)
+                    else -> PlaceResults(results, onSelect)
                 }
             }
         }
@@ -1186,7 +1191,7 @@ private fun LocationStep(
         when {
             query.isBlank() -> Unit
             results.isEmpty() -> noResults()
-            else -> PlaceResults(lang, results, onSelect)
+            else -> PlaceResults(results, onSelect)
         }
     }
 }
