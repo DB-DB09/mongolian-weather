@@ -60,11 +60,6 @@ inspired by Pixel Weather, and the data sources were informed by
   widget text falls back to Cyrillic. Check them on a debug build with
   `adb shell appwidget grantbind --package org.mnweather` then
   `adb shell am start -n org.mnweather/.WidgetPreviewActivity`.
-- **Live map:** a map card on home, under the week and above the measure tiles, frames the
-  whole of Mongolia in the app's own vector style — a graticule grid, NAMEM's fresh station
-  temperatures as warm dots and agaar.mn's reporting air stations as green rings (US AQI).
-  Dragging pans it and pinching zooms around the pinch. Station readings refresh at most
-  every 30 minutes.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build
@@ -120,7 +115,6 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
 | Home-screen widgets | `widget/Widgets.kt`, `res/layout/widget_*.xml` |
-| Map card on home | `ui/home/HomeScreen.kt` (MapCard), `layers/` (viewport, grid, dots, rings) |
 | Detail, week and about pages | `ui/detail/`, text in `i18n/Explainers.kt` |
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |

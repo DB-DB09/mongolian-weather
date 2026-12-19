@@ -22,7 +22,6 @@ import org.mnweather.data.SourceId
 import org.mnweather.data.Sun
 import org.mnweather.data.WeatherData
 import org.mnweather.data.distanceKm
-import org.mnweather.layers.MapPoint
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -191,47 +190,6 @@ class NamemSource(
             val us = Aqi.usFrom(pm25, pm10) ?: return null
             return AirQuality(usAqi = us, pm25 = pm25, pm10 = pm10, sourceId = AirSourceId.NAMEM.id)
         }
-
-        /**
-         * The map's temperature layer: one bulk `obs/aws` reply carries every station's
-         * current reading, so all of Mongolia is drawn from a single request. Stations that
-         * report for years after they stop measuring are dropped by the freshness rule.
-         */
-        fun parseTemps(body: String, nowMillis: Long): List<MapPoint> {
-            val nowSec = nowMillis / 1000
-            return decode<NamemCurrentDto>(body).items.mapNotNull { o ->
-                val lat = o.lat ?: return@mapNotNull null
-                val lon = o.lon ?: return@mapNotNull null
-                val temp = o.temp.double() ?: return@mapNotNull null
-                val time = o.time?.let(::epochOrNull) ?: return@mapNotNull null
-                if (nowSec - time >= FRESH_OBS_SEC) return@mapNotNull null
-                MapPoint(latitude = lat, longitude = lon, value = temp, label = o.name.orEmpty())
-            }
-        }
-
-        /** Asks [parseTemps] for the bulk readings, now. */
-        suspend fun fetchTemps(http: NamemHttp): List<MapPoint> =
-            parseTemps(http.post("$BASE/api/get/obs/aws", "{}"), System.currentTimeMillis())
-
-        /**
-         * The map's air-quality layer: every agaar station with a usable index, turned into
-         * the US AQI the app shows. Unlike [parseAir] there is no distance filter — the map
-         * draws the whole country, not one place's air — and a station that reports no
-         * particles is simply left out.
-         */
-        fun parseAirPoints(body: String): List<MapPoint> =
-            decode<NamemAirDto>(body).data.mapNotNull { st ->
-                val lat = st.lat ?: return@mapNotNull null
-                val lon = st.lon ?: return@mapNotNull null
-                fun index(id: String) = st.elements.firstOrNull { it.isIndex && it.id == id }?.current
-                val us = Aqi.usFrom(index("pm25")?.let(Aqi::pm25FromMongolian), index("pm10")?.let(Aqi::pm10FromMongolian))
-                    ?: return@mapNotNull null
-                MapPoint(latitude = lat, longitude = lon, value = us.toDouble())
-            }
-
-        /** Asks [parseAirPoints] for the bulk air readings, now. */
-        suspend fun fetchAirPoints(http: NamemHttp): List<MapPoint> =
-            parseAirPoints(http.post("$BASE/api/get/agaar/multi", "{}"))
 
         /** Mongolia's farthest corners are within this distance of some station. */
         const val MAX_STATION_KM = 60.0

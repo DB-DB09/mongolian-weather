@@ -92,26 +92,6 @@ import org.mnweather.i18n.aqiLevel
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
-import org.mnweather.layers.MN_LAT_MAX
-import org.mnweather.layers.MN_LAT_MIN
-import org.mnweather.layers.MN_LON_MAX
-import org.mnweather.layers.MN_LON_MIN
-import org.mnweather.layers.MapOverlay
-import org.mnweather.layers.MapViewport
-import org.mnweather.layers.airLayer
-import org.mnweather.layers.drawMapPlaceholder
-import org.mnweather.layers.panBy
-import org.mnweather.layers.temperatureLayer
-import org.mnweather.layers.zoomAround
-import org.mnweather.layers.zoomToFit
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.geometry.Size
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import org.mnweather.ui.MyLocationIcon
 import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
@@ -169,7 +149,6 @@ fun HomeScreen(
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
     onOpenGuide: () -> Unit,
-    mapOverlay: MapOverlay,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -190,7 +169,7 @@ fun HomeScreen(
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
-                    weather != null -> VerticalContent(weather, landmark, state.error, mapOverlay)
+                    weather != null -> VerticalContent(weather, landmark, state.error)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -206,7 +185,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    weather != null -> HorizontalContent(weather, landmark, state.error, mapOverlay)
+                    weather != null -> HorizontalContent(weather, landmark, state.error)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -381,7 +360,6 @@ private fun HorizontalContent(
     w: WeatherData,
     landmark: Landmark,
     error: FetchError?,
-    mapOverlay: MapOverlay,
 ) {
     val s = LocalStrings.current
     Column(
@@ -414,8 +392,6 @@ private fun HorizontalContent(
                 }
             }
         }
-        // The map sits under the week and above the measure tiles (air quality first).
-        MapCard(mapOverlay)
         val tiles = metricTiles(w)
         tiles.chunked(2).forEach { pair ->
             // Paired tiles share a height; an unpaired last tile takes the whole row.
@@ -449,50 +425,6 @@ private fun HorizontalContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
-        }
-    }
-}
-
-/**
- * The home's window onto the live map, and the map itself: the app's own vector
- * style — graticule grid, NAMEM's warm temperature dots, agaar.mn's green air
- * rings — framed on the whole of Mongolia. Dragging pans it and pinching zooms
- * around the pinch, the way a map on a phone should move. No dedicated page:
- * this card is the map.
- */
-@Composable
-private fun MapCard(overlay: MapOverlay, modifier: Modifier = Modifier) {
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val density = LocalDensity.current
-    Card(modifier) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // The card opens framed on the whole country, sized to its canvas.
-            val widthPx = with(density) { maxWidth.roundToPx() }
-            val heightPx = with(density) { 180.dp.roundToPx() }
-            val fittedZoom =
-                zoomToFit(MN_LAT_MIN, MN_LAT_MAX, MN_LON_MIN, MN_LON_MAX, widthPx, heightPx)
-            var viewport by remember(maxWidth, fittedZoom) {
-                mutableStateOf(MapViewport(centerLat = 46.86, centerLon = 103.85, zoom = fittedZoom))
-            }
-            // The gesture needs the canvas size to zoom around the pinch point.
-            var canvas by remember { mutableStateOf(Size.Zero) }
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .onSizeChanged { canvas = Size(it.width.toFloat(), it.height.toFloat()) }
-                    .pointerInput(canvas) {
-                        detectTransformGestures { centroid, pan, zoom, _ ->
-                            val center = Offset(canvas.width / 2f, canvas.height / 2f)
-                            viewport = viewport.zoomAround(zoom.toDouble(), centroid, center).panBy(pan.x, pan.y)
-                        }
-                    },
-            ) {
-                drawMapPlaceholder(viewport, gridColor)
-                temperatureLayer(overlay.temperature, viewport)
-                airLayer(overlay.air, viewport)
-            }
         }
     }
 }
@@ -887,7 +819,6 @@ private fun VerticalContent(
     w: WeatherData,
     landmark: Landmark,
     error: FetchError?,
-    mapOverlay: MapOverlay,
 ) {
     val s = LocalStrings.current
     val zone = w.zone()
@@ -918,9 +849,6 @@ private fun VerticalContent(
                     }
                 }
             }
-            // The map column sits after the forecasts and before the measure tiles,
-            // as in the horizontal layout's order.
-            MapCard(mapOverlay, Modifier.width(240.dp))
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }

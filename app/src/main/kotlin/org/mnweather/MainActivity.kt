@@ -43,7 +43,6 @@ import org.mnweather.data.AppTheme
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.MainViewModel
-import org.mnweather.ui.MapViewModel
 import org.mnweather.ui.detail.Detail
 import org.mnweather.ui.detail.DetailScreen
 import org.mnweather.ui.detail.GuideScreen
@@ -56,7 +55,6 @@ import org.mnweather.ui.theme.MnWeatherTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
-    private val mapViewModel: MapViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,14 +64,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App(vm: MainViewModel) {
         val state by vm.state.collectAsStateWithLifecycle()
-        val mapOverlay by mapViewModel.overlay.collectAsStateWithLifecycle()
         val theme = state.settings.theme
-        LifecycleEventEffect(Lifecycle.Event.ON_START) {
-            vm.onAppVisible()
-            // The home's map card shows live dots and rings; the guard inside keeps
-            // repeated returns to the app from asking NAMEM every time.
-            mapViewModel.refresh()
-        }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppVisible() }
 
         LaunchedEffect(theme) {
             val transparent = Color.Transparent.toArgb()
@@ -214,7 +206,6 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.WEEK
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
-                            mapOverlay = mapOverlay,
                         )
                     }
                     }
