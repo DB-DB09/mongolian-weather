@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import org.mnweather.data.Place
 import org.mnweather.i18n.LocalStrings
@@ -20,13 +21,17 @@ import org.mnweather.layers.MapViewport
 import org.mnweather.layers.airLayer
 import org.mnweather.layers.drawCrosshair
 import org.mnweather.layers.drawMapPlaceholder
+import org.mnweather.layers.drawTiles
+import org.mnweather.layers.rememberMapTiles
 import org.mnweather.layers.temperatureLayer
 import org.mnweather.ui.settings.ScreenFrame
 
 /**
- * The live map screen. v0.28.0.1 shows the placeholder basemap (graticule grid
- * + crosshair) centered on the selected place; the temperature and air layers
- * draw here too already, painting nothing until their versions feed them points.
+ * The live map screen. OpenStreetMap raster tiles form the basemap, centered on
+ * the selected place at a zoom that frames a province; the grid is drawn under
+ * the tiles as the fallback. NAMEM's fresh station temperatures are warm dots
+ * and agaar.mn's reporting air stations are green rings, with a crosshair on
+ * the place itself. A failed tile load leaves the grid showing through.
  */
 @Composable
 fun MapScreen(place: Place, overlay: MapOverlay, onBack: () -> Unit) {
@@ -35,14 +40,15 @@ fun MapScreen(place: Place, overlay: MapOverlay, onBack: () -> Unit) {
     // not a @Composable context, so theme access has to happen before it.
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val crossColor = MaterialTheme.colorScheme.primary
+    val viewport = MapViewport(centerLat = place.lat, centerLon = place.lon)
     ScreenFrame(s.map, onBack) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // The map is a square as wide as the screen.
+                val tiles = rememberMapTiles(viewport, maxWidth, maxWidth)
                 Canvas(Modifier.size(maxWidth)) {
-                    // Centered on the user's city; zoom default frames a province.
-                    val viewport = MapViewport(centerLat = place.lat, centerLon = place.lon)
                     drawMapPlaceholder(viewport, gridColor)
-                    // Layers above the placeholder basemap; both lists are empty in v0.28.0.1.
+                    drawTiles(tiles, viewport)
                     temperatureLayer(overlay.temperature, viewport)
                     airLayer(overlay.air, viewport)
                     drawCrosshair(crossColor)
@@ -50,7 +56,7 @@ fun MapScreen(place: Place, overlay: MapOverlay, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "v0.28.2.1",
+                "v0.28.2.2 · map data © OpenStreetMap contributors",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

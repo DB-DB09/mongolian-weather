@@ -93,6 +93,17 @@ import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
 import org.mnweather.ui.MapGlyph
+import org.mnweather.data.Place
+import org.mnweather.layers.MapOverlay
+import org.mnweather.layers.MapViewport
+import org.mnweather.layers.airLayer
+import org.mnweather.layers.drawCrosshair
+import org.mnweather.layers.drawMapPlaceholder
+import org.mnweather.layers.drawTiles
+import org.mnweather.layers.rememberMapTiles
+import org.mnweather.layers.temperatureLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.RoundedCornerShape
 import org.mnweather.ui.MyLocationIcon
 import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
@@ -151,6 +162,7 @@ fun HomeScreen(
     onOpenDay: (Int) -> Unit,
     onOpenGuide: () -> Unit,
     onOpenMap: () -> Unit,
+    mapOverlay: MapOverlay,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -171,7 +183,7 @@ fun HomeScreen(
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings, onOpenMap)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
-                    weather != null -> VerticalContent(weather, landmark, state.error)
+                    weather != null -> VerticalContent(weather, landmark, state.error, state.settings.place, mapOverlay, onOpenMap)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -187,7 +199,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    weather != null -> HorizontalContent(weather, landmark, state.error)
+                    weather != null -> HorizontalContent(weather, landmark, state.error, state.settings.place, mapOverlay, onOpenMap)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -363,7 +375,14 @@ private fun updatedText(w: WeatherData, zone: ZoneId): String {
 // ---- Horizontal layout (Cyrillic and English) ----
 
 @Composable
-private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchError?) {
+private fun HorizontalContent(
+    w: WeatherData,
+    landmark: Landmark,
+    error: FetchError?,
+    place: Place,
+    mapOverlay: MapOverlay,
+    onOpenMap: () -> Unit,
+) {
     val s = LocalStrings.current
     Column(
         Modifier
@@ -428,6 +447,39 @@ private fun HorizontalContent(w: WeatherData, landmark: Landmark, error: FetchEr
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
+        }
+    }
+}
+
+/**
+ * The home's window onto the live map: the same tiles, temperature dots and air
+ * rings as the full map screen, smaller. Tapping it opens the full screen.
+ */
+@Composable
+private fun MapCard(place: Place, overlay: MapOverlay, onOpenMap: () -> Unit, modifier: Modifier = Modifier) {
+    val s = LocalStrings.current
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val crossColor = MaterialTheme.colorScheme.primary
+    // A wider view than the full screen's: the card frames the country, not a province.
+    val viewport = MapViewport(centerLat = place.lat, centerLon = place.lon, zoom = 6.0)
+    Card(modifier) {
+        ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val tiles = rememberMapTiles(viewport, maxWidth, 180.dp)
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenMap),
+            ) {
+                drawMapPlaceholder(viewport, gridColor)
+                drawTiles(tiles, viewport)
+                temperatureLayer(overlay.temperature, viewport)
+                airLayer(overlay.air, viewport)
+                drawCrosshair(crossColor)
+            }
         }
     }
 }
@@ -818,7 +870,14 @@ internal fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
 // ---- Vertical layout (traditional Mongolian): columns advance left to right ----
 
 @Composable
-private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchError?) {
+private fun VerticalContent(
+    w: WeatherData,
+    landmark: Landmark,
+    error: FetchError?,
+    place: Place,
+    mapOverlay: MapOverlay,
+    onOpenMap: () -> Unit,
+) {
     val s = LocalStrings.current
     val zone = w.zone()
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -848,6 +907,9 @@ private fun VerticalContent(w: WeatherData, landmark: Landmark, error: FetchErro
                     }
                 }
             }
+            // The map column sits after the forecasts and before the measure tiles,
+            // as in the horizontal layout's order.
+            MapCard(place, mapOverlay, onOpenMap, Modifier.width(240.dp))
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }

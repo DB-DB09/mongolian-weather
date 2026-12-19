@@ -20,10 +20,9 @@ private val tempColor = Color(0xFFFF7A4D) // warm dots for degrees
 private val airColor = Color(0xFF5BB276) // green rings for AQI
 
 /**
- * Placeholder basemap: graticule grid + frame, in the same Web Mercator the
- * future OSM tiles will use. Pure vector, no downloads — a good stand-in for
- * design review. TODO(v0.29.x): replace this one call with OSM raster tiles;
- * layers are drawn above it so they need no change then.
+ * Graticule grid + frame, in the same Web Mercator as the OSM tiles. Pure
+ * vector, no downloads: it is drawn under the tiles as the fallback, so an
+ * offline or failed tile load still leaves a readable map.
  */
 fun DrawScope.drawMapPlaceholder(viewport: MapViewport, line: Color) {
     val worldPx = worldPx(viewport.zoom)
@@ -62,7 +61,7 @@ fun DrawScope.drawCrosshair(color: Color) {
     drawCircle(color, 3.dp.toPx(), c)
 }
 
-/** v0.28.1.x fills this from NAMEM station observations; empty now, so nothing draws. */
+/** Filled from NAMEM station observations; warm dots, one per fresh reading. */
 fun DrawScope.temperatureLayer(points: List<MapPoint>, viewport: MapViewport) {
     val c = Offset(size.width / 2f, size.height / 2f)
     points.forEach { p ->
@@ -71,7 +70,7 @@ fun DrawScope.temperatureLayer(points: List<MapPoint>, viewport: MapViewport) {
     }
 }
 
-/** v0.28.2.x: one soft ring per reporting air station (agaar.mn). */
+/** One soft ring per reporting air station (agaar.mn), filled to its US AQI. */
 fun DrawScope.airLayer(points: List<MapPoint>, viewport: MapViewport) {
     val c = Offset(size.width / 2f, size.height / 2f)
     points.forEach { p ->

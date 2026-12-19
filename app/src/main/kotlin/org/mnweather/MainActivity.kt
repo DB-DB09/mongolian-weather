@@ -69,7 +69,12 @@ class MainActivity : ComponentActivity() {
         val state by vm.state.collectAsStateWithLifecycle()
         val mapOverlay by mapViewModel.overlay.collectAsStateWithLifecycle()
         val theme = state.settings.theme
-        LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppVisible() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+            vm.onAppVisible()
+            // The home's map card shows live dots and rings; the guard inside keeps
+            // repeated returns to the app from asking NAMEM every time.
+            mapViewModel.refresh()
+        }
 
         LaunchedEffect(theme) {
             val transparent = Color.Transparent.toArgb()
@@ -219,6 +224,7 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.MAP
                                 mapViewModel.refresh()
                             },
+                            mapOverlay = mapOverlay,
                         )
                     }
                     }

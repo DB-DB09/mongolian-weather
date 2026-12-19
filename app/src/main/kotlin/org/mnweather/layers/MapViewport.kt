@@ -21,11 +21,11 @@ const val MAX_LAT = 85.0511
 /** [zoom] as world pixels: the whole earth wide, at that zoom. */
 fun worldPx(zoom: Double): Double = TILE_PX * java.lang.Math.pow(2.0, zoom)
 
-/** Longitude as a fraction of the world width, [0, 1). */
-private fun worldX(lon: Double): Double = (lon + 180.0) / 360.0
+/** Longitude as a fraction of the world width, [0, 1). Internal: the tile layer uses it. */
+internal fun worldX(lon: Double): Double = (lon + 180.0) / 360.0
 
 /** Latitude as a fraction of the world height, Web Mercator like slippy maps. */
-private fun worldY(lat: Double): Double {
+internal fun worldY(lat: Double): Double {
     val rad = lat.coerceIn(-MAX_LAT, MAX_LAT) * java.lang.Math.PI / 180.0
     return (1.0 - java.lang.Math.log(java.lang.Math.tan(java.lang.Math.PI / 4.0 + rad / 2.0)) / java.lang.Math.PI) / 2.0
 }
@@ -38,7 +38,7 @@ fun mapPointPx(lat: Double, lon: Double, viewport: MapViewport): Offset {
     return Offset(dx.toFloat(), dy.toFloat())
 }
 
-private fun wrapHalf(f: Double): Double {
+internal fun wrapHalf(f: Double): Double {
     val w = (f + 0.5) % 1.0
     return (w + 1.0) % 1.0 - 0.5
 }

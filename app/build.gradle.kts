@@ -26,8 +26,8 @@ android {
         applicationId = "org.mnweather"
         minSdk = 26 // java.time without desugaring
         targetSdk = 37
-        versionCode = 67
-        versionName = "0.28.2.1"
+        versionCode = 68
+        versionName = "0.28.2.2"
     }
 
     buildFeatures {
