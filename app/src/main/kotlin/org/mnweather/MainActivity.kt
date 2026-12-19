@@ -49,7 +49,6 @@ import org.mnweather.ui.detail.DetailScreen
 import org.mnweather.ui.detail.GuideScreen
 import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
-import org.mnweather.ui.map.MapScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.SearchScreen
 import org.mnweather.ui.settings.SettingsScreen
@@ -101,7 +100,7 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE || screen == Screen.MAP) {
+                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
@@ -198,11 +197,6 @@ class MainActivity : ComponentActivity() {
                             },
                             onBack = { screen = Screen.HOME },
                         )
-                        shown == Screen.MAP -> MapScreen(
-                            place = state.settings.place,
-                            overlay = mapOverlay,
-                            onBack = { screen = Screen.HOME },
-                        )
                         else -> HomeScreen(
                             state = state,
                             onRefresh = { vm.refresh() },
@@ -220,10 +214,6 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.WEEK
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
-                            onOpenMap = {
-                                screen = Screen.MAP
-                                mapViewModel.refresh()
-                            },
                             mapOverlay = mapOverlay,
                         )
                     }
@@ -234,5 +224,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS, MAP }
+    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS }
 }

@@ -61,11 +61,10 @@ inspired by Pixel Weather, and the data sources were informed by
   `adb shell appwidget grantbind --package org.mnweather` then
   `adb shell am start -n org.mnweather/.WidgetPreviewActivity`.
 - **Live map:** a map card on home, under the week and above the measure tiles, frames the
-  whole of Mongolia on OpenStreetMap tiles; dragging pans it and pinching zooms it, and a tap
-  opens the full map centered on the place. NAMEM's fresh station temperatures are warm dots
-  and agaar.mn's reporting air stations are green rings (US AQI). The vector grid stays under
-  the tiles as the fallback when they don't load. Station readings refresh at most every
-  30 minutes.
+  whole of Mongolia in the app's own vector style — a graticule grid, NAMEM's fresh station
+  temperatures as warm dots and agaar.mn's reporting air stations as green rings (US AQI).
+  Dragging pans it and pinching zooms around the pinch. Station readings refresh at most
+  every 30 minutes.
 - **Local units:** °C, m/s and hPa, with air quality on the US AQI scale.
 
 ## Build
@@ -121,7 +120,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
 | Home-screen widgets | `widget/Widgets.kt`, `res/layout/widget_*.xml` |
-| Live map screen and card | `ui/map/MapScreen.kt`, `layers/` (tiles, viewport, dots and rings) |
+| Map card on home | `ui/home/HomeScreen.kt` (MapCard), `layers/` (viewport, grid, dots, rings) |
 | Detail, week and about pages | `ui/detail/`, text in `i18n/Explainers.kt` |
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
@@ -150,9 +149,6 @@ Under `app/src/main/kotlin/org/mnweather/`:
   Breezy Weather's field names. Try it with a real key. The app uses 5-day and 12-hour
   forecasts on the assumption that free keys allow them.
 - **Open-Meteo:** the free API is for non-commercial use. A commercial release needs a paid plan.
-- **Map tiles:** OpenStreetMap's tile server asks widely-used apps to move to a commercial
-  tile provider or run their own server. Fine for personal use; check the tile usage policy
-  before publishing widely.
 - **Signing:** release builds need your own signing key.
 
 ## Credits
@@ -161,7 +157,5 @@ Under `app/src/main/kotlin/org/mnweather/`:
   [NAMEM](https://weather.gov.mn/), Mongolia's National Agency for Meteorology and Environmental Monitoring.
 - API endpoints and field names were informed by Breezy Weather (LGPL-3.0). This project
   doesn't copy its code. If you do reuse any, keep its license terms.
-- Map tiles: © OpenStreetMap contributors, from tile.openstreetmap.org under the tile usage
-  policy (each request carries the app's User-Agent); the map screen credits them too.
 - Font: Noto Sans Mongolian, under the SIL Open Font License. The license text is in
   `app/src/main/assets/licenses/`.

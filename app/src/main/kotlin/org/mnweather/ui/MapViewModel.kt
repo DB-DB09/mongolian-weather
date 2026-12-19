@@ -13,12 +13,10 @@ import org.mnweather.source.NamemHttp
 import org.mnweather.source.NamemSource
 
 /**
- * Live map screen (Google-Maps-like). The basemap is OpenStreetMap raster
- * tiles (see [org.mnweather.layers.rememberMapTiles]); this view model feeds the
- * layers above them: temperature dots from NAMEM's bulk station readings
- * (v0.28.1.1) and air-quality rings from agaar.mn (v0.28.2.1). The home's map
- * card shows the same overlay, so it is refreshed when the app becomes visible
- * too — the freshness guard keeps that from asking NAMEM on every return.
+ * The live map card's data: temperature dots from NAMEM's bulk station readings
+ * (v0.28.1.1) and air-quality rings from agaar.mn (v0.28.2.1), drawn over the
+ * card's own vector grid. The card is refreshed when the app becomes visible;
+ * the freshness guard keeps that from asking NAMEM on every return.
  */
 class MapViewModel : ViewModel() {
     private val http = NamemHttp()
@@ -26,10 +24,10 @@ class MapViewModel : ViewModel() {
     private var lastFetchMillis = 0L
 
     /**
-     * Called when the map opens and when the app becomes visible; both layers are
-     * asked at once and a failed or slow fetch just leaves that layer empty, so
-     * the tiles, grid and crosshair stay. A fetch younger than [FRESH_MILLIS] with
-     * data in hand is skipped, unless nothing was ever loaded.
+     * Called when the app becomes visible; both layers are asked at once and a
+     * failed or slow fetch just leaves that layer empty, so the grid stays. A
+     * fetch younger than [FRESH_MILLIS] with data in hand is skipped, unless
+     * nothing was ever loaded.
      */
     fun refresh() = viewModelScope.launch {
         val age = System.currentTimeMillis() - lastFetchMillis

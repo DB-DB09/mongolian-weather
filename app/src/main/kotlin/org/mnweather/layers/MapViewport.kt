@@ -56,8 +56,20 @@ fun MapViewport.panBy(dxPx: Float, dyPx: Float): MapViewport {
     return copy(centerLat = worldYToLat(worldY(centerLat) - dyPx / px), centerLon = lon)
 }
 
-/** The viewport after a pinch of [factor]: zoom around the center, kept in the sane slippy range. */
-fun MapViewport.zoomedBy(factor: Double): MapViewport = copy(zoom = (zoom * factor).coerceIn(1.0, 13.0))
+/**
+ * The viewport after a pinch of [factor] around [centroid], the way a map on a
+ * phone should zoom: the spot under the fingers stays under them. Kept inside
+ * the sane slippy range.
+ */
+fun MapViewport.zoomAround(factor: Double, centroid: Offset, canvasCenter: Offset): MapViewport {
+    val newZoom = (zoom * factor).coerceIn(1.0, 13.0)
+    val applied = worldPx(newZoom) / worldPx(zoom)
+    val qx = centroid.x - canvasCenter.x
+    val qy = centroid.y - canvasCenter.y
+    val lon = ((centerLon + qx * (applied - 1.0) / worldPx(newZoom) * 360.0 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    val lat = worldYToLat(worldY(centerLat) + qy * (applied - 1.0) / worldPx(newZoom))
+    return copy(centerLat = lat, centerLon = lon, zoom = newZoom)
+}
 
 /** Mongolia's extent, with a little room to spare, so a view can frame the whole country. */
 const val MN_LAT_MIN = 41.4

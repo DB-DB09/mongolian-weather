@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 
 /**
- * What the map screen lays over its basemap — one list per "unit" added per
- * version: v0.28.0.1 placeholder grid, v0.28.1.x temperature points,
- * v0.28.2.x air-quality points. Draw order is simply call order in MapScreen,
+ * What the map card lays over its basemap — one list per "unit" added per
+ * version: v0.28.0.1 graticule grid, v0.28.1.x temperature points,
+ * v0.28.2.x air-quality points. Draw order is simply call order in MapCard,
  * so no registry is needed; toggles (when they come) filter these lists.
  */
 data class MapOverlay(
@@ -20,9 +20,9 @@ private val tempColor = Color(0xFFFF7A4D) // warm dots for degrees
 private val airColor = Color(0xFF5BB276) // green rings for AQI
 
 /**
- * Graticule grid + frame, in the same Web Mercator as the OSM tiles. Pure
- * vector, no downloads: it is drawn under the tiles as the fallback, so an
- * offline or failed tile load still leaves a readable map.
+ * The map itself, in the app's own vector style: a graticule grid in the theme's
+ * soft line color, no downloads and nothing photographic. The temperature dots
+ * and air rings draw over it.
  */
 fun DrawScope.drawMapPlaceholder(viewport: MapViewport, line: Color) {
     val worldPx = worldPx(viewport.zoom)
@@ -45,20 +45,11 @@ fun DrawScope.drawMapPlaceholder(viewport: MapViewport, line: Color) {
         drawLine(line, Offset(0f, y), Offset(size.width, y), 1f)
         lat += step
     }
-    // Frame so the placeholder reads as one tile of a bigger world.
+    // Frame so the grid reads as one piece of a bigger world.
     drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1f)
     drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1f)
     drawLine(line, Offset(0f, 0f), Offset(0f, size.height), 1f)
     drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1f)
-}
-
-/** Marks the selected place — the viewport is always centered on it. */
-fun DrawScope.drawCrosshair(color: Color) {
-    val c = Offset(size.width / 2f, size.height / 2f)
-    val arm = 14.dp.toPx()
-    drawLine(color, c - Offset(arm, 0f), c + Offset(arm, 0f), 1.5f)
-    drawLine(color, c - Offset(0f, arm), c + Offset(0f, arm), 1.5f)
-    drawCircle(color, 3.dp.toPx(), c)
 }
 
 /** Filled from NAMEM station observations; warm dots, one per fresh reading. */

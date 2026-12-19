@@ -99,18 +99,17 @@ import org.mnweather.layers.MN_LON_MIN
 import org.mnweather.layers.MapOverlay
 import org.mnweather.layers.MapViewport
 import org.mnweather.layers.airLayer
-import org.mnweather.layers.drawCrosshair
 import org.mnweather.layers.drawMapPlaceholder
-import org.mnweather.layers.drawTiles
 import org.mnweather.layers.panBy
-import org.mnweather.layers.rememberMapTiles
 import org.mnweather.layers.temperatureLayer
+import org.mnweather.layers.zoomAround
 import org.mnweather.layers.zoomToFit
-import org.mnweather.layers.zoomedBy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.mnweather.ui.MyLocationIcon
@@ -170,7 +169,6 @@ fun HomeScreen(
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
     onOpenGuide: () -> Unit,
-    onOpenMap: () -> Unit,
     mapOverlay: MapOverlay,
 ) {
     val s = LocalStrings.current
@@ -192,7 +190,7 @@ fun HomeScreen(
             VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
-                    weather != null -> VerticalContent(weather, landmark, state.error, mapOverlay, onOpenMap)
+                    weather != null -> VerticalContent(weather, landmark, state.error, mapOverlay)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -208,7 +206,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    weather != null -> HorizontalContent(weather, landmark, state.error, mapOverlay, onOpenMap)
+                    weather != null -> HorizontalContent(weather, landmark, state.error, mapOverlay)
                     state.error != null -> ErrorBlock(state.error, onRefresh)
                     else -> LoadingBlock()
                 }
@@ -384,7 +382,6 @@ private fun HorizontalContent(
     landmark: Landmark,
     error: FetchError?,
     mapOverlay: MapOverlay,
-    onOpenMap: () -> Unit,
 ) {
     val s = LocalStrings.current
     Column(
@@ -418,7 +415,7 @@ private fun HorizontalContent(
             }
         }
         // The map sits under the week and above the measure tiles (air quality first).
-        MapCard(mapOverlay, onOpenMap)
+        MapCard(mapOverlay)
         val tiles = metricTiles(w)
         tiles.chunked(2).forEach { pair ->
             // Paired tiles share a height; an unpaired last tile takes the whole row.
@@ -457,14 +454,15 @@ private fun HorizontalContent(
 }
 
 /**
- * The home's window onto the live map: the same tiles, temperature dots and air
- * rings as the full map screen, framed on the whole of Mongolia. Dragging pans
- * it and pinching zooms it; a tap opens the full screen.
+ * The home's window onto the live map, and the map itself: the app's own vector
+ * style — graticule grid, NAMEM's warm temperature dots, agaar.mn's green air
+ * rings — framed on the whole of Mongolia. Dragging pans it and pinching zooms
+ * around the pinch, the way a map on a phone should move. No dedicated page:
+ * this card is the map.
  */
 @Composable
-private fun MapCard(overlay: MapOverlay, onOpenMap: () -> Unit, modifier: Modifier = Modifier) {
+private fun MapCard(overlay: MapOverlay, modifier: Modifier = Modifier) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val crossColor = MaterialTheme.colorScheme.primary
     val density = LocalDensity.current
     Card(modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -476,24 +474,24 @@ private fun MapCard(overlay: MapOverlay, onOpenMap: () -> Unit, modifier: Modifi
             var viewport by remember(maxWidth, fittedZoom) {
                 mutableStateOf(MapViewport(centerLat = 46.86, centerLon = 103.85, zoom = fittedZoom))
             }
-            val tiles = rememberMapTiles(viewport, maxWidth, 180.dp)
+            // The gesture needs the canvas size to zoom around the pinch point.
+            var canvas by remember { mutableStateOf(Size.Zero) }
             Canvas(
                 Modifier
                     .fillMaxWidth()
                     .height(180.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            viewport = viewport.zoomedBy(zoom.toDouble()).panBy(pan.x, pan.y)
+                    .clip(RoundedCornerShape(16.dp))
+                    .onSizeChanged { canvas = Size(it.width.toFloat(), it.height.toFloat()) }
+                    .pointerInput(canvas) {
+                        detectTransformGestures { centroid, pan, zoom, _ ->
+                            val center = Offset(canvas.width / 2f, canvas.height / 2f)
+                            viewport = viewport.zoomAround(zoom.toDouble(), centroid, center).panBy(pan.x, pan.y)
                         }
-                    }
-                    .clickable(onClick = onOpenMap),
+                    },
             ) {
                 drawMapPlaceholder(viewport, gridColor)
-                drawTiles(tiles, viewport)
                 temperatureLayer(overlay.temperature, viewport)
                 airLayer(overlay.air, viewport)
-                drawCrosshair(crossColor)
             }
         }
     }
@@ -890,7 +888,6 @@ private fun VerticalContent(
     landmark: Landmark,
     error: FetchError?,
     mapOverlay: MapOverlay,
-    onOpenMap: () -> Unit,
 ) {
     val s = LocalStrings.current
     val zone = w.zone()
@@ -923,7 +920,7 @@ private fun VerticalContent(
             }
             // The map column sits after the forecasts and before the measure tiles,
             // as in the horizontal layout's order.
-            MapCard(mapOverlay, onOpenMap, Modifier.width(240.dp))
+            MapCard(mapOverlay, Modifier.width(240.dp))
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }
