@@ -3,7 +3,6 @@ package org.mnweather
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mnweather.data.AppLang
@@ -93,25 +92,16 @@ class WorldCitiesTest {
         }
     }
 
-    @Test fun russianOnlyFindsTheCity() = runBlocking {
-        val geocoder = Geocoder(
-            mapOf(
-                "language=ru" to """{"results":[{"id":7,"name":"Сан-Марко","latitude":1.0,"longitude":2.0,"country":"США","country_code":"US","admin1":"Техас"}]}""",
-                "get?id=7&language=mn" to """{"id":7,"name":"San Marcos","latitude":1.0,"longitude":2.0,"country":"АНУ","country_code":"US","admin1":"Техас"}""",
-            ),
-        )
-        val place = OpenMeteoSource(geocoder).search("Сан-Марко", AppLang.CYRILLIC).single()
-        assertEquals("San Marcos" to "Техас, АНУ", place.searchName(Cyrillic) to place.caption(Cyrillic))
-        assertNull(place.nameCyrl)
-    }
-
-    @Test fun latinQueriesNeverAskInRussian() = runBlocking {
+    @Test fun theGeocoderIsNeverAskedInRussian() = runBlocking {
         val geocoder = Geocoder(mapOf("search" to """{"results":[{"id":1850147,"name":"Tokyo","latitude":35.69,"longitude":139.69,"country_code":"JP","admin1":"Токио"}]}"""))
-        val tokyo = OpenMeteoSource(geocoder).search("tokyo", AppLang.CYRILLIC).single()
+        val source = OpenMeteoSource(geocoder)
+        val tokyo = source.search("tokyo", AppLang.CYRILLIC).single()
         assertEquals("the app's own name fills the geocoder's gap", "Токио", tokyo.nameCyrl)
         assertEquals("Tokyo", tokyo.nameEn)
         assertEquals("Япон", tokyo.caption(Cyrillic))
-        OpenMeteoSource(geocoder).search("tokyo", AppLang.ENGLISH)
-        assertTrue(geocoder.asked.toString(), geocoder.asked.none { "language=ru" in it })
+        source.search("Токио", AppLang.CYRILLIC)
+        source.search("Токио", AppLang.ENGLISH)
+        source.search("tokyo", AppLang.ENGLISH)
+        assertEquals(listOf("mn", "mn", "mn", "en"), geocoder.asked.map { it.substringAfter("language=").substringBefore('&') })
     }
 }

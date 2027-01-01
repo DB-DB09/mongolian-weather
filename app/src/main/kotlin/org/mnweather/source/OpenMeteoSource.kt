@@ -1,8 +1,5 @@
 package org.mnweather.source
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -49,28 +46,11 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
 
     /**
      * The whole world's places, named in Mongolian where the geocoder can, otherwise in Latin
-     * letters. It matches few cities by a Cyrillic spelling in Mongolian, so with [lookFurther] a
-     * name it doesn't find is matched against its Russian spellings, which are often the same
-     * (Дюссельдорф). Those are only used to find the city: its name is then asked for in Mongolian.
+     * letters. Anything typed in Cyrillic is Mongolian, whatever language the app is in.
      */
-    suspend fun search(query: String, lang: AppLang, lookFurther: Boolean = true): List<Place> {
-        val cyrillic = query.hasCyrillic()
-        if (lang != AppLang.CYRILLIC && !cyrillic) return parseSearch(http.get(searchUrl(query, "en")))
-        val found = parseSearch(http.get(searchUrl(query, "mn")))
-        if (!lookFurther || !cyrillic || found.any { it.nameCyrl != null }) return found
-        val ids = parseIds(http.get(searchUrl(query, "ru"))).take(MAX_LOOKUPS)
-        if (ids.isEmpty()) return found
-        return coroutineScope {
-            ids.map { id ->
-                async {
-                    try {
-                        parsePlace(http.get("$GEOCODER/get?id=$id&language=mn&format=json"))
-                    } catch (_: FetchException) {
-                        null
-                    }
-                }
-            }.awaitAll().filterNotNull()
-        }
+    suspend fun search(query: String, lang: AppLang): List<Place> {
+        val mongolian = lang == AppLang.CYRILLIC || query.hasCyrillic()
+        return parseSearch(http.get(searchUrl(query, if (mongolian) "mn" else "en")))
     }
 
     private fun searchUrl(query: String, language: String): String =
@@ -83,7 +63,6 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
 
     companion object {
         private const val GEOCODER = "https://geocoding-api.open-meteo.com/v1"
-        private const val MAX_LOOKUPS = 6
 
         fun parseForecast(body: String, nowMillis: Long): WeatherData {
             val r = decode<ForecastDto>(body)
@@ -156,10 +135,6 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
         }
 
         fun parseSearch(body: String): List<Place> = decode<SearchDto>(body).results.map { it.toPlace() }
-
-        fun parsePlace(body: String): Place = decode<SearchResultDto>(body).toPlace()
-
-        private fun parseIds(body: String): List<Long> = decode<SearchDto>(body).results.mapNotNull { it.id }
 
         /** The app's own Mongolian name wins: the geocoder's are patchy ("Анкара хот", "Tokyo"). */
         private fun SearchResultDto.toPlace(): Place {

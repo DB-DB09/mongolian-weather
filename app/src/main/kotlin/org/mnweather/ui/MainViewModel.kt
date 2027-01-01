@@ -343,7 +343,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
             val remote = try {
-                weatherSource.openMeteo.search(query.trim(), lang, lookFurther = known.isEmpty())
+                weatherSource.openMeteo.search(query.trim(), lang)
             } catch (_: FetchException) {
                 // The names built into the app still answer when offline.
                 return@launch
