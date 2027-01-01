@@ -1,12 +1,18 @@
 package org.mnweather.source
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.mnweather.data.AirQuality
 import org.mnweather.data.AirReport
+import org.mnweather.data.AirSourceId
 import org.mnweather.data.AirStation
+import org.mnweather.data.Aqi
+import org.mnweather.data.Place
 import org.mnweather.data.hasCyrillic
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -19,12 +25,48 @@ import java.time.format.DateTimeFormatter
  */
 class AgaarSource(private val http: AgaarHttp = AgaarHttp()) {
 
-    suspend fun fetch(): AirReport =
-        parse(http.postForm("https://agaar.gov.mn/web/mRealAirInfoAjax", mapOf("itemCode" to COMBINED_INDEX)), System.currentTimeMillis())
+    /** Every station's combined index, for the map. */
+    suspend fun fetch(): AirReport = fetch(COMBINED_INDEX)
+
+    private suspend fun fetch(item: String): AirReport =
+        parse(http.postForm("https://agaar.gov.mn/web/mRealAirInfoAjax", mapOf("itemCode" to item)), System.currentTimeMillis())
+
+    /**
+     * The air at [place], or null when no station is near. Particles come in lists of their own,
+     * as indexes, and are worked back to amounts; without them the combined index still stands.
+     */
+    suspend fun fetchAir(place: Place): AirQuality? = coroutineScope {
+        val pm25 = async { orNull { fetch(PM25) } }
+        val pm10 = async { orNull { fetch(PM10) } }
+        val index = fetch().indexAt(place)
+        if (index == null) {
+            pm25.cancel()
+            pm10.cancel()
+            return@coroutineScope null
+        }
+        airFrom(index, pm25.await()?.indexAt(place), pm10.await()?.indexAt(place))
+    }
+
+    private suspend fun <T> orNull(block: suspend () -> T): T? = try {
+        block()
+    } catch (_: FetchException) {
+        null
+    }
 
     companion object {
         /** All pollutants together: the worst one's index. */
         private const val COMBINED_INDEX = "KHAI"
+        private const val PM25 = "10008"
+        private const val PM10 = "10007"
+
+        /** From agaar.mn's indexes: all pollutants together, and the two particles where measured. */
+        fun airFrom(index: Int, pm25Index: Int?, pm10Index: Int?): AirQuality {
+            val pm25 = pm25Index?.let { Aqi.pm25FromMongolian(it.toDouble()) }
+            val pm10 = pm10Index?.let { Aqi.pm10FromMongolian(it.toDouble()) }
+            val us = Aqi.usFrom(pm25, pm10) ?: Aqi.usFromPm25(Aqi.pm25FromMongolian(index.toDouble()) ?: 0.0)
+            return AirQuality(usAqi = us, pm25 = pm25, pm10 = pm10, sourceId = AirSourceId.AGAAR.id, agaarIndex = index)
+        }
+
         private val ZONE = ZoneId.of("Asia/Ulaanbaatar")
         private val HOUR = DateTimeFormatter.ofPattern("yyyy-MM-dd HH")
 

@@ -126,6 +126,8 @@ data class AirQuality(
     val no2: Double? = null,
     val so2: Double? = null,
     val co: Double? = null,
+    /** agaar.mn's own index, shown instead of [usAqi] when the numbers are agaar.mn's. */
+    val agaarIndex: Int? = null,
 )
 
 @Serializable
@@ -200,10 +202,15 @@ enum class DesignStyle {
 enum class SourceId(val id: String) { OPEN_METEO("openmeteo"), ACCUWEATHER("accu"), NAMEM("namem") }
 
 /**
- * Where air quality comes from, chosen apart from the weather: Open-Meteo's model (CAMS),
- * or NAMEM's measuring stations in Mongolia.
+ * Where air quality comes from, chosen apart from the weather: Open-Meteo's model (CAMS), or
+ * stations in Mongolia, from agaar.mn or NAMEM.
  */
-enum class AirSourceId(val id: String) { OPEN_METEO("openmeteo"), NAMEM("namem") }
+enum class AirSourceId(val id: String) {
+    OPEN_METEO("openmeteo"), AGAAR("agaar"), NAMEM("namem");
+
+    /** The source to ask for [place]: outside Mongolia there are no stations, only the model. */
+    fun at(place: Place): AirSourceId = if (place.isInMongolia()) this else OPEN_METEO
+}
 
 /**
  * Where "now" comes from: the weather source's own present conditions, or what NAMEM's nearest

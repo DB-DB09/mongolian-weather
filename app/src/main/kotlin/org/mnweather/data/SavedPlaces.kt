@@ -76,6 +76,6 @@ fun WeatherData.isCurrentFor(s: AppSettings, nowMillis: Long, maxAgeMillis: Long
     val air = air ?: return false
     return nowMillis - fetchedAtMillis < maxAgeMillis &&
         sourceId == s.source.id &&
-        (air.standInFor ?: air.sourceId) == s.airSource.id &&
+        (air.standInFor ?: air.sourceId) == s.airSource.at(s.place).id &&
         (nowStandInFor ?: nowSourceId ?: NowSourceId.FORECAST.id) == s.nowSource.id
 }

@@ -562,6 +562,7 @@ private fun AirSourceChoices(airSource: AirSourceId, onAirSource: (AirSourceId) 
     val s = LocalStrings.current
     listOf(
         Triple(AirSourceId.OPEN_METEO, "Open-Meteo", s.airOpenMeteoDesc),
+        Triple(AirSourceId.AGAAR, "agaar.mn", s.airAgaarDesc),
         Triple(AirSourceId.NAMEM, s.namemName, s.airNamemDesc),
     ).forEach { (value, name, description) ->
         Option(airSource == value, { onAirSource(value) }, OptionModifier()) { Titled(name, description) }
@@ -819,6 +820,7 @@ internal fun AppSettings.sourcesSummary(s: Strings): String {
     val now = s.namemShort.takeIf { nowSource == NowSourceId.NAMEM }
     val air = when (airSource) {
         AirSourceId.OPEN_METEO -> "Open-Meteo"
+        AirSourceId.AGAAR -> "agaar.mn"
         AirSourceId.NAMEM -> s.namemShort
     }
     return listOfNotNull(weather, now, air).distinct().joinToString(" · ")

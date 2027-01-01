@@ -97,6 +97,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mnweather.data.Day
+import org.mnweather.data.AirSourceId
 import org.mnweather.data.HomeCard
 import org.mnweather.data.Hour
 import org.mnweather.data.Landmark
@@ -116,11 +117,13 @@ import org.mnweather.ui.text.SharedHeightLabel
 import org.mnweather.ui.text.rememberSharedHeight
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
-import org.mnweather.i18n.aqiLevel
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.source.FetchError
 import org.mnweather.ui.MyLocationIcon
+import org.mnweather.ui.index
+import org.mnweather.ui.level
+import org.mnweather.ui.scale
 import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
@@ -591,6 +594,7 @@ internal fun dataFromLines(w: WeatherData, s: Strings): List<Pair<String, String
         SourceId.OPEN_METEO.id -> "Open-Meteo"
         SourceId.ACCUWEATHER.id -> "AccuWeather"
         SourceId.NAMEM.id -> s.namemShort
+        AirSourceId.AGAAR.id -> "agaar.mn"
         else -> id.orEmpty()
     }
     val lines = mutableListOf(s.forecastLabel to name(w.sourceId))
@@ -821,14 +825,13 @@ private fun metricTiles(w: WeatherData): Map<HomeCard, Metric> {
     val c = w.current
     val tiles = mutableMapOf<HomeCard, Metric>()
     w.air?.let { a ->
-        val level = aqiLevel(a.usAqi)
         tiles[HomeCard.AIR] = Metric(
             Detail.AIR,
             s.airQuality,
-            a.usAqi.toString(),
+            a.index.toString(),
             // An asterisk when the chosen source didn't answer; the air page says why.
-            s.aqiLevels[level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: "") + (if (a.standInFor != null) " *" else ""),
-        ) { ScaleBar(a.usAqi / 350f, AqiStops, it) }
+            a.scale.names(s)[a.level] + (a.pm25?.let { " · PM2.5 ${it.roundToInt()}" } ?: "") + (if (a.standInFor != null) " *" else ""),
+        ) { ScaleBar(a.scale.fraction(a.index), AqiStops, it) }
     }
     c.uvIndex?.let { uv ->
         tiles[HomeCard.UV] = Metric(Detail.UV, s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {

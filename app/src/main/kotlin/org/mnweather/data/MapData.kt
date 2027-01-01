@@ -47,8 +47,23 @@ data class AirReport(val atSec: Long, val stations: List<AirStation>, val fetche
         }
     }
 
+    /**
+     * The index at [place], or null when no station is near. Ulaanbaatar itself gets the average
+     * of its stations, the same number as on the map.
+     */
+    fun indexAt(place: Place): Int? {
+        if (place.isNear(Places.ULAANBAATAR)) {
+            byDistrict().firstOrNull { it.district == ULAANBAATAR_DISTRICT }?.let { return it.index }
+        }
+        return stations.map { it to distanceKm(place.lat, place.lon, it.lat, it.lon) }
+            .minByOrNull { it.second }?.takeIf { it.second <= STATION_KM }?.first?.index
+    }
+
     companion object {
         const val ULAANBAATAR_DISTRICT = "11"
+
+        /** Farther than this, a station's air isn't the place's air. */
+        private const val STATION_KM = 50.0
     }
 }
 

@@ -65,6 +65,8 @@ import org.mnweather.data.nextHours
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.i18n.Strings
 import org.mnweather.i18n.aqiLevel
+import org.mnweather.ui.level
+import org.mnweather.ui.scale
 import org.mnweather.i18n.compassIndex
 import org.mnweather.i18n.uvLevel
 import org.mnweather.ui.home.AqiStops
@@ -214,15 +216,15 @@ internal fun InfoRow(label: String, value: String, highlight: Boolean = false, d
 private fun AirDetail(w: WeatherData) {
     val s = LocalStrings.current
     val air = w.air ?: return
-    val level = aqiLevel(air.usAqi)
     AqiGauge(air)
     // Say where the reading came from when it isn't the usual model.
     when {
-        air.standInFor != null -> DetailCard { ScriptText(s.airStandIn, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        air.standInFor != null -> DetailCard { ScriptText(s.airStandIn.format(if (air.standInFor == AirSourceId.AGAAR.id) "agaar.mn" else s.namemShort), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        air.sourceId == AirSourceId.AGAAR.id -> DetailCard { ScriptText(s.airFromAgaar, style = MaterialTheme.typography.bodyMedium) }
         air.sourceId == AirSourceId.NAMEM.id -> DetailCard { ScriptText(s.airFromNamem, style = MaterialTheme.typography.bodyMedium) }
     }
     PollutantsCard(air)
-    // NAMEM's stations report only the present, so there is no chart then.
+    // Stations report only the present, so there is no chart then.
     if (air.hourly.isNotEmpty()) ChartCard(
         points = air.hourly.map { ChartPoint(it.epochSec, it.usAqi.toDouble()) },
         zone = w.zone(),
@@ -233,8 +235,8 @@ private fun AirDetail(w: WeatherData) {
         colorFor = { AqiStops[aqiLevel(it.roundToInt())] },
     )
     DetailCard(s.scale) {
-        listOf("0–50", "51–100", "101–150", "151–200", "201–300", "301+").forEachIndexed { i, range ->
-            InfoRow(s.aqiLevels[i], range, highlight = i == level, dot = AqiStops[i])
+        air.scale.ranges.forEachIndexed { i, range ->
+            InfoRow(air.scale.names(s)[i], range, highlight = i == air.level, dot = AqiStops[i])
         }
     }
 }

@@ -33,8 +33,10 @@ inspired by Pixel Weather, and the data sources were informed by
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.
 - **Sources:** Open-Meteo with no key, AccuWeather with your own key, or NAMEM (ЦУОШГ),
   Mongolia's national weather service: readings from the nearest reporting station and its
-  3-hourly and 5-day forecasts. Outside Mongolia, NAMEM falls back to Open-Meteo. NAMEM's
-  air-quality service didn't answer when tested, so the air quality tile always uses Open-Meteo.
+  3-hourly and 5-day forecasts. Outside Mongolia, NAMEM falls back to Open-Meteo. Air
+  quality has its own choice: Open-Meteo (the default), agaar.mn's stations on agaar.mn's own
+  index, or NAMEM, whose air service didn't answer when tested. Open-Meteo stands in, and says so.
+- **Home screen page:** Settings can hide each home card and change their order by dragging.
 - **Map:** on Mongolian cities' pages, between the week and the tiles: a plain drawing of Mongolia
   with two layers. Air quality is agaar.mn's hourly stations, with a close-up of Ulaanbaatar, on
   agaar.mn's own index (not the US AQI). Temperature is Open-Meteo's, at 23 cities and 51 points
@@ -115,6 +117,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | App state, refresh, search | `ui/MainViewModel.kt` |
 | Home, in both layouts | `ui/home/HomeScreen.kt` |
 | Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
+| Which home cards show, and their order | `data/HomeCards.kt`, `ui/settings/HomeCardsScreen.kt` |
 | The map | `ui/map/`, `source/AgaarSource.kt`, `data/MapData.kt`, `src/main/resources/org/mnweather/map-*.tsv` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
@@ -123,7 +126,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | City and country pictures | `data/Landmarks.kt` (which picture where), `ui/scene/LandmarkDrawings.kt` (the drawings) |
 | Themes and designs | `ui/theme/Theme.kt`, `ui/theme/Design.kt` |
 | All text, in all three languages | `i18n/Strings.kt` |
-| Open-Meteo, AccuWeather and NAMEM | `source/` |
+| Open-Meteo, AccuWeather, NAMEM and agaar.mn | `source/` |
 | Data models, built-in cities, saved settings | `data/` |
 
 ## Temperature bands

@@ -4,6 +4,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import org.mnweather.source.AccuWeatherSource
+import org.mnweather.source.AgaarSource
 import org.mnweather.source.FetchException
 import org.mnweather.source.NamemSource
 import org.mnweather.source.OpenMeteoSource
@@ -17,6 +18,7 @@ import org.mnweather.source.WeatherSource
 class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
     val openMeteo = OpenMeteoSource()
     private val accu = AccuWeatherSource(apiKey = accuKey, locationKeys = store)
+    private val agaar = AgaarSource()
     private val namem = NamemSource(stations = store.namemStations, fallback = openMeteo)
 
     /** Weather and air quality together, for the widgets. */
@@ -45,12 +47,16 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
         }
 
     /**
-     * Air quality is optional: if every source fails, only its card is hidden. When NAMEM is
-     * chosen, Open-Meteo is asked at the same time, and stands in (marked as such) if NAMEM
-     * doesn't answer within [NAMEM_AIR_WAIT_MILLIS] or has no air station near the place.
+     * Air quality is optional: if every source fails, only its card is hidden. When stations are
+     * chosen (agaar.mn or NAMEM), Open-Meteo is asked at the same time, and stands in (marked as
+     * such) if they don't answer within [NAMEM_AIR_WAIT_MILLIS] or none is near the place.
      */
     suspend fun fetchAir(place: Place, airSource: AirSourceId): AirQuality? =
-        pickAir(airSource, model = { openMeteo.fetchAir(place) }, measured = { namem.fetchAir(place) })
+        pickAir(
+            airSource.at(place),
+            model = { openMeteo.fetchAir(place) },
+            measured = { if (airSource == AirSourceId.AGAAR) agaar.fetchAir(place) else namem.fetchAir(place) },
+        )
 
     private fun sourceFor(id: SourceId): WeatherSource = when (id) {
         SourceId.OPEN_METEO -> openMeteo
@@ -63,9 +69,9 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
         const val NAMEM_AIR_WAIT_MILLIS = 8_000L
 
         /**
-         * Open-Meteo's [model], or NAMEM's [measured] reading when that is chosen. The model is
-         * asked at the same time and stands in, marked as such, when NAMEM fails, has no station
-         * near, or hasn't answered within [waitMillis].
+         * Open-Meteo's [model], or the stations' [measured] reading when that is chosen. The model is
+         * asked at the same time and stands in, marked as such, when they fail, none is
+         * near, or they haven't answered within [waitMillis].
          */
         suspend fun pickAir(
             airSource: AirSourceId,
@@ -76,7 +82,7 @@ class WeatherRepository(store: SettingsStore, accuKey: () -> String) {
             val modelled = async { orNull(model) }
             if (airSource == AirSourceId.OPEN_METEO) return@coroutineScope modelled.await()
             val reading = withTimeoutOrNull(waitMillis) { orNull(measured) }
-            reading?.also { modelled.cancel() } ?: modelled.await()?.copy(standInFor = AirSourceId.NAMEM.id)
+            reading?.also { modelled.cancel() } ?: modelled.await()?.copy(standInFor = airSource.id)
         }
 
         /**

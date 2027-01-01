@@ -93,4 +93,12 @@ class AirSourceTest {
         // Gave up at the wait, not after the minute NAMEM would have taken.
         assert(ms < 5_000) { "took $ms ms" }
     }
+
+    @Test
+    fun agaarFailsAndIsNamed() = runBlocking {
+        val a = WeatherRepository.pickAir(AirSourceId.AGAAR, { model }, { throw FetchException(FetchError.NETWORK) })!!
+        assertEquals(AirSourceId.OPEN_METEO.id, a.sourceId)
+        assertEquals(AirSourceId.AGAAR.id, a.standInFor)
+        assertNull("the US scale again", a.agaarIndex)
+    }
 }
