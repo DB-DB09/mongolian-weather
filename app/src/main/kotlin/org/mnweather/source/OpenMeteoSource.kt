@@ -12,6 +12,9 @@ import org.mnweather.data.Day
 import org.mnweather.data.Hour
 import org.mnweather.data.Place
 import org.mnweather.data.SourceId
+import org.mnweather.data.TemperaturePoint
+import org.mnweather.data.TemperatureReport
+import org.mnweather.data.TemperatureSpots
 import org.mnweather.data.WeatherData
 import org.mnweather.data.WorldCities
 import org.mnweather.data.hasCyrillic
@@ -42,6 +45,16 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
                 "&latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide" +
                 "&hourly=us_aqi,pm2_5,pm10&forecast_hours=24",
         ),
+    )
+
+    /** Every spot of the temperature map in one request. */
+    suspend fun fetchTemperatures(): TemperatureReport = parseTemperatures(
+        http.get(
+            "https://api.open-meteo.com/v1/forecast?timeformat=unixtime&current=temperature_2m" +
+                "&latitude=${TemperatureSpots.all.joinToString(",") { it.lat.toString() }}" +
+                "&longitude=${TemperatureSpots.all.joinToString(",") { it.lon.toString() }}",
+        ),
+        System.currentTimeMillis(),
     )
 
     /**
@@ -134,6 +147,17 @@ class OpenMeteoSource(private val http: Http = Http()) : WeatherSource {
             return AirQuality(aqi.roundToInt(), c.pm25, c.pm10, hourly, o3 = c.ozone, no2 = c.no2, so2 = c.so2, co = c.co)
         }
 
+        /** The reply has one entry for each of [TemperatureSpots], in the order asked. */
+        fun parseTemperatures(body: String, nowMillis: Long): TemperatureReport {
+            val replies = decode<List<SpotDto>>(body)
+            if (replies.size != TemperatureSpots.all.size) throw FetchException(FetchError.BAD_DATA)
+            val points = TemperatureSpots.all.zip(replies).mapNotNull { (spot, reply) ->
+                reply.current.temperature?.let { TemperaturePoint(spot.lat, spot.lon, it, spot.city) }
+            }
+            if (points.isEmpty()) throw FetchException(FetchError.BAD_DATA)
+            return TemperatureReport(replies.maxOf { it.current.time }, points, nowMillis)
+        }
+
         fun parseSearch(body: String): List<Place> = decode<SearchDto>(body).results.map { it.toPlace() }
 
         /** The app's own Mongolian name wins: the geocoder's are patchy ("Анкара хот", "Tokyo"). */
@@ -196,6 +220,12 @@ private data class CurrentDto(
     val visibility: Double? = null,
     @SerialName("is_day") val isDay: Int? = null,
 )
+
+@Serializable
+private data class SpotDto(val current: SpotCurrentDto)
+
+@Serializable
+private data class SpotCurrentDto(val time: Long, @SerialName("temperature_2m") val temperature: Double? = null)
 
 @Serializable
 private data class HourlyDto(

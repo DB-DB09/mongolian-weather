@@ -51,19 +51,27 @@ internal fun placeMarkers(
     }
 }
 
-/** Dots first, then labels over them, the chosen one outlined. */
-internal fun DrawScope.drawMarkers(placed: List<PlacedMarker>, chosen: Marker?, edge: Color, outline: Color) {
+/**
+ * Dots first, then labels over them, the chosen one outlined. [plain] ones are the card's color,
+ * for a map that is itself colored.
+ */
+internal fun DrawScope.drawMarkers(placed: List<PlacedMarker>, chosen: Marker?, edge: Color, outline: Color, plain: Boolean) {
     placed.sortedBy { it.label != null }.forEach { m ->
         val label = m.label
         if (label == null) {
-            drawCircle(edge, m.box.width / 2 + 1.dp.toPx(), m.at)
-            drawCircle(m.marker.color, m.box.width / 2, m.at)
+            if (plain) {
+                drawCircle(edge, m.box.width / 2 * 0.7f, m.at)
+            } else {
+                drawCircle(edge, m.box.width / 2 + 1.dp.toPx(), m.at)
+                drawCircle(m.marker.color, m.box.width / 2, m.at)
+            }
         } else {
             val round = CornerRadius(m.box.height / 2)
             val rim = (if (m.marker == chosen) 2.dp else 1.dp).toPx()
             drawRoundRect(if (m.marker == chosen) outline else edge, m.box.topLeft - Offset(rim, rim), Size(m.box.width + rim * 2, m.box.height + rim * 2), CornerRadius(m.box.height / 2 + rim))
-            drawRoundRect(m.marker.color, m.box.topLeft, m.box.size, round)
-            drawText(label, color = if (m.marker.color.luminance() > 0.24f) Color(0xFF1B1B1F) else Color.White, topLeft = m.at - Offset(label.size.width / 2f, label.size.height / 2f))
+            drawRoundRect(if (plain) edge else m.marker.color, m.box.topLeft, m.box.size, round)
+            val text = if (plain) outline else if (m.marker.color.luminance() > 0.24f) Color(0xFF1B1B1F) else Color.White
+            drawText(label, color = text, topLeft = m.at - Offset(label.size.width / 2f, label.size.height / 2f))
         }
     }
 }

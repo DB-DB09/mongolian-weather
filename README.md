@@ -34,7 +34,11 @@ inspired by Pixel Weather, and the data sources were informed by
 - **Sources:** Open-Meteo with no key, AccuWeather with your own key, or NAMEM (ЦУОШГ),
   Mongolia's national weather service: readings from the nearest reporting station and its
   3-hourly and 5-day forecasts. Outside Mongolia, NAMEM falls back to Open-Meteo. NAMEM's
-  air-quality service didn't answer when tested, so air quality always comes from Open-Meteo.
+  air-quality service didn't answer when tested, so the air quality tile always uses Open-Meteo.
+- **Map:** on Mongolian cities' pages, between the week and the tiles: a plain drawing of Mongolia
+  with two layers. Air quality is agaar.mn's hourly stations, with a close-up of Ulaanbaatar, on
+  agaar.mn's own index (not the US AQI). Temperature is Open-Meteo's, at 23 cities and 51 points
+  between them, colored in 4° bands. Shapes are built in, so there are no map tiles or keys.
 - **First-launch setup:** language, then theme with a live preview, then weather source with each
   option's stability, accuracy and forecast length, then location, as in Breezy Weather: a
   "Use my location" button (asks for approximate location, then finds you) or a city search bar.
@@ -111,6 +115,7 @@ Under `app/src/main/kotlin/org/mnweather/`:
 | App state, refresh, search | `ui/MainViewModel.kt` |
 | Home, in both layouts | `ui/home/HomeScreen.kt` |
 | Setup, settings, city search | `ui/settings/SettingsScreens.kt` |
+| The map | `ui/map/`, `source/AgaarSource.kt`, `data/MapData.kt`, `src/main/resources/org/mnweather/map-*.tsv` |
 | Vertical text | `ui/text/VerticalText.kt` |
 | Weather pictures and icons | `ui/scene/WeatherScene.kt` |
 | Home-screen widgets | `widget/Widgets.kt`, `res/layout/widget_*.xml` |
@@ -148,6 +153,8 @@ Under `app/src/main/kotlin/org/mnweather/`:
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), AccuWeather and
   [NAMEM](https://weather.gov.mn/), Mongolia's National Agency for Meteorology and Environmental Monitoring.
+- Map: air quality from [agaar.mn](https://agaar.mn/), shapes from [Natural Earth](https://www.naturalearthdata.com/)
+  (public domain), Ulaanbaatar's rivers and roads © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 - API endpoints and field names were informed by Breezy Weather (LGPL-3.0). This project
   doesn't copy its code. If you do reuse any, keep its license terms.
 - Font: Noto Sans Mongolian, under the SIL Open Font License. The license text is in

@@ -10,6 +10,7 @@ enum class MapLayer { AIR, TEMPERATURE }
 data class MapState(
     val layer: MapLayer = MapLayer.AIR,
     val air: AirReport? = null,
+    val temperature: TemperatureReport? = null,
     /** Layers whose last download failed, and why. What was downloaded before stays on the map. */
     val errors: Map<MapLayer, FetchError> = emptyMap(),
 )
@@ -23,6 +24,12 @@ data class AirStation(
     /** agaar.mn's number for the aimag or city it's in. */
     val district: String,
 )
+
+/** The temperature at one point; [city] is null between cities. */
+data class TemperaturePoint(val lat: Double, val lon: Double, val tempC: Double, val city: Place?)
+
+/** Temperatures across Mongolia at [atSec], for the map's colors and its cities' numbers. */
+data class TemperatureReport(val atSec: Long, val points: List<TemperaturePoint>, val fetchedAtMillis: Long)
 
 /** What agaar.mn's stations measured in the hour starting at [atSec]. */
 data class AirReport(val atSec: Long, val stations: List<AirStation>, val fetchedAtMillis: Long) {
@@ -57,4 +64,24 @@ fun agaarLevel(index: Int): Int = when {
     index <= 300 -> 3
     index <= 400 -> 4
     else -> 5
+}
+
+/** Where the temperature map is measured: the cities, and a loose grid to fill in between them. */
+object TemperatureSpots {
+    class Spot(val lat: Double, val lon: Double, val city: Place?)
+
+    /** Latitudes, and the longitudes on each that are inside Mongolia and away from any city. */
+    private val grid = listOf(
+        42.2 to listOf(104.0, 106.0),
+        43.4 to listOf(97.0, 99.0, 101.0, 103.0, 107.0, 109.0, 111.0),
+        44.6 to listOf(96.0, 98.0, 100.0, 102.0, 104.0, 106.0, 108.0),
+        45.8 to listOf(91.0, 93.0, 95.0, 99.0, 105.0, 111.0, 113.0, 115.0),
+        47.0 to listOf(92.0, 94.0, 98.0, 100.0, 106.0, 112.0, 116.0, 118.0),
+        48.2 to listOf(89.0, 93.0, 95.0, 99.0, 105.0, 109.0, 111.0, 113.0),
+        49.4 to listOf(94.0, 96.0, 98.0, 102.0, 108.0, 112.0, 114.0, 116.0),
+        50.6 to listOf(93.0, 99.0, 101.0),
+    )
+
+    val all: List<Spot> = Places.mongolia.map { Spot(it.lat, it.lon, it) } +
+        grid.flatMap { (lat, lons) -> lons.map { Spot(lat, it, null) } }
 }

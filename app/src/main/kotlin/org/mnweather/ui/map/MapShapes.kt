@@ -55,6 +55,9 @@ internal class Projection(box: GeoBox, private val size: Size) {
 
     fun at(x: Float, y: Float) = Offset(size.width / 2 + (x - midX) * narrowing * scale, size.height / 2 - (y - midY) * scale)
 
+    /** The other way round: the longitude (x) and latitude (y) under a point of the map. */
+    fun geo(at: Offset) = Offset(midX + (at.x - size.width / 2) / (narrowing * scale), midY - (at.y - size.height / 2) / scale)
+
     fun path(shape: Shape, closed: Boolean) = Path().apply {
         shape.points.forEachIndexed { i, p ->
             val o = at(p.x, p.y)

@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -37,6 +36,8 @@ import org.mnweather.data.MapLayer
 import org.mnweather.data.MapState
 import org.mnweather.data.Place
 import org.mnweather.data.Places
+import org.mnweather.data.TemperatureReport
+import org.mnweather.data.Units
 import org.mnweather.data.agaarLevel
 import org.mnweather.data.displayName
 import org.mnweather.data.distanceKm
@@ -60,11 +61,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun MapPanel(state: MapState, place: Place, layer: MapLayer, onLayer: ((MapLayer) -> Unit)?, modifier: Modifier = Modifier) {
     val s = LocalStrings.current
+    val units = LocalUnits.current
     var inCity by remember { mutableStateOf(false) }
     val closeUp = inCity && layer == MapLayer.AIR
     val markers = when (layer) {
         MapLayer.AIR -> remember(state.air, closeUp, s) { airMarkers(state.air, closeUp, s) }
-        MapLayer.TEMPERATURE -> emptyList()
+        MapLayer.TEMPERATURE -> remember(state.temperature, units, s) { temperatureMarkers(state.temperature, units, s) }
     }
     var tapped by remember(layer, closeUp, place) { mutableStateOf<String?>(null) }
     val chosen = markers.firstOrNull { it.name == tapped }
@@ -79,7 +81,7 @@ internal fun MapPanel(state: MapState, place: Place, layer: MapLayer, onLayer: (
         onLayer?.let { LayerButtons(layer, it) }
         Box {
             val told = markers.joinToString { listOfNotNull(it.name, it.text, it.note).joinToString(" ") }
-            WeatherMap(place, markers, chosen, { tapped = it.name }, closeUp, "${s.map}, ${layer.label(s)}: $told")
+            WeatherMap(place, markers, chosen, { tapped = it.name }, closeUp, state.temperature.takeIf { layer == MapLayer.TEMPERATURE }, "${s.map}, ${layer.label(s)}: $told")
             // In the corner without stations: under the western aimags, or south-east of the city.
             // Vertical words don't fit there.
             val corner = if (closeUp) Modifier.align(Alignment.BottomEnd).padding(8.dp) else Modifier.align(Alignment.BottomStart)
@@ -93,7 +95,7 @@ internal fun MapPanel(state: MapState, place: Place, layer: MapLayer, onLayer: (
         when {
             chosen != null -> ChosenMarker(chosen, source(state, layer), cityButton)
             error != null -> ScriptText(errorText(s, error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            layer == MapLayer.AIR -> ScriptText(s.loading, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> ScriptText(s.loading, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -119,10 +121,16 @@ private fun airMarkers(report: AirReport?, closeUp: Boolean, s: Strings): List<M
     }.sortedBy { it.second }.map { it.first }
 }
 
+/** The cities, in the order of the city list: the biggest first. */
+private fun temperatureMarkers(report: TemperatureReport?, units: Units, s: Strings): List<Marker> =
+    report?.points.orEmpty().mapNotNull { p ->
+        p.city?.let { Marker(it.displayName(s.lang), p.lat, p.lon, "${units.temp(p.tempC).roundToInt()}°", temperatureColor(p.tempC), note = null) }
+    }
+
 /** Where the layer's numbers come from, and from when. */
 private fun source(state: MapState, layer: MapLayer): String = when (layer) {
     MapLayer.AIR -> "agaar.mn " + clock(state.air?.atSec)
-    MapLayer.TEMPERATURE -> ""
+    MapLayer.TEMPERATURE -> "Open-Meteo " + clock(state.temperature?.atSec)
 }
 
 /** The map is of Mongolia, so its times are Ulaanbaatar's. */
@@ -214,14 +222,14 @@ private fun AirScale() {
     }
 }
 
+/** The temperature bands, in the chosen unit. */
 @Composable
 private fun TemperatureScale() {
     val units = LocalUnits.current
-    val ends = TemperatureColors.first().first to TemperatureColors.last().first
-    val ticks = listOf(-40, -20, 0, 20, 40)
-    Scale(ticks.map { "${units.temp(it.toDouble()).roundToInt()}°" }) { size ->
-        val stops = TemperatureColors.map { (c, color) -> ((c - ends.first) / (ends.second - ends.first)).toFloat() to color }
-        drawRect(Brush.horizontalGradient(*stops.toTypedArray()), size = size)
+    Scale((COLDEST..WARMEST step 20).map { "${units.temp(it.toDouble()).roundToInt()}°" }) { size ->
+        val width = size.width / TemperatureBands.size
+        // A hair wider than its share, so no gaps show between them.
+        TemperatureBands.forEachIndexed { i, color -> drawRect(color, Offset(i * width, 0f), Size(width + 1f, size.height)) }
     }
 }
 
@@ -235,16 +243,3 @@ private fun Scale(numbers: List<String>, bar: androidx.compose.ui.graphics.draws
         }
     }
 }
-
-/** Temperatures in °C and their colors: violet and blue for frost, green near 10°, red for heat. */
-internal val TemperatureColors: List<Pair<Double, Color>> = listOf(
-    -40.0 to Color(0xFF7A57B5),
-    -30.0 to Color(0xFF5566C4),
-    -20.0 to Color(0xFF4A8AD4),
-    -10.0 to Color(0xFF5BB2DC),
-    0.0 to Color(0xFF7CC9B4),
-    10.0 to Color(0xFF8BC46E),
-    20.0 to Color(0xFFE6C84F),
-    30.0 to Color(0xFFEE8F3A),
-    40.0 to Color(0xFFD9453A),
-)

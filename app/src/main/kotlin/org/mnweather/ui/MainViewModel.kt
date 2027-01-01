@@ -48,6 +48,7 @@ import org.mnweather.data.withoutHere
 import org.mnweather.source.AgaarSource
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
+import org.mnweather.source.OpenMeteoSource
 import org.mnweather.widget.Widgets
 
 data class UiState(
@@ -78,6 +79,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private val agaar = AgaarSource()
+    private val mapTemperatures = OpenMeteoSource()
     private val mapLayersShown = mutableSetOf<MapLayer>()
     private val mapJobs = mutableMapOf<MapLayer, Job>()
 
@@ -350,15 +352,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         mapLayersShown += layer
         val age = when (layer) {
             MapLayer.AIR -> state.value.map.air?.fetchedAtMillis
-            MapLayer.TEMPERATURE -> return
+            MapLayer.TEMPERATURE -> state.value.map.temperature?.fetchedAtMillis
         }?.let { System.currentTimeMillis() - it }
         if (!force && age != null && age < MAP_FRESH_MILLIS) return
         if (mapJobs[layer]?.isActive == true) return
         mapJobs[layer] = viewModelScope.launch {
             _state.update { it.copy(map = it.map.copy(errors = it.map.errors - layer)) }
             try {
-                val air = agaar.fetch()
-                _state.update { it.copy(map = it.map.copy(air = air)) }
+                when (layer) {
+                    MapLayer.AIR -> agaar.fetch().let { air -> _state.update { it.copy(map = it.map.copy(air = air)) } }
+                    MapLayer.TEMPERATURE -> mapTemperatures.fetchTemperatures().let { t -> _state.update { it.copy(map = it.map.copy(temperature = t)) } }
+                }
             } catch (e: FetchException) {
                 _state.update { it.copy(map = it.map.copy(errors = it.map.errors + (layer to e.kind))) }
             }
