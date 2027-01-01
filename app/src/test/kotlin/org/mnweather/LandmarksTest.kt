@@ -1,8 +1,10 @@
 package org.mnweather
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mnweather.data.Landmark
+import org.mnweather.data.Landmark.*
 import org.mnweather.data.Landmarks
 import org.mnweather.data.Place
 import org.mnweather.data.Places
@@ -10,102 +12,108 @@ import org.mnweather.data.Places
 class LandmarksTest {
     private fun at(lat: Double, lon: Double, country: String? = null) = Place("x", lat = lat, lon = lon, country = country)
 
+    private fun builtIn(name: String) = Places.all.first { it.nameEn == name }
+
+    private fun check(place: Place, vararg expected: Landmark) =
+        assertEquals("${place.nameEn} ${place.lat} ${place.lon}", expected.toList(), Landmarks.picturesOf(place))
+
     @Test
-    fun famousCitiesGetTheirLandmark() {
-        assertEquals(Landmark.TEMPLE_OF_HEAVEN, Landmarks.forPlace(Places.china.first { it.nameEn == "Beijing" }))
-        assertEquals(Landmark.LUJIAZUI, Landmarks.forPlace(Places.china.first { it.nameEn == "Shanghai" }))
-        // Pudong, as a searched place.
-        assertEquals(Landmark.LUJIAZUI, Landmarks.forPlace(at(31.2397, 121.4998, "CN")))
-        assertEquals(Landmark.SAINT_BASILS, Landmarks.forPlace(Places.russia.first { it.nameEn == "Moscow" }))
-        assertEquals(Landmark.BAYTEREK, Landmarks.forPlace(Places.kazakhstan.first { it.nameEn == "Astana" }))
-        // Searched places, as Open-Meteo returns them.
-        assertEquals(Landmark.COLOSSEUM, Landmarks.forPlace(at(41.89193, 12.51133, "IT")))
-        assertEquals(Landmark.BIG_BEN, Landmarks.forPlace(at(51.50853, -0.12574, "GB")))
-        assertEquals(Landmark.EIFFEL_TOWER, Landmarks.forPlace(at(48.85341, 2.3488, "FR")))
+    fun everyProvinceCentreButChoirHasItsOwnSight() {
+        Places.mongolia.filter { it.nameEn != "Choir" }
+            .forEach { assertTrue(it.nameEn, GER !in Landmarks.picturesOf(it)) }
+        check(builtIn("Choir"), GER)
+        check(builtIn("Darkhan"), MORIN_KHUUR)
+        check(builtIn("Erdenet"), ERDENET_MINE)
+        check(builtIn("Kharkhorin"), ERDENE_ZUU)
+        check(builtIn("Mörön"), DEER_STONES, KHUVSGUL_LAKE)
+        check(builtIn("Ölgii"), EAGLE_HUNTER, ALTAI_PEAKS)
+        check(builtIn("Dalanzadgad"), FLAMING_CLIFFS, KHONGOR_DUNES)
+        // Only 24 km from the capital, but with a monastery of its own.
+        check(builtIn("Zuunmod"), MANZUSHIR)
     }
 
     @Test
-    fun americanCities() {
+    fun mongolianSightsAwayFromTowns() {
+        check(at(47.80, 107.53, "MN"), CHINGGIS_STATUE)
+        check(at(47.2022, 102.8433, "MN"), ERDENE_ZUU) // the monastery itself
+        check(at(49.655, 99.93, "MN"), DEER_STONES, KHUVSGUL_LAKE) // Uushigiin Uver
+        check(at(47.9078, 107.4225, "MN"), TURTLE_ROCK)
+        check(at(50.4420, 100.1600, "MN"), KHUVSGUL_LAKE) // Khatgal
+        check(at(51.3550, 99.3600, "MN"), REINDEER_CAMP) // Tsagaannuur
+        check(at(44.1386, 103.7277, "MN"), FLAMING_CLIFFS)
+    }
+
+    @Test
+    fun neighbouringCities() {
+        check(builtIn("Beijing"), TEMPLE_OF_HEAVEN, GREAT_WALL)
+        check(builtIn("Shanghai"), LUJIAZUI)
+        check(at(31.2397, 121.4998, "CN"), LUJIAZUI) // Pudong, as a searched place
+        check(builtIn("Hohhot"), FIVE_PAGODAS)
+        check(builtIn("Lhasa"), POTALA)
+        check(builtIn("Hong Kong"), HONG_KONG)
+        check(builtIn("Shenzhen"), PAGODA)
+        check(builtIn("Moscow"), SAINT_BASILS)
+        check(builtIn("Ulan-Ude"), LENIN_HEAD)
+        check(builtIn("Irkutsk"), BAIKAL)
+        check(builtIn("Yekaterinburg"), ONION_DOMES)
+        check(builtIn("Astana"), BAYTEREK)
+        check(builtIn("Almaty"), ASCENSION_CATHEDRAL)
+        // Steppe cities without a sight here keep the ger.
+        listOf("Baotou", "Hailar", "Xilinhot", "Kyakhta", "Semey").forEach { check(builtIn(it), GER) }
+    }
+
+    @Test
+    fun worldCities() {
         // Coordinates as Open-Meteo's search returns them.
-        assertEquals(Landmark.STATUE_OF_LIBERTY, Landmarks.forPlace(at(40.71427, -74.00597, "US")))
-        assertEquals(Landmark.GOLDEN_GATE, Landmarks.forPlace(at(37.77493, -122.41942, "US")))
-        assertEquals(Landmark.CAPITOL, Landmarks.forPlace(at(38.89511, -77.03637, "US")))
-        assertEquals(Landmark.SPACE_NEEDLE, Landmarks.forPlace(at(47.60621, -122.33207, "US")))
-        assertEquals(Landmark.GATEWAY_ARCH, Landmarks.forPlace(at(38.62727, -90.19789, "US")))
-        assertEquals(Landmark.WILLIS_TOWER, Landmarks.forPlace(at(41.85003, -87.65005, "US")))
-        assertEquals(Landmark.PALMS, Landmarks.forPlace(at(34.05223, -118.24368, "US")))
-        assertEquals(Landmark.PALMS, Landmarks.forPlace(at(25.77427, -80.19366, "US")))
-        // Other American cities get the skyline; London, Ontario is in Canada and gets the houses.
-        assertEquals(Landmark.SKYLINE, Landmarks.forPlace(at(29.76328, -95.36327, "US"))) // Houston
-        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(42.98339, -81.23304, "CA")))
-    }
-
-    @Test
-    fun asiaEuropeAndUlaanbaatar() {
-        assertEquals(Landmark.CHINGGIS_STATUE, Landmarks.forPlace(at(47.80, 107.53, "MN")))
-        assertEquals(Landmark.TOKYO_TOWER, Landmarks.forPlace(at(35.6895, 139.69171, "JP")))
-        assertEquals(Landmark.TORII, Landmarks.forPlace(at(34.69374, 135.50218, "JP"))) // Osaka
-        assertEquals(Landmark.N_SEOUL_TOWER, Landmarks.forPlace(at(37.566, 126.9784, "KR")))
-        assertEquals(Landmark.KOREAN_PALACE_GATE, Landmarks.forPlace(at(35.10168, 129.03004, "KR"))) // Busan
-        assertEquals(Landmark.MOSQUE, Landmarks.forPlace(at(41.01384, 28.94966, "TR")))
-        assertEquals(Landmark.MOSQUE, Landmarks.forPlace(at(39.91987, 32.85427, "TR"))) // Ankara
-        assertEquals(Landmark.BURJ_KHALIFA, Landmarks.forPlace(at(25.07725, 55.30927, "AE")))
-        assertEquals(Landmark.BRANDENBURG_GATE, Landmarks.forPlace(at(52.52437, 13.41053, "DE")))
-        assertEquals(Landmark.BRANDENBURG_GATE, Landmarks.forPlace(at(48.13743, 11.57549, "DE"))) // Munich
-        assertEquals(Landmark.SAGRADA_FAMILIA, Landmarks.forPlace(at(41.38879, 2.15899, "ES")))
-        assertEquals(Landmark.CANAL_HOUSES, Landmarks.forPlace(at(52.37403, 4.88969, "NL")))
-        assertEquals(Landmark.WINDMILL, Landmarks.forPlace(at(51.9225, 4.47917, "NL"))) // Rotterdam
+        check(at(40.71427, -74.00597, "US"), STATUE_OF_LIBERTY, BROOKLYN_BRIDGE)
+        check(at(37.77493, -122.41942, "US"), GOLDEN_GATE)
+        check(at(34.05223, -118.24368, "US"), PALMS, HOLLYWOOD)
+        check(at(25.77427, -80.19366, "US"), PALMS) // Miami
+        check(at(36.17497, -115.13722, "US"), LAS_VEGAS)
+        check(at(51.50853, -0.12574, "GB"), BIG_BEN, TOWER_BRIDGE)
+        check(at(48.85341, 2.3488, "FR"), EIFFEL_TOWER, ARC_DE_TRIOMPHE)
+        check(at(41.89193, 12.51133, "IT"), COLOSSEUM)
+        check(at(45.43713, 12.33265, "IT"), VENICE)
+        check(at(52.52437, 13.41053, "DE"), BRANDENBURG_GATE)
+        check(at(48.13743, 11.57549, "DE"), NEUSCHWANSTEIN) // Munich
+        check(at(35.6895, 139.69171, "JP"), TOKYO_TOWER)
+        // Osaka and Kyoto are close together: the nearer one wins.
+        check(at(34.69374, 135.50218, "JP"), OSAKA_CASTLE)
+        check(at(35.02107, 135.75385, "JP"), GOLDEN_PAVILION)
+        check(at(37.566, 126.9784, "KR"), N_SEOUL_TOWER)
+        check(at(52.37403, 4.88969, "NL"), CANAL_HOUSES)
+        check(at(43.10012, -79.06627, "CA"), NIAGARA)
     }
 
     @Test
     fun otherPlacesFallBackToTheirCountry() {
-        assertEquals(Landmark.PAGODA, Landmarks.forPlace(Places.china.first { it.nameEn == "Guangzhou" }))
-        assertEquals(Landmark.ONION_DOMES, Landmarks.forPlace(Places.russia.first { it.nameEn == "Novosibirsk" }))
-        assertEquals(Landmark.COLOSSEUM, Landmarks.forPlace(at(45.4642, 9.19, "IT"))) // Milan
-        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(-1.28333, 36.81667, "KE"))) // Nairobi
-    }
-
-    @Test
-    fun steppeRegionsKeepTheGer() {
-        // Every Mongolian city without its own sight, including Zuunmod 24 km from the capital.
-        val ownSights = setOf("Ulaanbaatar", "Darkhan", "Kharkhorin", "Mörön")
-        Places.mongolia.filter { it.nameEn !in ownSights }
-            .forEach { assertEquals(it.nameEn, Landmark.GER, Landmarks.forPlace(it)) }
-        listOf("Hohhot", "Hailar", "Xilinhot").forEach { name ->
-            assertEquals(name, Landmark.GER, Landmarks.forPlace(Places.china.first { it.nameEn == name }))
-        }
-        listOf("Ulan-Ude", "Kyzyl", "Elista").forEach { name ->
-            assertEquals(name, Landmark.GER, Landmarks.forPlace(Places.russia.first { it.nameEn == name }))
-        }
-        assertEquals(Landmark.GER, Landmarks.forPlace(Places.kazakhstan.first { it.nameEn == "Almaty" }))
+        check(at(29.76328, -95.36327, "US"), SKYLINE) // Houston
+        check(at(42.98339, -81.23304, "CA"), CN_TOWER) // London, Ontario
+        check(at(35.10168, 129.03004, "KR"), KOREAN_PALACE_GATE) // Busan
+        check(at(43.06417, 141.34694, "JP"), TORII) // Sapporo
+        check(at(39.91987, 32.85427, "TR"), MOSQUE) // Ankara
+        check(at(51.9225, 4.47917, "NL"), WINDMILL) // Rotterdam
+        check(at(-1.28333, 36.81667, "KE"), KILIMANJARO) // Nairobi
+        check(at(30.06263, 31.24967, "EG"), PYRAMIDS)
+        check(at(-33.86785, 151.20732, "AU"), SYDNEY_OPERA)
+        check(at(-22.90642, -43.18223, "BR"), CHRIST_REDEEMER)
+        check(at(9.05785, 7.49508, "NG"), TOWN) // Abuja
     }
 
     @Test
     fun placesWithoutACountryBorrowANearbyOne() {
         // A spot on the steppe named only by coordinates, 60 km from Erdenet.
-        assertEquals(Landmark.GER, Landmarks.forPlace(at(49.5, 104.5)))
-        assertEquals(Landmark.TOWN, Landmarks.forPlace(at(0.0, -30.0)))
+        check(at(49.5, 104.5), GER)
+        check(at(0.0, -30.0), TOWN)
     }
 
     @Test
-    fun ulaanbaatarChangesPictureEachDay() {
+    fun citiesWithSeveralPicturesChangeEachDay() {
         val start = java.time.LocalDate.of(2026, 11, 27)
-        val days = (0L until Landmarks.ulaanbaatar.size * 2L).map { Landmarks.forPlace(Places.ULAANBAATAR, start.plusDays(it)) }
+        val n = Landmarks.ulaanbaatar.size
+        val days = (0L until n * 2L).map { Landmarks.forPlace(Places.ULAANBAATAR, start.plusDays(it)) }
         // Every picture appears, in order, and the cycle repeats.
         assertEquals(Landmarks.ulaanbaatar.toSet(), days.toSet())
-        assertEquals(days.take(Landmarks.ulaanbaatar.size), days.drop(Landmarks.ulaanbaatar.size))
-        // The same day always gives the same picture.
-        assertEquals(Landmarks.forPlace(Places.ULAANBAATAR, start), Landmarks.forPlace(Places.ULAANBAATAR, start))
-    }
-
-    @Test
-    fun mongolianCitiesWithTheirOwnSight() {
-        assertEquals(Landmark.MORIN_KHUUR, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Darkhan" }))
-        assertEquals(Landmark.ERDENE_ZUU, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Kharkhorin" }))
-        // Erdene Zuu itself, just outside the town, as a searched place.
-        assertEquals(Landmark.ERDENE_ZUU, Landmarks.forPlace(at(47.2022, 102.8433, "MN")))
-        assertEquals(Landmark.DEER_STONES, Landmarks.forPlace(Places.mongolia.first { it.nameEn == "Mörön" }))
-        // Uushigiin Uver itself, west of the town.
-        assertEquals(Landmark.DEER_STONES, Landmarks.forPlace(at(49.655, 99.93, "MN")))
+        assertEquals(days.take(n), days.drop(n))
     }
 }

@@ -64,11 +64,123 @@ internal fun DrawScope.drawLandmark(spec: SceneSpec, t: Float) {
         Landmark.ERDENE_ZUU -> erdeneZuu(p)
         Landmark.DEER_STONES -> deerStones(p)
         Landmark.CHINGGIS_STATUE -> chinggisStatue(p)
+        Landmark.CHOIJIN_LAMA -> choijinLama(p)
+        Landmark.BOGD_KHAN_PALACE -> bogdKhanPalace(p)
+        Landmark.SUKHBAATAR_STATUE -> sukhbaatarStatue(p)
+        Landmark.TURTLE_ROCK -> turtleRock(p)
+        Landmark.MANZUSHIR -> manzushir(p)
+        Landmark.AMARBAYASGALANT -> amarbayasgalant(p)
+        Landmark.URAN_TOGOO -> uranTogoo(p)
+        Landmark.TAIKHAR_ROCK -> taikharRock(p)
+        Landmark.ORKHON_WATERFALL -> orkhonWaterfall(p)
+        Landmark.KHUVSGUL_LAKE -> khuvsgulLake(p)
+        Landmark.REINDEER_CAMP -> reindeerCamp(p)
+        Landmark.FLAMING_CLIFFS -> flamingCliffs(p)
+        Landmark.KHONGOR_DUNES -> khongorDunes(p)
+        Landmark.TSAGAAN_SUVARGA -> tsagaanSuvarga(p)
+        Landmark.SHAMBHALA -> shambhala(p)
+        Landmark.ALTAI_PEAKS -> altaiPeaks(p)
+        Landmark.EAGLE_HUNTER -> eagleHunter(p)
+        Landmark.OTGONTENGER -> otgontenger(p)
+        Landmark.BURKHAN_KHALDUN -> burkhanKhaldun(p)
+        Landmark.ALTAN_OVOO -> altanOvoo(p)
+        Landmark.GAZELLES -> gazelles(p)
+        Landmark.TAKHI -> takhi(p)
+        Landmark.HOT_SPRINGS -> hotSprings(p, t)
+        Landmark.ERDENET_MINE -> erdenetMine(p)
+        Landmark.LENIN_HEAD -> leninHead(p)
+        Landmark.FIVE_PAGODAS -> fivePagodas(p)
+        Landmark.ORDOS_MAUSOLEUM -> ordosMausoleum(p)
+        Landmark.ERENHOT_DINOSAURS -> erenhotDinosaurs(p)
+        Landmark.CENTRE_OF_ASIA -> centreOfAsia(p)
+        Landmark.GOLDEN_ABODE -> goldenAbode(p)
+        Landmark.BAIKAL -> baikal(p)
+        Landmark.GREAT_WALL -> greatWall(p)
+        Landmark.POTALA -> potala(p)
+        Landmark.CANTON_TOWER -> cantonTower(p)
+        Landmark.HONG_KONG -> hongKong(p)
+        Landmark.WILD_GOOSE_PAGODA -> wildGoosePagoda(p)
+        Landmark.HARBIN_SOPHIA -> harbinSophia(p)
+        Landmark.TIANJIN_EYE -> tianjinEye(p)
+        Landmark.PANDA -> panda(p)
+        Landmark.PETER_AND_PAUL -> peterAndPaul(p)
+        Landmark.KUL_SHARIF -> kulSharif(p)
+        Landmark.RUSSKY_BRIDGE -> russkyBridge(p)
+        Landmark.NOVOSIBIRSK_OPERA -> novosibirskOpera(p)
+        Landmark.ASCENSION_CATHEDRAL -> ascensionCathedral(p)
+        Landmark.YASAWI -> yasawi(p)
+        Landmark.OSAKA_CASTLE -> osakaCastle(p)
+        Landmark.GOLDEN_PAVILION -> goldenPavilion(p)
+        Landmark.TAIPEI_101 -> taipei101(p)
+        Landmark.ANGKOR_WAT -> angkorWat(p)
+        Landmark.WAT_ARUN -> watArun(p)
+        Landmark.PETRONAS -> petronas(p)
+        Landmark.MARINA_BAY -> marinaBay(p)
+        Landmark.BOROBUDUR -> borobudur(p)
+        Landmark.TURTLE_TOWER -> turtleTower(p)
+        Landmark.TAJ_MAHAL -> tajMahal(p)
+        Landmark.BOUDHANATH -> boudhanath(p)
+        Landmark.REGISTAN -> registan(p)
+        Landmark.AZADI_TOWER -> azadiTower(p)
+        Landmark.FLAME_TOWERS -> flameTowers(p)
+        Landmark.KINGDOM_CENTRE -> kingdomCentre(p)
+        Landmark.PETRA -> petra(p)
+        Landmark.TOWER_BRIDGE -> towerBridge(p)
+        Landmark.EDINBURGH_CASTLE -> edinburghCastle(p)
+        Landmark.STONEHENGE -> stonehenge(p)
+        Landmark.CLIFFS_OF_MOHER -> cliffsOfMoher(p)
+        Landmark.ARC_DE_TRIOMPHE -> arcDeTriomphe(p)
+        Landmark.MONT_SAINT_MICHEL -> montSaintMichel(p)
+        Landmark.BELEM_TOWER -> belemTower(p)
+        Landmark.LEANING_TOWER -> leaningTower(p)
+        Landmark.VENICE -> venice(p)
+        Landmark.MILAN_DUOMO -> milanDuomo(p)
+        Landmark.ACROPOLIS -> acropolis(p)
+        Landmark.SANTORINI -> santorini(p)
+        Landmark.COLOGNE_CATHEDRAL -> cologneCathedral(p)
+        Landmark.NEUSCHWANSTEIN -> neuschwanstein(p)
+        Landmark.PRAGUE -> prague(p)
+        Landmark.BUDAPEST_PARLIAMENT -> budapestParliament(p)
+        Landmark.VIENNA -> vienna(p)
+        Landmark.ATOMIUM -> atomium(p)
+        Landmark.MATTERHORN -> matterhorn(p)
+        Landmark.PALACE_OF_CULTURE -> palaceOfCulture(p)
+        Landmark.GOLDEN_DOMES -> goldenDomes(p)
+        Landmark.NYHAVN -> nyhavn(p)
+        Landmark.STOCKHOLM_CITY_HALL -> stockholmCityHall(p)
+        Landmark.HELSINKI_CATHEDRAL -> helsinkiCathedral(p)
+        Landmark.FJORD -> fjord(p)
+        Landmark.HALLGRIMSKIRKJA -> hallgrimskirkja(p, t)
+        Landmark.PYRAMIDS -> pyramids(p)
+        Landmark.KOUTOUBIA -> koutoubia(p)
+        Landmark.KILIMANJARO -> kilimanjaro(p)
+        Landmark.TABLE_MOUNTAIN -> tableMountain(p)
+        Landmark.BAOBABS -> baobabs(p)
+        Landmark.BROOKLYN_BRIDGE -> brooklynBridge(p)
+        Landmark.HOLLYWOOD -> hollywood(p)
+        Landmark.LAS_VEGAS -> lasVegas(p)
+        Landmark.MOUNT_RUSHMORE -> mountRushmore(p)
+        Landmark.MONUMENT_VALLEY -> monumentValley(p)
+        Landmark.DENALI -> denali(p)
+        Landmark.CN_TOWER -> cnTower(p)
+        Landmark.NIAGARA -> niagara(p, t)
+        Landmark.MORAINE_LAKE -> moraineLake(p)
+        Landmark.ANGEL_OF_INDEPENDENCE -> angelOfIndependence(p)
+        Landmark.CHICHEN_ITZA -> chichenItza(p)
+        Landmark.HAVANA -> havana(p)
+        Landmark.CHRIST_REDEEMER -> christRedeemer(p)
+        Landmark.MACHU_PICCHU -> machuPicchu(p)
+        Landmark.MOAI -> moai(p)
+        Landmark.OBELISK -> obelisk(p)
+        Landmark.SYDNEY_OPERA -> sydneyOpera(p)
+        Landmark.ULURU -> uluru(p)
+        Landmark.SKY_TOWER -> aucklandSkyTower(p)
+        Landmark.PENGUINS -> penguins(p)
         Landmark.TOWN -> town(p)
     }
 }
 
-private class Pen(val cx: Float, val gy: Float, val s: Float, val spec: SceneSpec) {
+internal class Pen(val cx: Float, val gy: Float, val s: Float, val spec: SceneSpec) {
     val night get() = !spec.isDay
 
     fun at(x: Float, y: Float) = Offset(cx + x * s, gy - y * s)
@@ -85,10 +197,10 @@ private class Pen(val cx: Float, val gy: Float, val s: Float, val spec: SceneSpe
     val window get() = if (night) Color(0xFFFFC56B) else color(0xFF4A4540)
 }
 
-private fun DrawScope.box(p: Pen, x0: Float, y0: Float, x1: Float, y1: Float, c: Color) =
+internal fun DrawScope.box(p: Pen, x0: Float, y0: Float, x1: Float, y1: Float, c: Color) =
     drawRect(c, p.at(x0, y1), Size((x1 - x0) * p.s, (y1 - y0) * p.s))
 
-private fun pathOf(p: Pen, points: List<Pair<Float, Float>>) = Path().apply {
+internal fun pathOf(p: Pen, points: List<Pair<Float, Float>>) = Path().apply {
     points.forEachIndexed { i, (x, y) ->
         val o = p.at(x, y)
         if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y)
@@ -96,16 +208,16 @@ private fun pathOf(p: Pen, points: List<Pair<Float, Float>>) = Path().apply {
     close()
 }
 
-private fun DrawScope.shape(p: Pen, c: Color, vararg points: Pair<Float, Float>) = drawPath(pathOf(p, points.toList()), c)
+internal fun DrawScope.shape(p: Pen, c: Color, vararg points: Pair<Float, Float>) = drawPath(pathOf(p, points.toList()), c)
 
 /** A shape that's the same on both sides: give the left half, bottom to top, ending on the centre line. */
-private fun symmetric(left: List<Pair<Float, Float>>): List<Pair<Float, Float>> =
+internal fun symmetric(left: List<Pair<Float, Float>>): List<Pair<Float, Float>> =
     left + left.dropLast(1).reversed().map { (x, y) -> -x to y }
 
-private fun DrawScope.circle(p: Pen, c: Color, x: Float, y: Float, r: Float) = drawCircle(c, r * p.s, p.at(x, y))
+internal fun DrawScope.circle(p: Pen, c: Color, x: Float, y: Float, r: Float) = drawCircle(c, r * p.s, p.at(x, y))
 
 /** A Chinese roof: sides that sag inward, so the eaves flare out. A top half-width of 0 makes a cone. */
-private fun DrawScope.flaredRoof(p: Pen, c: Color, baseHalf: Float, baseY: Float, topHalf: Float, topY: Float, cx: Float = 0f) {
+internal fun DrawScope.flaredRoof(p: Pen, c: Color, baseHalf: Float, baseY: Float, topHalf: Float, topY: Float, cx: Float = 0f) {
     val sag = (baseHalf - topHalf) * 0.15f
     val lift = baseY + (topY - baseY) * 0.35f
     val path = Path().apply {
@@ -125,7 +237,7 @@ private fun DrawScope.flaredRoof(p: Pen, c: Color, baseHalf: Float, baseY: Float
 }
 
 /** An onion dome sitting on [baseY]; its tip is at baseY + 2.2r. */
-private fun DrawScope.onion(p: Pen, c: Color, x: Float, baseY: Float, r: Float) {
+internal fun DrawScope.onion(p: Pen, c: Color, x: Float, baseY: Float, r: Float) {
     val path = Path().apply {
         val b0 = p.at(x - r * 0.7f, baseY)
         moveTo(b0.x, b0.y)
@@ -144,7 +256,7 @@ private fun DrawScope.onion(p: Pen, c: Color, x: Float, baseY: Float, r: Float) 
     circle(p, Color.White.copy(alpha = if (p.night) 0.08f else 0.22f), x - r * 0.35f, baseY + r * 0.8f, r * 0.22f)
 }
 
-private fun DrawScope.cross(p: Pen, c: Color, x: Float, y: Float, height: Float) {
+internal fun DrawScope.cross(p: Pen, c: Color, x: Float, y: Float, height: Float) {
     val w = 0.035f * p.s
     drawLine(c, p.at(x, y), p.at(x, y + height), w, StrokeCap.Round)
     drawLine(c, p.at(x - height * 0.25f, y + height * 0.65f), p.at(x + height * 0.25f, y + height * 0.65f), w, StrokeCap.Round)
@@ -437,7 +549,7 @@ private fun DrawScope.town(p: Pen) {
 // ---- United States ----
 
 /** Rows and columns of windows: dark by day; at night most are lit, in a fixed pattern. */
-private fun DrawScope.windowGrid(p: Pen, x0: Float, x1: Float, y0: Float, y1: Float, cols: Int, rows: Int, seed: Int = 0) {
+internal fun DrawScope.windowGrid(p: Pen, x0: Float, x1: Float, y0: Float, y1: Float, cols: Int, rows: Int, seed: Int = 0) {
     val cw = (x1 - x0) / cols
     val rh = (y1 - y0) / rows
     val unlit = p.color(0xFF3E444C).copy(alpha = 0.55f)
@@ -634,7 +746,7 @@ private fun DrawScope.willisTower(p: Pen) {
 }
 
 /** A palm tree whose trunk leans [lean] and whose crown is [height] above the ground. */
-private fun DrawScope.palm(p: Pen, x: Float, height: Float, lean: Float) {
+internal fun DrawScope.palm(p: Pen, x: Float, height: Float, lean: Float) {
     val trunk = p.color(0xFF8A6A4A)
     val leaf = p.color(0xFF3F8A4E)
     val top = p.at(x + lean, height)
@@ -1067,7 +1179,7 @@ private fun DrawScope.gandan(p: Pen) {
 }
 
 /** A white Buddhist stupa [h] units tall: stepped base, round body, a spire and a golden tip. */
-private fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Color, gold: Color, baseY: Float = 0f) {
+internal fun DrawScope.stupa(p: Pen, x: Float, h: Float, white: Color, shade: Color, gold: Color, baseY: Float = 0f) {
     fun bx(x0: Float, y0: Float, x1: Float, y1: Float, c: Color) = box(p, x + x0 * h, baseY + y0 * h, x + x1 * h, baseY + y1 * h, c)
     bx(-0.34f, 0f, 0.34f, 0.16f, shade)
     bx(-0.28f, 0.16f, 0.28f, 0.3f, white)
@@ -1337,7 +1449,7 @@ private fun DrawScope.redSquare(p: Pen) {
 }
 
 /** A five-pointed star centred at ([x], [y]), [r] to its points. */
-private fun DrawScope.starAt(p: Pen, c: Color, x: Float, y: Float, r: Float) {
+internal fun DrawScope.starAt(p: Pen, c: Color, x: Float, y: Float, r: Float) {
     val path = Path()
     for (k in 0 until 10) {
         val a = PI / 2 + k * PI / 5

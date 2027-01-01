@@ -251,7 +251,7 @@ private fun DrawScope.drawLightning(t: Float) {
 internal fun landColors(spec: SceneSpec): Triple<Color, Color, Color> {
     // Falling snow means settled snow, even when the air is just above freezing.
     val band = if (spec.condition.isSnowy && spec.band > TempBand.FREEZING) TempBand.FREEZING else spec.band
-    val day = when (band) {
+    val ground = when (band) {
         TempBand.EXTREME_COLD -> Triple(0xFFB9CCE0, 0xFFD5E2EF, 0xFFEFF5FA)
         TempBand.FREEZING -> Triple(0xFFA6B8CC, 0xFFCEDAE6, 0xFFEAEFF5)
         TempBand.COLD -> Triple(0xFF9BA3A4, 0xFFC0C5BF, 0xFFD9DAD0)
@@ -259,6 +259,11 @@ internal fun landColors(spec: SceneSpec): Triple<Color, Color, Color> {
         TempBand.MILD -> Triple(0xFF6B8C62, 0xFF7FA35A, 0xFF97B866)
         TempBand.WARM -> Triple(0xFF4E7F52, 0xFF62983F, 0xFF7DB04B)
         TempBand.HOT -> Triple(0xFFA9935C, 0xFFC7A958, 0xFFDBBD68)
+    }
+    val day = when {
+        spec.landmark == Landmark.PENGUINS -> Triple(0xFFA6BCD4, 0xFFC4D6E8, 0xFFE6F0F8)
+        spec.landmark in onSand && band > TempBand.FREEZING -> Triple(0xFFB59468, 0xFFCBA878, 0xFFDDBD8C)
+        else -> ground
     }
     fun shade(c: Long): Color {
         var color = Color(c)

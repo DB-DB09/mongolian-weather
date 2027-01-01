@@ -27,7 +27,7 @@ import org.mnweather.ui.scene.WeatherScene
  * Debug builds only: every picture on one screen, for reviewing the artwork.
  *   adb shell am start -n org.mnweather/.SceneGalleryActivity --es page bands
  * Pages: bands (temperature, day), night (temperature, night), conditions, and
- * landmarks, nine per screen: --ei part 0|1|2|3, plus --ez night true or --ez snow true.
+ * landmarks, ten per screen: --ei part 0 to 14, plus --ez night true or --ez snow true.
  * One landmark in nine kinds of weather: --es page one --es landmark GANDAN
  * One landmark at home-screen width by day, night and in snow: --es page wide --es landmark GANDAN
  */
@@ -35,14 +35,14 @@ class SceneGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val page = intent.getStringExtra("page").orEmpty()
-        // Landmarks: nine per screen. --ei part N picks the screen, --ez night / --ez snow the weather.
+        // Landmarks: ten per screen. --ei part N picks the screen, --ez night / --ez snow the weather.
         val part = intent.getIntExtra("part", 0)
         val night = intent.getBooleanExtra("night", false)
         val snow = intent.getBooleanExtra("snow", false)
         val specs = when (page) {
             "night" -> TempBand.entries.map { SceneSpec(Condition.CLEAR, it, isDay = false) }
             "conditions" -> Condition.entries.map { SceneSpec(it, TempBand.MILD, isDay = true) }
-            "landmarks" -> Landmark.entries.chunked(9).getOrElse(part) { emptyList() }.map {
+            "landmarks" -> Landmark.entries.chunked(10).getOrElse(part) { emptyList() }.map {
                 when {
                     snow -> SceneSpec(Condition.SNOW, TempBand.FREEZING, isDay = true, it)
                     night -> SceneSpec(Condition.CLEAR, TempBand.COOL, isDay = false, it)
@@ -78,7 +78,7 @@ class SceneGalleryActivity : ComponentActivity() {
                 Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val perRow = if (page == "wide") 1 else 3
+                val perRow = when (page) { "wide" -> 1; "landmarks" -> 2; else -> 3 }
                 specs.chunked(perRow).forEach { row ->
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEach { spec ->

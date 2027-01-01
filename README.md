@@ -9,25 +9,20 @@ inspired by Pixel Weather, and the data sources were informed by
   and the whole app scrolls sideways to match.
 - **Weather pictures:** a steppe and ger scene, drawn in code, that changes with the
   temperature, the condition and day or night.
-- **City and country pictures:** the building in the weather picture follows the place:
-  Temple of Heaven (Beijing), Saint Basil's (Moscow), Bayterek (Astana), Colosseum (Rome
-  and Italy), Big Ben (London and the UK), Eiffel Tower (Paris and France), a pagoda for the
-  rest of China, a golden-domed church for the rest of Russia, the ger for Mongolia,
-  Kazakhstan and nearby Mongolian regions, and a few houses everywhere else.
-  In the USA: Statue of Liberty (New York), Golden Gate Bridge (San Francisco), Capitol
-  (Washington, D.C.), Space Needle (Seattle), Gateway Arch (St. Louis), Willis Tower
-  (Chicago), palm trees (Los Angeles, Miami, Honolulu) and a downtown skyline elsewhere.
-  Elsewhere: Tokyo Tower (Tokyo) and a torii with Mount Fuji (rest of Japan), N Seoul Tower
-  (Seoul) and a palace gate (rest of South Korea), a mosque (Turkey), Burj Khalifa (UAE),
-  the Brandenburg Gate (Germany), the Sagrada Família (Spain), canal houses (Amsterdam) and a
-  windmill (rest of the Netherlands). Ulaanbaatar shows a different sight each day: the Zaisan
-  memorial, Gandan Monastery's Migjid Janraisig temple, the Government Palace with its Chinggis
-  Khaan colonnade, and the Blue Sky Tower. Darkhan shows its Morin Khuur statue, Kharkhorin
-  Erdene Zuu Monastery, Mörön the Uushigiin Uver deer stones, and the area around Tsonjin Boldog
-  the Chinggis Khaan statue. Other Mongolian places keep the ger.
-  See `data/Landmarks.kt`. Preview them on a debug build, nine per screen, with
+- **City and country pictures:** 149 pictures, all drawn in code. The one shown is the nearest
+  sight that reaches the place, then the country's own, then a few houses. Places with several
+  sights take turns, one a day.
+  - Mongolia: every province centre except Choir has its own sight, such as Khövsgöl Lake, the Flaming
+    Cliffs, Khongor Dunes, Amarbayasgalant, Taikhar Rock, the eagle hunters of Bayan-Ölgii and
+    the gazelles of Dornod. Ulaanbaatar takes turns with seven. Open steppe keeps the ger.
+  - Nearby: Lake Baikal, the Centre of Asia in Kyzyl, the Golden Abode in Elista, Five Pagoda
+    Temple in Hohhot, the dinosaurs of Erenhot and others.
+  - The rest of the world: about 80 more, from the Great Wall and Taj Mahal to the pyramids,
+    Niagara, Machu Picchu, Uluru and Antarctica's penguins.
+
+  See `data/Landmarks.kt`. Preview them on a debug build, ten per screen, with
   `adb shell am start -n org.mnweather/.SceneGalleryActivity --es page landmarks --ei part 0`
-  (parts 0–4; add `--ez night true` or `--ez snow true`), or one picture in nine kinds of
+  (parts 0–14; add `--ez night true` or `--ez snow true`), or one picture in nine kinds of
   weather with `--es page one --es landmark GANDAN`.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and

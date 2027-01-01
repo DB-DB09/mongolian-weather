@@ -26,16 +26,30 @@ import kotlin.math.sin
  * toward the sky's color.
  */
 
-/** What kind of place surrounds the building. */
-internal enum class Setting { STEPPE, ULAANBAATAR, CITY, COUNTRYSIDE }
+/** What kind of place surrounds the building. WILD has nothing around it: the picture is a landscape itself. */
+internal enum class Setting { STEPPE, ULAANBAATAR, CITY, COUNTRYSIDE, WILD }
 
 internal val Landmark.setting: Setting
     get() = when (this) {
-        Landmark.GER, Landmark.CHINGGIS_STATUE, Landmark.ERDENE_ZUU, Landmark.DEER_STONES -> Setting.STEPPE
+        Landmark.GER, Landmark.CHINGGIS_STATUE, Landmark.ERDENE_ZUU, Landmark.DEER_STONES,
+        Landmark.TURTLE_ROCK, Landmark.MANZUSHIR, Landmark.AMARBAYASGALANT, Landmark.URAN_TOGOO, Landmark.TAIKHAR_ROCK,
+        Landmark.SHAMBHALA, Landmark.ALTAI_PEAKS, Landmark.EAGLE_HUNTER, Landmark.OTGONTENGER, Landmark.BURKHAN_KHALDUN,
+        Landmark.ALTAN_OVOO, Landmark.HOT_SPRINGS, Landmark.ORDOS_MAUSOLEUM, Landmark.ERENHOT_DINOSAURS -> Setting.STEPPE
         Landmark.ZAISAN, Landmark.GANDAN, Landmark.GOVERNMENT_PALACE, Landmark.BLUE_SKY_TOWER,
         // Darkhan looks much the same: apartment blocks, a power station and hills.
-        Landmark.MORIN_KHUUR -> Setting.ULAANBAATAR
-        Landmark.TORII, Landmark.WINDMILL -> Setting.COUNTRYSIDE
+        // So do Erdenet, Ulan-Ude and Kyzyl.
+        Landmark.MORIN_KHUUR,
+        Landmark.CHOIJIN_LAMA, Landmark.BOGD_KHAN_PALACE, Landmark.SUKHBAATAR_STATUE, Landmark.ERDENET_MINE, Landmark.LENIN_HEAD,
+        Landmark.CENTRE_OF_ASIA -> Setting.ULAANBAATAR
+        Landmark.TORII, Landmark.WINDMILL, Landmark.STONEHENGE -> Setting.COUNTRYSIDE
+        Landmark.ORKHON_WATERFALL, Landmark.KHUVSGUL_LAKE, Landmark.REINDEER_CAMP, Landmark.FLAMING_CLIFFS, Landmark.KHONGOR_DUNES,
+        Landmark.TSAGAAN_SUVARGA, Landmark.GAZELLES, Landmark.TAKHI, Landmark.BAIKAL, Landmark.GREAT_WALL,
+        Landmark.POTALA, Landmark.PANDA, Landmark.GOLDEN_PAVILION, Landmark.ANGKOR_WAT, Landmark.BOROBUDUR,
+        Landmark.PETRA, Landmark.CLIFFS_OF_MOHER, Landmark.MONT_SAINT_MICHEL, Landmark.SANTORINI, Landmark.NEUSCHWANSTEIN,
+        Landmark.MATTERHORN, Landmark.FJORD, Landmark.HALLGRIMSKIRKJA, Landmark.PYRAMIDS, Landmark.KILIMANJARO,
+        Landmark.BAOBABS, Landmark.MOUNT_RUSHMORE, Landmark.MONUMENT_VALLEY, Landmark.DENALI, Landmark.NIAGARA,
+        Landmark.MORAINE_LAKE, Landmark.CHICHEN_ITZA, Landmark.MOAI, Landmark.MACHU_PICCHU, Landmark.ULURU,
+        Landmark.PENGUINS -> Setting.WILD
         else -> Setting.CITY
     }
 
@@ -70,11 +84,41 @@ internal val Landmark.reach: Pair<Float, Float>
         Landmark.KOREAN_PALACE_GATE, Landmark.SAGRADA_FAMILIA, Landmark.BURJ_KHALIFA -> 1.6f to 1.6f
         Landmark.CANAL_HOUSES -> 1.9f to 2.1f
         Landmark.WINDMILL -> 2.6f to 2.7f
+        Landmark.TAIPEI_101, Landmark.PETRONAS, Landmark.CANTON_TOWER -> 1.9f to 1.9f
+        Landmark.BROOKLYN_BRIDGE, Landmark.RUSSKY_BRIDGE, Landmark.HOLLYWOOD -> 3.5f to 4.4f
+        else -> 2.6f to 2.6f
     }
 
 /** Water runs along the ground in front of these, so nothing stands there. */
 private val Landmark.waterfront: Boolean
-    get() = this == Landmark.GOLDEN_GATE || this == Landmark.CANAL_HOUSES || this == Landmark.LUJIAZUI
+    get() = this == Landmark.CANAL_HOUSES || this in onWater
+
+/** Water fills the whole front of these. */
+private val onWater = setOf(
+    Landmark.GOLDEN_GATE, Landmark.LUJIAZUI,
+    Landmark.KHUVSGUL_LAKE, Landmark.BAIKAL, Landmark.HONG_KONG, Landmark.TIANJIN_EYE, Landmark.PETER_AND_PAUL,
+    Landmark.RUSSKY_BRIDGE, Landmark.GOLDEN_PAVILION, Landmark.ANGKOR_WAT, Landmark.WAT_ARUN, Landmark.MARINA_BAY,
+    Landmark.TURTLE_TOWER, Landmark.TOWER_BRIDGE, Landmark.CLIFFS_OF_MOHER, Landmark.MONT_SAINT_MICHEL, Landmark.BELEM_TOWER,
+    Landmark.VENICE, Landmark.SANTORINI, Landmark.PRAGUE, Landmark.BUDAPEST_PARLIAMENT, Landmark.NYHAVN,
+    Landmark.STOCKHOLM_CITY_HALL, Landmark.FJORD, Landmark.TABLE_MOUNTAIN, Landmark.BROOKLYN_BRIDGE, Landmark.CN_TOWER,
+    Landmark.NIAGARA, Landmark.MORAINE_LAKE, Landmark.CHRIST_REDEEMER, Landmark.SYDNEY_OPERA,
+    Landmark.SKY_TOWER, Landmark.PENGUINS,
+)
+
+/** A range of high, snowy mountains runs behind these. */
+private val alpine = setOf(
+    Landmark.ALTAI_PEAKS, Landmark.EAGLE_HUNTER, Landmark.OTGONTENGER, Landmark.KHUVSGUL_LAKE, Landmark.BAIKAL,
+    Landmark.POTALA, Landmark.ASCENSION_CATHEDRAL, Landmark.BOUDHANATH, Landmark.AZADI_TOWER, Landmark.NEUSCHWANSTEIN,
+    Landmark.MATTERHORN, Landmark.FJORD, Landmark.KOUTOUBIA, Landmark.DENALI, Landmark.MORAINE_LAKE,
+)
+
+/** Sand or red earth lies around these, whatever the season. */
+internal val onSand = setOf(
+    Landmark.ERENHOT_DINOSAURS,
+    Landmark.FLAMING_CLIFFS, Landmark.KHONGOR_DUNES, Landmark.TSAGAAN_SUVARGA, Landmark.SHAMBHALA, Landmark.PYRAMIDS,
+    Landmark.PETRA, Landmark.MONUMENT_VALLEY, Landmark.ULURU, Landmark.KINGDOM_CENTRE, Landmark.LAS_VEGAS,
+    Landmark.REGISTAN, Landmark.YASAWI, Landmark.KOUTOUBIA, Landmark.BAOBABS, Landmark.KILIMANJARO,
+)
 
 // ---- The land's shape, shared with drawHill so things stand on the hills ----
 
@@ -122,6 +166,7 @@ private fun rnd(i: Int, salt: Float = 0f) = fr(sin(i * 12.9898f + salt * 78.233f
 
 /** Mountains along the horizon, behind the far hill, capped with snow except in summer. */
 internal fun DrawScope.drawMountains(spec: SceneSpec) {
+    if (spec.landmark in alpine) return alpineRange(spec)
     if (spec.landmark.setting != Setting.STEPPE && spec.landmark.setting != Setting.ULAANBAATAR) return
     val u = min(size.width, size.height)
     val baseY = size.height * 0.74f
@@ -165,6 +210,20 @@ internal fun DrawScope.drawMountains(spec: SceneSpec) {
     }
 }
 
+/** Peaks along the whole horizon, each rising from behind the far hill. */
+private fun DrawScope.alpineRange(spec: SceneSpec) {
+    val s = min(size.width, size.height) * 0.1f
+    val n = (size.width / (s * 1.15f)).toInt() + 1
+    // The odd ones stand further back: smaller, and drawn first.
+    (0..n).sortedBy { it % 2 == 0 }.forEach { i ->
+        val x = (i + 0.35f * rnd(i, 31f)) * s * 1.15f
+        val near = i % 2 == 0
+        val p = Pen(x, hillY(FarHill, x) + s * 0.75f, s, spec)
+        val h = (if (near) 1.5f else 1.25f) + 0.55f * rnd(i, 32f)
+        summit(p, 0f, 1.25f + 0.3f * rnd(i, 33f), 1.25f + 0.3f * rnd(i, 34f), h, 0.5f, rock = if (near) 0xFF8C9AAA else 0xFFA0AFC0)
+    }
+}
+
 /** At night a city's lights warm the bottom of the sky. */
 internal fun DrawScope.drawCityGlow(spec: SceneSpec) {
     val setting = spec.landmark.setting
@@ -195,6 +254,7 @@ internal fun DrawScope.drawFarLayer(spec: SceneSpec, t: Float) {
             distantGers(spec, t)
         }
         Setting.COUNTRYSIDE -> distantFarms(spec)
+        Setting.WILD -> Unit
     }
 }
 
@@ -207,6 +267,7 @@ internal fun DrawScope.drawMidLayer(spec: SceneSpec, t: Float) {
             herd(spec, t)
             ovoo(spec)
         }
+        Setting.WILD -> Unit
     }
 }
 
@@ -242,7 +303,7 @@ internal fun DrawScope.drawForeground(spec: SceneSpec, t: Float) {
             }
             // The bay and the Huangpu fill the whole front, so trees would stand in the water;
             // Amsterdam's canal is a strip with a grassy bank in front, where they belong.
-            if (spec.landmark != Landmark.GOLDEN_GATE && spec.landmark != Landmark.LUJIAZUI) frontTrees(spec, clear)
+            if (spec.landmark !in onWater && spec.landmark !in onSand) frontTrees(spec, clear)
         }
         Setting.STEPPE -> {
             track(spec)
@@ -254,6 +315,7 @@ internal fun DrawScope.drawForeground(spec: SceneSpec, t: Float) {
             frontTrees(spec, clear)
             grass(spec, clear)
         }
+        Setting.WILD -> if (spec.landmark !in onWater && spec.landmark !in onSand) grass(spec, clear)
     }
 }
 
