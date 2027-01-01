@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
 import org.mnweather.data.NowSourceId
+import org.mnweather.data.MapLayer
+import org.mnweather.data.MapState
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
 import org.mnweather.data.DesignStyle
@@ -58,6 +60,7 @@ data class UiState(
     val locationProblem: LocationProblem? = null,
     /** Saved present conditions by place id, for the city list. Only recent ones are here. */
     val cityWeather: Map<String, Current> = emptyMap(),
+    val map: MapState = MapState(),
 )
 
 /** Why "Use my location" failed: no permission, location switched off on the device, or no answer. */
@@ -333,6 +336,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             refresh()
         }
     }
+
+    fun showMapLayer(layer: MapLayer) = _state.update { it.copy(map = it.map.copy(layer = layer)) }
 
     fun search(query: String) {
         val known = Places.search(query)

@@ -102,7 +102,7 @@ import org.mnweather.data.Landmark
 import org.mnweather.ui.detail.Detail
 import org.mnweather.ui.detail.GuideLink
 import org.mnweather.data.Landmarks
-import org.mnweather.data.Place
+import org.mnweather.data.MapLayer
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
@@ -123,7 +123,8 @@ import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
 import org.mnweather.ui.scene.WeatherScene
-import org.mnweather.ui.map.WeatherMap
+import org.mnweather.ui.map.MapPanel
+import org.mnweather.ui.map.label
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.theme.ButtonText
 import org.mnweather.ui.theme.DesignButton
@@ -177,6 +178,7 @@ fun HomeScreen(
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
     onOpenGuide: () -> Unit,
+    onMapLayer: (MapLayer) -> Unit,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -193,7 +195,10 @@ fun HomeScreen(
     val landmark = remember(state.settings.place, today) { Landmarks.forPlace(state.settings.place, today) }
 
     // The map is of Mongolia, so it's only on Mongolian cities' pages.
-    val mapPlace = remember(state.settings.place) { state.settings.place.takeIf { it.isInMongolia() } }
+    val inMongolia = remember(state.settings.place) { state.settings.place.isInMongolia() }
+    val map: (@Composable (MapLayer?) -> Unit)? = if (!inMongolia) null else { only ->
+        MapPanel(state.map, state.settings.place, only ?: state.map.layer, onMapLayer.takeIf { only == null })
+    }
 
     CompositionLocalProvider(
         LocalNowMillis provides now,
@@ -208,7 +213,7 @@ fun HomeScreen(
             CitySwipe(stops.size > 1, Orientation.Vertical, { ahead = it }, onSwipeCity, Modifier.fillMaxHeight().weight(1f)) {
                 key(state.settings.place.id) {
                     when {
-                        weather != null -> VerticalContent(weather, landmark, mapPlace, state.error)
+                        weather != null -> VerticalContent(weather, landmark, map, state.error)
                         state.error != null -> ErrorBlock(state.error, onRefresh)
                         else -> LoadingBlock()
                     }
@@ -227,7 +232,7 @@ fun HomeScreen(
                 CitySwipe(stops.size > 1, Orientation.Horizontal, { ahead = it }, onSwipeCity, Modifier.fillMaxSize()) {
                     key(state.settings.place.id) {
                         when {
-                            weather != null -> HorizontalContent(weather, landmark, mapPlace, state.error)
+                            weather != null -> HorizontalContent(weather, landmark, map, state.error)
                             state.error != null -> ErrorBlock(state.error, onRefresh)
                             else -> LoadingBlock()
                         }
@@ -481,8 +486,8 @@ private fun updatedText(w: WeatherData, zone: ZoneId): String {
 private fun HorizontalContent(
     w: WeatherData,
     landmark: Landmark,
-    /** Null where there is no map: it is of Mongolia only. */
-    mapPlace: Place?,
+    /** Null where there is no map. Given a layer, it shows only that one, without buttons. */
+    map: (@Composable (MapLayer?) -> Unit)?,
     error: FetchError?,
 ) {
     val s = LocalStrings.current
@@ -516,11 +521,11 @@ private fun HorizontalContent(
                 }
             }
         }
-        mapPlace?.let { place ->
+        map?.let {
             Card {
                 ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(12.dp))
-                WeatherMap(place)
+                it(null)
             }
         }
         val tiles = metricTiles(w)
@@ -949,8 +954,8 @@ internal fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
 private fun VerticalContent(
     w: WeatherData,
     landmark: Landmark,
-    /** Null where there is no map: it is of Mongolia only. */
-    mapPlace: Place?,
+    /** Null where there is no map. Given a layer, it shows only that one, without buttons. */
+    map: (@Composable (MapLayer?) -> Unit)?,
     error: FetchError?,
 ) {
     val s = LocalStrings.current
@@ -982,8 +987,13 @@ private fun VerticalContent(
                     }
                 }
             }
-            mapPlace?.let { place ->
-                VerticalSection(s.map, Modifier.width(forecastWidth).fillMaxHeight()) { WeatherMap(place) }
+            map?.let {
+                // A tall screen has room for every layer at once, one under the other.
+                Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MapLayer.entries.forEach { layer ->
+                        VerticalSection(layer.label(s), Modifier.fillMaxWidth().weight(1f)) { it(layer) }
+                    }
+                }
             }
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

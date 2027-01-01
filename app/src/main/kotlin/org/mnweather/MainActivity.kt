@@ -243,6 +243,7 @@ class MainActivity : ComponentActivity() {
                                 screen = Screen.WEEK
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
+                            onMapLayer = vm::showMapLayer,
                         )
                     }
                     }
