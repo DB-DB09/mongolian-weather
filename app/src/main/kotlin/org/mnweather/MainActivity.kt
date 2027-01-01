@@ -127,9 +127,8 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(
                         targetState = target,
                         transitionSpec = {
-                            // Back to home, or from Units back to Settings, slides the other way.
-                            val back = targetState == Screen.HOME || 
-                                ((initialState == Screen.UNITS || initialState == Screen.PLACES) && targetState == Screen.SETTINGS)
+                            // Back to home, or from a settings page back to Settings, slides the other way.
+                            val back = targetState == Screen.HOME || (targetState == Screen.SETTINGS && initialState != Screen.HOME)
                             val direction = if (back) -1 else 1
                             (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { direction * it / 8 }) togetherWith
                                 (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { -direction * it / 8 })

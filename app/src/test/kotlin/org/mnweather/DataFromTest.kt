@@ -5,12 +5,15 @@ import org.junit.Test
 import org.mnweather.data.AirQuality
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
+import org.mnweather.data.AppSettings
 import org.mnweather.data.Condition
 import org.mnweather.data.Current
 import org.mnweather.data.NowSourceId
+import org.mnweather.data.SourceId
 import org.mnweather.data.WeatherData
 import org.mnweather.i18n.stringsFor
 import org.mnweather.ui.home.dataFromLines
+import org.mnweather.ui.settings.sourcesSummary
 
 class DataFromTest {
     private val s = stringsFor(AppLang.ENGLISH)
@@ -44,5 +47,13 @@ class DataFromTest {
     fun cyrillic() {
         val w = base.copy(air = AirQuality(usAqi = 180, standInFor = AirSourceId.NAMEM.id))
         assertEquals("Open-Meteo, ЦУОШГ-ын оронд", dataFromLines(w, stringsFor(AppLang.CYRILLIC)).last().second)
+    }
+
+    @Test
+    fun settingsNameEachSourceOnce() {
+        val settings = AppSettings()
+        assertEquals("Open-Meteo", settings.sourcesSummary(s))
+        assertEquals("AccuWeather · Open-Meteo", settings.copy(source = SourceId.ACCUWEATHER).sourcesSummary(s))
+        assertEquals("Open-Meteo · NAMEM", settings.copy(nowSource = NowSourceId.NAMEM, airSource = AirSourceId.NAMEM).sourcesSummary(s))
     }
 }

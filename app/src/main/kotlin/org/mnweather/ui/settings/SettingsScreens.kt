@@ -13,6 +13,7 @@ import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -132,6 +133,7 @@ import org.mnweather.data.isSameCity
 import org.mnweather.data.stops
 import org.mnweather.data.searchName
 import org.mnweather.i18n.LocalStrings
+import org.mnweather.i18n.Strings
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.text.VerticalText
 
@@ -324,11 +326,11 @@ private fun LanguageChoices(lang: AppLang, onLang: (AppLang) -> Unit) = OptionGr
 private fun ThemeChoices(theme: AppTheme, onTheme: (AppTheme) -> Unit) = OptionGroup {
     val s = LocalStrings.current
     listOf(
-        Triple(AppTheme.OLED, s.themeOled, s.themeOledDesc),
-        Triple(AppTheme.DARK, s.themeDark, s.themeDarkDesc),
-        Triple(AppTheme.LIGHT, s.themeLight, s.themeLightDesc),
-    ).forEach { (value, name, description) ->
-        Option(theme == value, { onTheme(value) }, OptionModifier()) { Titled(name, description) }
+        AppTheme.OLED to s.themeOledDesc,
+        AppTheme.DARK to s.themeDarkDesc,
+        AppTheme.LIGHT to s.themeLightDesc,
+    ).forEach { (value, description) ->
+        Option(theme == value, { onTheme(value) }, OptionModifier()) { Titled(value.label(s), description) }
     }
 }
 
@@ -400,11 +402,11 @@ private fun ThemePreview(modifier: Modifier) {
 private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit) = OptionGroup {
     val s = LocalStrings.current
     listOf(
-        Triple(DesignStyle.MATERIAL3, "Material 3", s.designMaterial3Desc),
-        Triple(DesignStyle.LINEAR, "Linear", s.designLinearDesc),
-        Triple(DesignStyle.CARDBOARD, s.designCardboard, s.designCardboardDesc),
-        Triple(DesignStyle.RETRO, s.designRetro, s.designRetroDesc),
-    ).forEach { (value, name, description) ->
+        DesignStyle.MATERIAL3 to s.designMaterial3Desc,
+        DesignStyle.LINEAR to s.designLinearDesc,
+        DesignStyle.CARDBOARD to s.designCardboardDesc,
+        DesignStyle.RETRO to s.designRetroDesc,
+    ).forEach { (value, description) ->
         val available = value.availableWith(settings.theme)
         val need = when (value) {
             DesignStyle.LINEAR -> s.onlyOled
@@ -412,7 +414,7 @@ private fun DesignChoices(settings: AppSettings, onDesign: (DesignStyle) -> Unit
             else -> null
         }
         Option(settings.design == value, { onDesign(value) }, OptionModifier(), enabled = available) {
-            Titled(name, listOfNotNull(description, need).joinToString(if (s.vertical) " · " else "\n"))
+            Titled(value.label(s), listOfNotNull(description, need).joinToString(if (s.vertical) " · " else "\n"))
         }
     }
 }
@@ -766,9 +768,8 @@ internal fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable
 }
 
 /**
- * Settings, organized the way Breezy Weather does it: one list of tabs, each opening
- * its own page for a family of related settings, so no single screen piles them up.
- * The units tab shows what's set, through [UnitsRow]'s summary helper.
+ * Settings: a list of pages in three groups (the weather, how the app looks, and about it), each
+ * row saying what's chosen now, so most questions are answered without opening anything.
  */
 @Composable
 fun SettingsScreen(
@@ -785,31 +786,83 @@ fun SettingsScreen(
     ScreenFrame(s.settings, onBack) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SettingsRow(s.theme, null, onOpenTheme)
-            SettingsRow(s.language, null, onOpenLanguage)
-            SettingsRow(s.units, settings.units.summary(s), onOpenUnits)
-            SettingsRow(s.chooseLocation, settings.place.displayName(settings.lang), onOpenPlaces)
-            SettingsRow(s.source, null, onOpenSources)
-            SettingsRow(s.about, null, onOpenAbout)
+            SettingsGroup {
+                SettingsRow(s.chooseLocation, settings.place.displayName(settings.lang), onOpenPlaces)
+                SettingsRow(s.source, settings.sourcesSummary(s), onOpenSources)
+            }
+            SettingsGroup {
+                SettingsRow(s.theme, "${settings.theme.label(s)} · ${settings.design.label(s)}", onOpenTheme)
+                SettingsRow(s.language, settings.lang.label(), onOpenLanguage)
+                SettingsRow(s.units, settings.units.summary(s), onOpenUnits)
+            }
+            SettingsGroup { SettingsRow(s.about, appVersion(), onOpenAbout) }
         }
     }
 }
 
-/** One settings tab: its name, what's set where that matters, and the arrow to its page. */
+private fun AppTheme.label(s: Strings): String = when (this) {
+    AppTheme.OLED -> s.themeOled
+    AppTheme.DARK -> s.themeDark
+    AppTheme.LIGHT -> s.themeLight
+}
+
+private fun DesignStyle.label(s: Strings): String = when (this) {
+    DesignStyle.MATERIAL3 -> "Material 3"
+    DesignStyle.LINEAR -> "Linear"
+    DesignStyle.CARDBOARD -> s.designCardboard
+    DesignStyle.RETRO -> s.designRetro
+}
+
+private fun AppLang.label(): String = LANGUAGES.first { it.first == this }.second
+
+/** The sources in use, each named once, such as "AccuWeather · Open-Meteo". */
+internal fun AppSettings.sourcesSummary(s: Strings): String {
+    val weather = when (source) {
+        SourceId.OPEN_METEO -> "Open-Meteo"
+        SourceId.ACCUWEATHER -> "AccuWeather"
+        SourceId.NAMEM -> s.namemShort
+    }
+    val now = s.namemShort.takeIf { nowSource == NowSourceId.NAMEM }
+    val air = when (airSource) {
+        AirSourceId.OPEN_METEO -> "Open-Meteo"
+        AirSourceId.NAMEM -> s.namemShort
+    }
+    return listOfNotNull(weather, now, air).distinct().joinToString(" · ")
+}
+
+@Composable
+private fun appVersion(): String? {
+    val context = LocalContext.current
+    return remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+}
+
+/** Rows that belong together, in one card with hairlines between them. */
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    // The 1dp gaps between rows show this color, which makes the dividers.
+    Column(
+        Modifier.fillMaxWidth().designSurface(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) { content() }
+}
+
+/** One settings page: its name, what's set there, and the arrow to it. */
 @Composable
 private fun SettingsRow(title: String, summary: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
-            .designSurface()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(colors.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.weight(1f)) { Titled(title, summary, MaterialTheme.typography.titleMedium) }
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
     }
 }
 
