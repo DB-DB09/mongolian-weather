@@ -221,6 +221,8 @@ data class AppSettings(
     val airChart: AirChartStyle = AirChartStyle.LINE,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
+    /** Cities the user has saved, in the order the location screen lists them. [place] is the one shown. */
+    val savedPlaces: List<Place> = emptyList(),
     /** The place follows the device's location instead of a chosen city. */
     val followLocation: Boolean = false,
 )

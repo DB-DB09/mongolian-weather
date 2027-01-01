@@ -144,7 +144,7 @@ private fun rememberMinuteClock(): Long {
 fun HomeScreen(
     state: UiState,
     onRefresh: () -> Unit,
-    onOpenSearch: () -> Unit,
+    onOpenPlaces: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
@@ -166,7 +166,7 @@ fun HomeScreen(
     ) {
     if (sideways()) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenSearch, onOpenSettings)
+            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenPlaces, onOpenSettings)
             Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
                 when {
                     weather != null -> VerticalContent(weather, landmark, state.error)
@@ -177,7 +177,7 @@ fun HomeScreen(
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenSearch, onOpenSettings) }
+            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenPlaces, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
@@ -201,7 +201,7 @@ fun HomeScreen(
 private fun TopRow(
     placeName: String,
     following: Boolean,
-    onOpenSearch: () -> Unit,
+    onOpenPlaces: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val s = LocalStrings.current
@@ -213,7 +213,7 @@ private fun TopRow(
             Modifier
                 .weight(1f)
                 .clip(LocalDesign.current.option)
-                .clickable(onClick = onOpenSearch)
+                .clickable(onClick = onOpenPlaces)
                 .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -238,7 +238,7 @@ private fun VerticalRail(
     following: Boolean,
     loading: Boolean,
     onRefresh: () -> Unit,
-    onOpenSearch: () -> Unit,
+    onOpenPlaces: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val s = LocalStrings.current
@@ -253,7 +253,7 @@ private fun VerticalRail(
             Modifier
                 .weight(1f)
                 .clip(LocalDesign.current.option)
-                .clickable(onClick = onOpenSearch)
+                .clickable(onClick = onOpenPlaces)
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

@@ -121,6 +121,21 @@ object Places {
     }
 }
 
+/**
+ * Two places within about 20 km of each other count as the same city: the built-in list and
+ * the geocoder can name one city with slightly different coordinates, and the saved list
+ * shouldn't end up holding it twice.
+ */
+fun Place.isNear(other: Place): Boolean =
+    kotlin.math.abs(lat - other.lat) < 0.2 && kotlin.math.abs(lon - other.lon) < 0.2
+
+/** The saved list with [place] added, unless a near-enough city is already saved. */
+fun List<Place>.withPlaceAdded(place: Place): List<Place> =
+    if (any { it.isNear(place) }) this else this + place
+
+/** The saved list without [place]. */
+fun List<Place>.withPlaceRemoved(place: Place): List<Place> = filterNot { it.isNear(place) }
+
 /** Great-circle distance in kilometres. */
 fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
     val dLat = Math.toRadians(lat2 - lat1)

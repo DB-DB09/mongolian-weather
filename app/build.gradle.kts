@@ -26,8 +26,8 @@ android {
         applicationId = "org.mnweather"
         minSdk = 26 // java.time without desugaring
         targetSdk = 37
-        versionCode = 75
-        versionName = "0.30.0.0"
+        versionCode = 76
+        versionName = "0.31.0.0"
     }
 
     buildFeatures {
@@ -64,13 +64,13 @@ android {
         abi {
             isEnable = buildingRelease
             reset()
-            include("arm64-v8a", "armeabi-v7a")
+            include("arm64-v8a", "armeabi-v7a", "x86")
             isUniversalApk = true
         }
     }
 }
 
-// Each split needs its own version code: arm32 ends in 1, arm64 in 2, universal in 0.
+// Each split needs its own version code: arm32 ends in 1, arm64 in 2, x86 in 3, universal in 0.
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
@@ -78,6 +78,7 @@ androidComponents {
             val suffix = when (abi) {
                 "armeabi-v7a" -> 1
                 "arm64-v8a" -> 2
+                "x86" -> 3
                 else -> 0
             }
             output.versionCode.set((output.versionCode.orNull ?: 0) * 10 + suffix)

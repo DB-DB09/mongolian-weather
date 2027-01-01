@@ -26,11 +26,14 @@ import org.mnweather.data.withTheme
 import org.mnweather.data.LocationFinder
 import org.mnweather.data.Place
 import org.mnweather.data.distanceKm
+import org.mnweather.data.isNear
 import org.mnweather.data.Places
 import org.mnweather.data.SettingsStore
 import org.mnweather.data.SourceId
 import org.mnweather.data.WeatherData
 import org.mnweather.data.WeatherRepository
+import org.mnweather.data.withPlaceAdded
+import org.mnweather.data.withPlaceRemoved
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
 import org.mnweather.widget.Widgets
@@ -143,7 +146,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val place = locator.placeFor(location.latitude, location.longitude)
-            edit { it.copy(place = place, followLocation = true) }
+            // The found city joins the saved list, so "Use my location" also leaves a city to return to.
+            edit { it.copy(place = place, followLocation = true, savedPlaces = it.savedPlaces.withPlaceAdded(place)) }
             val s = state.value.settings
             _state.update { it.copy(locating = false, weather = store.loadWeather(s.place.id, s.source)) }
             onFound()
@@ -242,10 +246,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchJob?.cancel()
         // The search screen opens empty next time, not with the last city's name.
         _state.update { it.copy(locating = false, query = "", results = Places.all) }
-        edit { it.copy(place = place, followLocation = false) }
+        // Choosing a city saves it, so the location screen lists every city the user has chosen.
+        edit { it.copy(place = place, followLocation = false, savedPlaces = it.savedPlaces.withPlaceAdded(place)) }
         val s = state.value.settings
         _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
         refresh()
+    }
+
+    /**
+     * Removes a saved city from the list. When it's the city shown, the next saved city takes
+     * its place; with none left, the shown city stays on screen but is no longer saved.
+     */
+    fun removePlace(place: Place) {
+        val remaining = state.value.settings.savedPlaces.withPlaceRemoved(place)
+        val shownGone = state.value.settings.place.isNear(place)
+        edit {
+            it.copy(
+                savedPlaces = remaining,
+                place = if (shownGone) remaining.firstOrNull() ?: it.place else it.place,
+                followLocation = if (shownGone && remaining.isNotEmpty()) false else it.followLocation,
+            )
+        }
+        if (shownGone && remaining.isNotEmpty()) {
+            val s = state.value.settings
+            _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
+            refresh()
+        }
+    }
+
+    /** Moves a saved city to a new position in the list, by dragging it there. */
+    fun moveSavedPlace(from: Int, to: Int) {
+        val list = state.value.settings.savedPlaces.toMutableList()
+        if (from !in list.indices || to !in list.indices || from == to) return
+        list.add(to, list.removeAt(from))
+        edit { it.copy(savedPlaces = list) }
     }
 
     fun search(query: String) {
@@ -266,9 +300,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(results = merged) }
         }
     }
-
-    private fun Place.isNear(other: Place) =
-        kotlin.math.abs(lat - other.lat) < 0.2 && kotlin.math.abs(lon - other.lon) < 0.2
 
     private fun edit(change: (AppSettings) -> AppSettings) {
         _state.update { it.copy(settings = change(it.settings)) }

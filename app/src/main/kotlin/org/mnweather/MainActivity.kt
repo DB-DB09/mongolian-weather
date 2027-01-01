@@ -51,7 +51,7 @@ import org.mnweather.ui.home.HomeScreen
 import org.mnweather.ui.settings.AboutScreen
 import org.mnweather.ui.settings.LanguageScreen
 import org.mnweather.ui.settings.OnboardingScreen
-import org.mnweather.ui.settings.SearchScreen
+import org.mnweather.ui.settings.PlacesScreen
 import org.mnweather.ui.settings.SettingsScreen
 import org.mnweather.ui.settings.SourcesScreen
 import org.mnweather.ui.settings.ThemeScreen
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.SEARCH || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
+                BackHandler(screen == Screen.PLACES || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
@@ -150,6 +150,7 @@ class MainActivity : ComponentActivity() {
                             onOpenTheme = { screen = Screen.THEME },
                             onOpenLanguage = { screen = Screen.LANGUAGE },
                             onOpenUnits = { screen = Screen.UNITS },
+                            onOpenPlaces = { screen = Screen.PLACES },
                             onOpenSources = { screen = Screen.SOURCES },
                             onOpenAbout = { screen = Screen.ABOUT },
                             onBack = closeSettings,
@@ -199,28 +200,33 @@ class MainActivity : ComponentActivity() {
                             onUnits = vm::setUnits,
                             onBack = { screen = Screen.SETTINGS },
                         )
-                        shown == Screen.SEARCH -> SearchScreen(
-                            lang = state.settings.lang,
+                        shown == Screen.PLACES -> PlacesScreen(
+                            savedPlaces = state.settings.savedPlaces,
+                            current = state.settings.place,
+                            following = state.settings.followLocation,
                             query = state.query,
                             results = state.results,
-                            following = state.settings.followLocation,
                             locating = state.locating,
                             locationProblem = state.locationProblem,
                             onUseLocation = { vm.useMyLocation { screen = Screen.HOME } },
                             onLocationDenied = vm::locationDenied,
                             onQuery = vm::search,
+                            // A city picked here is saved and becomes the one shown.
                             onSelect = {
                                 vm.selectPlace(it)
                                 screen = Screen.HOME
                             },
+                            onRemove = vm::removePlace,
+                            onMove = vm::moveSavedPlace,
                             onBack = { screen = Screen.HOME },
                         )
                         else -> HomeScreen(
                             state = state,
                             onRefresh = { vm.refresh() },
-                            onOpenSearch = {
+                            // The city chip opens the location screen, where cities are saved and switched.
+                            onOpenPlaces = {
                                 vm.clearLocationProblem()
-                                screen = Screen.SEARCH
+                                screen = Screen.PLACES
                             },
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onOpenDetail = {
@@ -241,5 +247,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, SEARCH, DETAIL, WEEK, GUIDE, UNITS, THEME, LANGUAGE, SOURCES, ABOUT }
+    private enum class Screen { SETUP, HOME, SETTINGS, PLACES, DETAIL, WEEK, GUIDE, UNITS, THEME, LANGUAGE, SOURCES, ABOUT }
 }

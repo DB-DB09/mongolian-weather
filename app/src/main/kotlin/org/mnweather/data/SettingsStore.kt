@@ -18,29 +18,38 @@ class SettingsStore(context: Context) : LocationKeyCache {
 
     fun load() = loadRaw().let { it.withTheme(it.theme) }
 
-    private fun loadRaw() = AppSettings(
-        onboarded = prefs.getBoolean(KEY_ONBOARDED, false),
-        lang = enumOr(prefs.getString(KEY_LANG, null), AppLang.CYRILLIC),
-        theme = enumOr(prefs.getString(KEY_THEME, null), AppTheme.OLED),
-        design = enumOr(prefs.getString(KEY_DESIGN, null), DesignStyle.MATERIAL3),
-        source = enumOr(prefs.getString(KEY_SOURCE, null), SourceId.OPEN_METEO),
-        airSource = enumOr(prefs.getString(KEY_AIR_SOURCE, null), AirSourceId.OPEN_METEO),
-        nowSource = enumOr(prefs.getString(KEY_NOW_SOURCE, null), NowSourceId.FORECAST),
-        scriptLayout = enumOr(prefs.getString(KEY_SCRIPT_LAYOUT, null), ScriptLayout.SIDEWAYS),
-        airChart = enumOr(prefs.getString(KEY_AIR_CHART, null), AirChartStyle.LINE),
-        units = Units(
-            temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS),
-            wind = enumOr(prefs.getString(KEY_WIND_UNIT, null), WindUnit.MS),
-            pressure = enumOr(prefs.getString(KEY_PRESSURE_UNIT, null), PressureUnit.HPA),
-            distance = enumOr(prefs.getString(KEY_DISTANCE_UNIT, null), DistanceUnit.KM),
-            precip = enumOr(prefs.getString(KEY_PRECIP_UNIT, null), PrecipUnit.MM),
-        ),
-        accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
-        followLocation = prefs.getBoolean(KEY_FOLLOW, false),
-        place = prefs.getString(KEY_PLACE, null)
+    private fun loadRaw(): AppSettings {
+        val onboarded = prefs.getBoolean(KEY_ONBOARDED, false)
+        val oldPlace = prefs.getString(KEY_PLACE, null)
             ?.let { runCatching { json.decodeFromString<Place>(it) }.getOrNull() }
-            ?: Places.ULAANBAATAR,
-    )
+        // Saved cities are new in 0.31: the city an earlier version had becomes the first saved one.
+        val saved = prefs.getString(KEY_PLACES, null)
+            ?.let { runCatching { json.decodeFromString<List<Place>>(it) }.getOrNull() }
+            ?: oldPlace?.let { listOf(it) }.takeIf { onboarded }
+            ?: emptyList()
+        return AppSettings(
+            onboarded = onboarded,
+            lang = enumOr(prefs.getString(KEY_LANG, null), AppLang.CYRILLIC),
+            theme = enumOr(prefs.getString(KEY_THEME, null), AppTheme.OLED),
+            design = enumOr(prefs.getString(KEY_DESIGN, null), DesignStyle.MATERIAL3),
+            source = enumOr(prefs.getString(KEY_SOURCE, null), SourceId.OPEN_METEO),
+            airSource = enumOr(prefs.getString(KEY_AIR_SOURCE, null), AirSourceId.OPEN_METEO),
+            nowSource = enumOr(prefs.getString(KEY_NOW_SOURCE, null), NowSourceId.FORECAST),
+            scriptLayout = enumOr(prefs.getString(KEY_SCRIPT_LAYOUT, null), ScriptLayout.SIDEWAYS),
+            airChart = enumOr(prefs.getString(KEY_AIR_CHART, null), AirChartStyle.LINE),
+            units = Units(
+                temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS),
+                wind = enumOr(prefs.getString(KEY_WIND_UNIT, null), WindUnit.MS),
+                pressure = enumOr(prefs.getString(KEY_PRESSURE_UNIT, null), PressureUnit.HPA),
+                distance = enumOr(prefs.getString(KEY_DISTANCE_UNIT, null), DistanceUnit.KM),
+                precip = enumOr(prefs.getString(KEY_PRECIP_UNIT, null), PrecipUnit.MM),
+            ),
+            accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
+            followLocation = prefs.getBoolean(KEY_FOLLOW, false),
+            place = oldPlace ?: Places.ULAANBAATAR,
+            savedPlaces = saved,
+        )
+    }
 
     fun save(s: AppSettings) = prefs.edit {
         putBoolean(KEY_ONBOARDED, s.onboarded)
@@ -60,6 +69,7 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_ACCU, s.accuKey)
         putBoolean(KEY_FOLLOW, s.followLocation)
         putString(KEY_PLACE, json.encodeToString(s.place))
+        putString(KEY_PLACES, json.encodeToString(s.savedPlaces))
     }
 
     /** Small (a few kilobytes) and read in about 2 ms, so it's read directly to show at once. */
@@ -116,5 +126,6 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_ACCU = "accu_key"
         const val KEY_FOLLOW = "follow_location"
         const val KEY_PLACE = "place"
+        const val KEY_PLACES = "places"
     }
 }
