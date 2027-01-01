@@ -163,6 +163,10 @@ data class Strings(
     val temperature: String,
     /** The map card on the home screen. */
     val map: String,
+    /** agaar.mn's own names for its six levels, best first. */
+    val agaarLevels: List<String>,
+    /** Why the map's numbers differ from the US AQI on the tile below it. */
+    val agaarIndexNote: String,
     val celsius: String,
     val fahrenheit: String,
     /** Shown on guide pages that quote temperatures, when °F is chosen. */
@@ -243,7 +247,7 @@ data class Strings(
 private const val CREDITS =
     "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather, NAMEM (weather.gov.mn). " +
         "City names: GeoNames (CC BY 4.0), Mongolian Wikipedia, Wikidata, Unicode CLDR. " +
-        "Map: Natural Earth (public domain). " +
+        "Air quality map: agaar.mn. Map: Natural Earth (public domain), © OpenStreetMap contributors (ODbL). " +
         "Source design informed by Breezy Weather (LGPL-3.0). " +
         "Font: Noto Sans Mongolian (SIL OFL 1.1). " +
         "Particle size picture: US EPA (public domain)."
@@ -389,6 +393,8 @@ val Cyrillic = Strings(
     units = "Хэмжих нэгж",
     temperature = "Температур",
     map = "Газрын зураг",
+    agaarLevels = listOf("Цэвэр", "Хэвийн", "Бага бохирдолтой", "Бохирдолтой", "Их бохирдолтой", "Маш их бохирдолтой"),
+    agaarIndexNote = "agaar.mn-ийн индекс, АНУ-ын AQI-аас өөр",
     celsius = "Цельсий (°C)",
     fahrenheit = "Фаренгейт (°F)",
     guideInCelsius = "Энэ хуудасны температурууд °C-ээр.",
@@ -619,6 +625,9 @@ val Traditional = Cyrillic.copy(
     units = "ᠬᠡᠮᠵᠢᠶᠡᠨ ᠦ ᠨᠢᠭᠡᠴᠡ",
     temperature = "ᠲᠧᠮᠫᠧᠷᠠᠲᠤᠷ",
     map = "ᠭᠠᠵᠠᠷ\u202Fᠤᠨ ᠵᠢᠷᠤᠭ",
+    // Drafts: цэвэр, хэвийн, бага / - / их / маш их бохирдолтой.
+    agaarLevels = listOf("ᠴᠡᠪᠡᠷ", "ᠬᠡᠪ\u202Fᠦᠨ", "ᠪᠠᠭ᠎ᠠ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠮᠠᠰᠢ ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ"),
+    agaarIndexNote = "agaar.mn",
     celsius = "°C",
     fahrenheit = "°F",
     guideInCelsius = "°C",
@@ -851,6 +860,8 @@ val English = Strings(
     units = "Units",
     temperature = "Temperature",
     map = "Map",
+    agaarLevels = listOf("Clean", "Normal", "Slightly polluted", "Polluted", "Heavily polluted", "Very heavily polluted"),
+    agaarIndexNote = "agaar.mn's own index, not the US AQI",
     celsius = "Celsius (°C)",
     fahrenheit = "Fahrenheit (°F)",
     guideInCelsius = "Temperatures on this page are in °C.",

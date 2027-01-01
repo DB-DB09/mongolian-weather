@@ -6,6 +6,7 @@ import org.mnweather.ui.text.sideways
 import org.mnweather.ui.distanceText
 import org.mnweather.ui.label
 import org.mnweather.ui.windText
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import org.mnweather.ui.LocalUnits
 import androidx.compose.ui.text.style.TextAlign
@@ -179,6 +180,7 @@ fun HomeScreen(
     onOpenDay: (Int) -> Unit,
     onOpenGuide: () -> Unit,
     onMapLayer: (MapLayer) -> Unit,
+    onMapShown: (MapLayer) -> Unit,
 ) {
     val s = LocalStrings.current
     val now = rememberMinuteClock()
@@ -197,7 +199,9 @@ fun HomeScreen(
     // The map is of Mongolia, so it's only on Mongolian cities' pages.
     val inMongolia = remember(state.settings.place) { state.settings.place.isInMongolia() }
     val map: (@Composable (MapLayer?) -> Unit)? = if (!inMongolia) null else { only ->
-        MapPanel(state.map, state.settings.place, only ?: state.map.layer, onMapLayer.takeIf { only == null })
+        val layer = only ?: state.map.layer
+        LaunchedEffect(layer) { onMapShown(layer) }
+        MapPanel(state.map, state.settings.place, layer, onMapLayer.takeIf { only == null })
     }
 
     CompositionLocalProvider(
@@ -404,7 +408,7 @@ private fun LoadingBlock() {
     }
 }
 
-private fun errorText(s: Strings, error: FetchError) = when (error) {
+internal fun errorText(s: Strings, error: FetchError) = when (error) {
     FetchError.NETWORK -> s.errNetwork
     FetchError.NO_KEY -> s.errNoKey
     FetchError.BAD_KEY -> s.errBadKey

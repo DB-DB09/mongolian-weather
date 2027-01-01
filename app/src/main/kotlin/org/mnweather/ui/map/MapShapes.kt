@@ -15,10 +15,12 @@ internal class Shape(val kind: String, val points: List<GeoPoint>)
 
 /**
  * The map's shapes, simplified to what shows at a phone's size: Mongolia, its aimag borders and
- * its biggest lakes, from Natural Earth (public domain).
+ * its biggest lakes, from Natural Earth (public domain), and Ulaanbaatar's rivers and main roads,
+ * from OpenStreetMap.
  */
 internal object MapShapes {
     val mongolia: List<Shape> by lazy { read("map-mongolia.tsv") }
+    val ulaanbaatar: List<Shape> by lazy { read("map-ulaanbaatar.tsv") }
 
     private fun read(file: String): List<Shape> =
         checkNotNull(MapShapes::class.java.getResourceAsStream("/org/mnweather/$file")) { file }.bufferedReader().useLines { lines ->
@@ -33,6 +35,9 @@ internal object MapShapes {
 internal class GeoBox(val west: Float, val south: Float, val east: Float, val north: Float) {
     companion object {
         val MONGOLIA = GeoBox(87.5f, 41.4f, 120.1f, 52.3f)
+
+        /** The city itself; Nalaikh and the airport lie outside. */
+        val ULAANBAATAR = GeoBox(106.765f, 47.845f, 107.035f, 47.975f)
     }
 }
 

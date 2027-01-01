@@ -244,6 +244,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenGuide = { screen = Screen.GUIDE },
                             onMapLayer = vm::showMapLayer,
+                            onMapShown = { vm.loadMapLayer(it) },
                         )
                     }
                     }

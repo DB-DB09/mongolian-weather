@@ -45,6 +45,7 @@ import org.mnweather.data.swipedBy
 import org.mnweather.data.withPlaceMoved
 import org.mnweather.data.without
 import org.mnweather.data.withoutHere
+import org.mnweather.source.AgaarSource
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
 import org.mnweather.widget.Widgets
@@ -76,6 +77,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    private val agaar = AgaarSource()
+    private val mapLayersShown = mutableSetOf<MapLayer>()
+    private val mapJobs = mutableMapOf<MapLayer, Job>()
+
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
     private var locateJob: Job? = null
@@ -96,6 +101,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Without [force], recent data is kept, which saves AccuWeather's small daily quota. */
     fun refresh(force: Boolean = true) {
+        mapLayersShown.forEach { loadMapLayer(it, force) }
         val s = state.value
         val age = s.weather?.let { System.currentTimeMillis() - it.fetchedAtMillis }
         if (!force && age != null && age < FRESH_MILLIS) return
@@ -339,6 +345,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun showMapLayer(layer: MapLayer) = _state.update { it.copy(map = it.map.copy(layer = layer)) }
 
+    /** The map asks for a layer when it shows it. After that, [refresh] keeps it current. */
+    fun loadMapLayer(layer: MapLayer, force: Boolean = false) {
+        mapLayersShown += layer
+        val age = when (layer) {
+            MapLayer.AIR -> state.value.map.air?.fetchedAtMillis
+            MapLayer.TEMPERATURE -> return
+        }?.let { System.currentTimeMillis() - it }
+        if (!force && age != null && age < MAP_FRESH_MILLIS) return
+        if (mapJobs[layer]?.isActive == true) return
+        mapJobs[layer] = viewModelScope.launch {
+            _state.update { it.copy(map = it.map.copy(errors = it.map.errors - layer)) }
+            try {
+                val air = agaar.fetch()
+                _state.update { it.copy(map = it.map.copy(air = air)) }
+            } catch (e: FetchException) {
+                _state.update { it.copy(map = it.map.copy(errors = it.map.errors + (layer to e.kind))) }
+            }
+        }
+    }
+
     fun search(query: String) {
         val known = Places.search(query)
         _state.update { it.copy(query = query, results = known) }
@@ -365,6 +391,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val FRESH_MILLIS = 30 * 60 * 1000L
+        const val MAP_FRESH_MILLIS = 15 * 60 * 1000L
         const val LIST_WEATHER_MILLIS = 3 * 60 * 60 * 1000L
         const val SEARCH_DEBOUNCE_MILLIS = 350L
         const val FOLLOW_MOVE_KM = 2.0
