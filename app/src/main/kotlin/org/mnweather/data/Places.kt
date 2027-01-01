@@ -4,8 +4,8 @@ import org.mnweather.i18n.Strings
 
 /**
  * Cities built into the app: Mongolia, China, Russia and Kazakhstan, with Mongolian names.
- * They anchor search with names the geocoder doesn't know; Open-Meteo's geocoder covers the
- * rest of the world (a Cyrillic query is asked in Russian — see OpenMeteoSource.search).
+ * The search screen lists them before anything is typed. [WorldCities] has more Mongolian names,
+ * and Open-Meteo's geocoder covers the rest of the world.
  */
 object Places {
     val ULAANBAATAR = Place("Ulaanbaatar", "Улаанбаатар", "ᠤᠯᠠᠭᠠᠨᠪᠠᠭᠠᠲᠤᠷ", 47.9184, 106.9177, country = "MN")
@@ -111,13 +111,16 @@ object Places {
     val all: List<Place> = byCountry.flatMap { it.second }
 
     fun searchBuiltIn(query: String): List<Place> {
-        val q = query.trim()
-        if (q.isEmpty()) return all
-        return all.filter {
-            it.nameEn.contains(q, ignoreCase = true) ||
-                it.nameCyrl?.contains(q, ignoreCase = true) == true ||
-                it.nameMong?.contains(q) == true
-        }
+        if (query.isBlank()) return all
+        val q = query.searchKey()
+        if (q.isEmpty()) return emptyList()
+        return all.filter { place -> listOfNotNull(place.nameEn, place.nameCyrl, place.nameMong).any { q in it.searchKey() } }
+    }
+
+    /** Everything the app itself knows by this name, without a network. */
+    fun search(query: String): List<Place> {
+        val builtIn = searchBuiltIn(query)
+        return builtIn + WorldCities.search(query).filter { found -> builtIn.none { it.isNear(found) } }
     }
 }
 
@@ -160,14 +163,26 @@ fun Place.searchName(s: Strings): String = when (s.lang) {
     AppLang.ENGLISH -> nameEn
 }
 
-/**
- * The country under a search result: the app's own word for its four built-in countries,
- * the geocoder's name for everywhere else.
- */
+/** The country under a search result, in the app's language: never in the geocoder's words. */
 fun Place.countryName(s: Strings): String? = when (country) {
     "MN" -> s.mongoliaCountry
     "CN" -> s.chinaCountry
     "RU" -> s.russiaCountry
     "KZ" -> s.kazakhstanCountry
-    else -> null
+    null -> null
+    // Most countries have no traditional-script name here, and the list shows Latin ones with it.
+    else -> Countries.mongolian(country).takeIf { s.lang == AppLang.CYRILLIC }
+        ?: java.util.Locale.Builder().setRegion(country).build().getDisplayCountry(java.util.Locale.ENGLISH)
+}
+
+/**
+ * The line under a city's name: its state, province or aimag, then its country. A city with a
+ * Mongolian name is well known, so its region is left out when that has none ("Киото, Kyoto").
+ */
+fun Place.caption(s: Strings): String? {
+    val area = when (s.lang) {
+        AppLang.CYRILLIC -> regionCyrl ?: region.takeIf { nameCyrl == null }
+        else -> region
+    }
+    return listOfNotNull(area.takeIf { it != searchName(s) }, countryName(s)).distinct().joinToString(", ").ifEmpty { null }
 }

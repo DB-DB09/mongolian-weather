@@ -79,6 +79,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         forgetRemovedCities()
+        // Reads the city names now, so the first letters typed in a search don't wait for them.
+        viewModelScope.launch(Dispatchers.Default) { Places.search("Токио") }
     }
 
     /**
@@ -333,20 +335,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun search(query: String) {
-        val builtIn = Places.searchBuiltIn(query)
-        _state.update { it.copy(query = query, results = builtIn) }
+        val known = Places.search(query)
+        _state.update { it.copy(query = query, results = known) }
         searchJob?.cancel()
         if (query.trim().length < 2) return
         val lang = state.value.settings.lang
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
             val remote = try {
-                weatherSource.openMeteo.search(query.trim(), lang)
+                weatherSource.openMeteo.search(query.trim(), lang, lookFurther = known.isEmpty())
             } catch (_: FetchException) {
-                // The built-in list still answers when offline.
+                // The names built into the app still answer when offline.
                 return@launch
             }
-            val merged = builtIn + remote.filter { r -> builtIn.none { it.isNear(r) } }
+            val merged = known + remote.filter { r -> known.none { it.isNear(r) } }
             _state.update { it.copy(results = merged) }
         }
     }

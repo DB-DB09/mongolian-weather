@@ -125,7 +125,7 @@ import org.mnweather.data.AppTheme
 import org.mnweather.data.Place
 import org.mnweather.data.Places
 import org.mnweather.data.SourceId
-import org.mnweather.data.countryName
+import org.mnweather.data.caption
 import org.mnweather.data.displayName
 import org.mnweather.data.Current
 import org.mnweather.data.isSameCity
@@ -1131,7 +1131,7 @@ private fun SavedCity(
         grip()
         Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 6.dp)) {
             ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
-            (place.region ?: place.countryName(s))?.takeIf { !s.vertical }?.let {
+            place.caption(s)?.takeIf { !s.vertical }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
@@ -1321,9 +1321,8 @@ private fun MyLocationChoice(
 }
 
 /**
- * Search results as tappable rows (or columns, for vertical script). Under the name: the
- * geocoder's region for places it named, the app's own word for the four built-in countries
- * (whose cities carry no region of their own).
+ * Search results as tappable rows (or columns, for vertical script), each with its region and
+ * country under the name.
  */
 @Composable
 private fun PlaceResults(places: List<Place>, onSelect: (Place) -> Unit) {
@@ -1341,7 +1340,7 @@ private fun PlaceResults(places: List<Place>, onSelect: (Place) -> Unit) {
             Option(false, { onSelect(place) }, Modifier.fillMaxWidth(), showIndicator = false) {
                 Column {
                     ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
-                    (place.region ?: place.countryName(s))?.let {
+                    place.caption(s)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

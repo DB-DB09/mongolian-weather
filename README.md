@@ -24,6 +24,10 @@ inspired by Pixel Weather, and the data sources were informed by
   `adb shell am start -n org.mnweather/.SceneGalleryActivity --es page landmarks --ei part 0`
   (parts 0–14; add `--ez night true` or `--ez snow true`), or one picture in nine kinds of
   weather with `--es page one --es landmark GANDAN`.
+- **City search in Mongolian:** cities and countries are named in Mongolian, never Russian. About
+  1,800 names are built in (`src/main/resources/org/mnweather/cities.tsv`), including every sum,
+  and work offline; Open-Meteo's geocoder finds the rest. Smaller foreign towns without a known
+  Mongolian name show in Latin letters.
 - **Themes:** OLED black (default), dark and light, using Material You colors on Android 12+.
 - **Designs:** Material 3 (any theme), Linear (OLED only), Cardboard (light only) and
   Retro, an Android 11–style Material 2 look (any theme). Chosen in setup with a live preview.

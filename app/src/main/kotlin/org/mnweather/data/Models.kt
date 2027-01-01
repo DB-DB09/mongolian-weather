@@ -161,9 +161,12 @@ data class Place(
     val nameMong: String? = null,
     val lat: Double,
     val lon: Double,
+    /** The state or province, in Latin letters. */
     val region: String? = null,
     /** ISO country code, such as MN. */
     val country: String? = null,
+    /** The state, province or aimag in Mongolian. */
+    val regionCyrl: String? = null,
 ) {
     /** Stable key for the cache and for AccuWeather's location key lookup. */
     val id: String get() = "%.3f,%.3f".format(java.util.Locale.ROOT, lat, lon)

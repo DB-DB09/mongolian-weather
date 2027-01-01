@@ -21,7 +21,7 @@ data class Strings(
     val refresh: String,
     val search: String,
     val mongoliaCities: String,
-    /** The app's own word for the four countries with built-in cities, under search results. */
+    /** The app's own word for the four countries with built-in cities. */
     val mongoliaCountry: String,
     val chinaCountry: String,
     val russiaCountry: String,
@@ -240,6 +240,7 @@ data class Strings(
 /** Credits are legal attributions, so they stay readable in every language. */
 private const val CREDITS =
     "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather, NAMEM (weather.gov.mn). " +
+        "City names: GeoNames (CC BY 4.0), Mongolian Wikipedia, Wikidata, Unicode CLDR. " +
         "Source design informed by Breezy Weather (LGPL-3.0). " +
         "Font: Noto Sans Mongolian (SIL OFL 1.1). " +
         "Particle size picture: US EPA (public domain)."

@@ -117,7 +117,10 @@ class LocationFinder(private val context: Context) {
      * Otherwise the device's geocoder, and failing that, the coordinates.
      */
     suspend fun placeFor(lat: Double, lon: Double): Place {
-        Places.nearest(lat, lon, NEAREST_CITY_KM)?.let { return it.copy(lat = lat, lon = lon) }
+        val known = withContext(Dispatchers.Default) {
+            Places.nearest(lat, lon, NEAREST_CITY_KM) ?: WorldCities.nearestInMongolia(lat, lon, NEAREST_CITY_KM)
+        }
+        if (known != null) return known.copy(lat = lat, lon = lon)
         // Both names at once: each lookup can take a network round trip.
         val (english, mongolian) = coroutineScope {
             val en = async { geocode(lat, lon, Locale.ENGLISH) }
@@ -126,11 +129,12 @@ class LocationFinder(private val context: Context) {
         }
         return Place(
             nameEn = english?.label() ?: coordinateLabel(lat, lon),
-            nameCyrl = mongolian?.label()?.takeIf { name -> name.any { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.CYRILLIC } },
+            nameCyrl = mongolian?.label()?.takeIf { it.hasCyrillic() },
             lat = lat,
             lon = lon,
-            region = listOfNotNull(english?.adminArea, english?.countryName).distinct().joinToString(", ").ifEmpty { null },
+            region = english?.adminArea,
             country = english?.countryCode,
+            regionCyrl = mongolian?.adminArea?.takeIf { it.hasCyrillic() },
         )
     }
 

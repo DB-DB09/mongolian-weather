@@ -53,13 +53,6 @@ class SourcesTest {
         assertTrue(OpenMeteoSource.parseSearch("""{"generationtime_ms":0.2}""").isEmpty())
     }
 
-    @Test fun searchLanguageFollowsTheScript() {
-        // The geocoder knows English and Russian; a Cyrillic query is asked in Russian.
-        assertEquals("ru", OpenMeteoSource.searchLanguage(AppLang.CYRILLIC))
-        assertEquals("en", OpenMeteoSource.searchLanguage(AppLang.TRADITIONAL))
-        assertEquals("en", OpenMeteoSource.searchLanguage(AppLang.ENGLISH))
-    }
-
     @Test(expected = FetchException::class)
     fun malformedJsonIsAFetchError() {
         OpenMeteoSource.parseForecast("<html>", 0L)

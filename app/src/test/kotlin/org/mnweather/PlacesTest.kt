@@ -1,7 +1,6 @@
 package org.mnweather
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mnweather.data.Place
@@ -53,7 +52,7 @@ class PlacesTest {
         assertEquals("Ulaanbaatar", Places.ULAANBAATAR.searchName(English))
         val tokyo = Place("Токио", null, null, 35.68, 139.69, country = "JP")
         assertEquals("Токио", tokyo.searchName(Cyrillic))
-        assertNull(tokyo.countryName(Cyrillic))
+        assertEquals("Япон", tokyo.countryName(Cyrillic))
         val tongliao = Places.china.single { it.nameEn == "Tongliao" }
         assertEquals("Tongliao", tongliao.searchName(Traditional))
     }

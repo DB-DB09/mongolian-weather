@@ -18,7 +18,12 @@ class SettingsStore(context: Context) : LocationKeyCache {
     private val oldCacheFile = File(context.filesDir, "last-weather.json")
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun load() = loadRaw().let { it.withTheme(it.theme) }
+    fun load(): AppSettings {
+        val raw = loadRaw()
+        val named = raw.withMongolianNames()
+        if (named != raw) save(named)
+        return named.withTheme(named.theme)
+    }
 
     private fun loadRaw(): AppSettings {
         val onboarded = prefs.getBoolean(KEY_ONBOARDED, false)
