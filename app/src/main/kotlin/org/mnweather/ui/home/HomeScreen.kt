@@ -105,6 +105,7 @@ import org.mnweather.data.Landmarks
 import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
+import org.mnweather.data.isInMongolia
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
 import org.mnweather.data.nextHours
@@ -121,6 +122,7 @@ import org.mnweather.ui.UiState
 import org.mnweather.ui.scene.ConditionIcon
 import org.mnweather.ui.scene.SceneSpec
 import org.mnweather.ui.scene.WeatherScene
+import org.mnweather.ui.map.WeatherMap
 import org.mnweather.ui.text.ScriptText
 import org.mnweather.ui.theme.ButtonText
 import org.mnweather.ui.theme.DesignButton
@@ -189,6 +191,9 @@ fun HomeScreen(
     val today = java.time.LocalDate.now()
     val landmark = remember(state.settings.place, today) { Landmarks.forPlace(state.settings.place, today) }
 
+    // The map is of Mongolia, so it's only on Mongolian cities' pages.
+    val showMap = remember(state.settings.place) { state.settings.place.isInMongolia() }
+
     CompositionLocalProvider(
         LocalNowMillis provides now,
         LocalOpenDetail provides onOpenDetail,
@@ -202,7 +207,7 @@ fun HomeScreen(
             CitySwipe(stops.size > 1, Orientation.Vertical, { ahead = it }, onSwipeCity, Modifier.fillMaxHeight().weight(1f)) {
                 key(state.settings.place.id) {
                     when {
-                        weather != null -> VerticalContent(weather, landmark, state.error)
+                        weather != null -> VerticalContent(weather, landmark, showMap, state.error)
                         state.error != null -> ErrorBlock(state.error, onRefresh)
                         else -> LoadingBlock()
                     }
@@ -221,7 +226,7 @@ fun HomeScreen(
                 CitySwipe(stops.size > 1, Orientation.Horizontal, { ahead = it }, onSwipeCity, Modifier.fillMaxSize()) {
                     key(state.settings.place.id) {
                         when {
-                            weather != null -> HorizontalContent(weather, landmark, state.error)
+                            weather != null -> HorizontalContent(weather, landmark, showMap, state.error)
                             state.error != null -> ErrorBlock(state.error, onRefresh)
                             else -> LoadingBlock()
                         }
@@ -475,6 +480,7 @@ private fun updatedText(w: WeatherData, zone: ZoneId): String {
 private fun HorizontalContent(
     w: WeatherData,
     landmark: Landmark,
+    showMap: Boolean,
     error: FetchError?,
 ) {
     val s = LocalStrings.current
@@ -506,6 +512,13 @@ private fun HorizontalContent(
                 w.daily.forEachIndexed { i, day ->
                     DayRow(day, zone, lo, hi, anyRain, Modifier.clickable { open(i) })
                 }
+            }
+        }
+        if (showMap) {
+            Card {
+                ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(12.dp))
+                WeatherMap()
             }
         }
         val tiles = metricTiles(w)
@@ -934,6 +947,7 @@ internal fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
 private fun VerticalContent(
     w: WeatherData,
     landmark: Landmark,
+    showMap: Boolean,
     error: FetchError?,
 ) {
     val s = LocalStrings.current
@@ -964,6 +978,9 @@ private fun VerticalContent(
                         }
                     }
                 }
+            }
+            if (showMap) {
+                VerticalSection(s.map, Modifier.width(forecastWidth).fillMaxHeight()) { WeatherMap() }
             }
             metricTiles(w).chunked(3).forEach { group ->
                 Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

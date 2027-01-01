@@ -161,6 +161,8 @@ data class Strings(
     /** The Units section of Settings. */
     val units: String,
     val temperature: String,
+    /** The map card on the home screen. */
+    val map: String,
     val celsius: String,
     val fahrenheit: String,
     /** Shown on guide pages that quote temperatures, when °F is chosen. */
@@ -385,6 +387,7 @@ val Cyrillic = Strings(
     inPlaceOf = "%1\$s, %2\$s-ын оронд",
     units = "Хэмжих нэгж",
     temperature = "Температур",
+    map = "Газрын зураг",
     celsius = "Цельсий (°C)",
     fahrenheit = "Фаренгейт (°F)",
     guideInCelsius = "Энэ хуудасны температурууд °C-ээр.",
@@ -614,6 +617,7 @@ val Traditional = Cyrillic.copy(
     // Drafts.
     units = "ᠬᠡᠮᠵᠢᠶᠡᠨ ᠦ ᠨᠢᠭᠡᠴᠡ",
     temperature = "ᠲᠧᠮᠫᠧᠷᠠᠲᠤᠷ",
+    map = "ᠭᠠᠵᠠᠷ\u202Fᠤᠨ ᠵᠢᠷᠤᠭ",
     celsius = "°C",
     fahrenheit = "°F",
     guideInCelsius = "°C",
@@ -845,6 +849,7 @@ val English = Strings(
     inPlaceOf = "%1\$s, in place of %2\$s",
     units = "Units",
     temperature = "Temperature",
+    map = "Map",
     celsius = "Celsius (°C)",
     fahrenheit = "Fahrenheit (°F)",
     guideInCelsius = "Temperatures on this page are in °C.",

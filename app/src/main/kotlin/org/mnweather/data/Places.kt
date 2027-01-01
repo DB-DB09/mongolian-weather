@@ -128,6 +128,10 @@ object Places {
 fun Place.isNear(other: Place): Boolean =
     kotlin.math.abs(lat - other.lat) < 0.2 && kotlin.math.abs(lon - other.lon) < 0.2
 
+/** Places saved by older versions, or named only by coordinates, may have no country: a town nearby tells. */
+fun Place.isInMongolia(): Boolean =
+    if (country != null) country == "MN" else Places.nearest(lat, lon, 100.0)?.country == "MN"
+
 /** Great-circle distance in kilometres. */
 fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
     val dLat = Math.toRadians(lat2 - lat1)
