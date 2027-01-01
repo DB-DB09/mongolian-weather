@@ -13,20 +13,25 @@ import java.io.File
 class SettingsStore(context: Context) : LocationKeyCache {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     /** Written through a temporary copy, so a crash mid-write never leaves half a file. */
-    private val cacheFile = AtomicFile(File(context.filesDir, "last-weather.json"))
+    private val weatherDir = File(context.filesDir, "weather")
+    /** Before 0.31.1 only the shown city's weather was kept, in this one file. */
+    private val oldCacheFile = File(context.filesDir, "last-weather.json")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun load() = loadRaw().let { it.withTheme(it.theme) }
 
     private fun loadRaw(): AppSettings {
         val onboarded = prefs.getBoolean(KEY_ONBOARDED, false)
+        val follow = prefs.getBoolean(KEY_FOLLOW, false)
         val oldPlace = prefs.getString(KEY_PLACE, null)
             ?.let { runCatching { json.decodeFromString<Place>(it) }.getOrNull() }
         // Saved cities are new in 0.31: the city an earlier version had becomes the first saved one.
         val saved = prefs.getString(KEY_PLACES, null)
             ?.let { runCatching { json.decodeFromString<List<Place>>(it) }.getOrNull() }
-            ?: oldPlace?.let { listOf(it) }.takeIf { onboarded }
-            ?: emptyList()
+            ?: listOfNotNull(oldPlace.takeIf { onboarded && !follow })
+        val here = prefs.getString(KEY_HERE, null)
+            ?.let { runCatching { json.decodeFromString<Place>(it) }.getOrNull() }
+            ?: oldPlace.takeIf { follow }
         return AppSettings(
             onboarded = onboarded,
             lang = enumOr(prefs.getString(KEY_LANG, null), AppLang.CYRILLIC),
@@ -45,9 +50,10 @@ class SettingsStore(context: Context) : LocationKeyCache {
                 precip = enumOr(prefs.getString(KEY_PRECIP_UNIT, null), PrecipUnit.MM),
             ),
             accuKey = prefs.getString(KEY_ACCU, "").orEmpty(),
-            followLocation = prefs.getBoolean(KEY_FOLLOW, false),
+            followLocation = follow,
             place = oldPlace ?: Places.ULAANBAATAR,
             savedPlaces = saved,
+            herePlace = here,
         )
     }
 
@@ -70,25 +76,42 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putBoolean(KEY_FOLLOW, s.followLocation)
         putString(KEY_PLACE, json.encodeToString(s.place))
         putString(KEY_PLACES, json.encodeToString(s.savedPlaces))
+        putString(KEY_HERE, s.herePlace?.let { json.encodeToString(it) })
     }
 
-    /** Small (a few kilobytes) and read in about 2 ms, so it's read directly to show at once. */
+    /**
+     * Each city keeps its last weather from each source, so switching back to one shows it at once.
+     * Small (a few kilobytes) and read in about 2 ms, so it's read directly.
+     */
     fun loadWeather(placeId: String, source: SourceId): WeatherData? =
+        readWeather(weatherFile(placeId, source.id), placeId, source) ?: readWeather(oldCacheFile, placeId, source)
+
+    private fun readWeather(file: File, placeId: String, source: SourceId): WeatherData? =
         runCatching {
-            val cached = json.decodeFromString<CachedWeather>(cacheFile.readFully().decodeToString())
+            val cached = json.decodeFromString<CachedWeather>(AtomicFile(file).readFully().decodeToString())
             cached.weather.takeIf { cached.placeId == placeId && it.sourceId == source.id }
         }.getOrNull()
+
+    private fun weatherFile(placeId: String, sourceId: String) = File(weatherDir, "$placeId $sourceId.json")
 
     /** Encodes and writes off the main thread, so saving never holds up the screen. */
     suspend fun saveWeather(placeId: String, weather: WeatherData) = withContext(Dispatchers.IO) {
         val bytes = json.encodeToString(CachedWeather(placeId, weather)).encodeToByteArray()
-        val stream = runCatching { cacheFile.startWrite() }.getOrNull() ?: return@withContext
+        weatherDir.mkdirs()
+        val file = AtomicFile(weatherFile(placeId, weather.sourceId))
+        val stream = runCatching { file.startWrite() }.getOrNull() ?: return@withContext
         try {
             stream.write(bytes)
-            cacheFile.finishWrite(stream)
+            file.finishWrite(stream)
+            oldCacheFile.delete()
         } catch (_: java.io.IOException) {
-            cacheFile.failWrite(stream)
+            file.failWrite(stream)
         }
+    }
+
+    /** Deletes the weather of cities no longer in the list. */
+    suspend fun keepWeatherOnlyFor(placeIds: Set<String>) = withContext(Dispatchers.IO) {
+        weatherDir.listFiles()?.forEach { if (it.name.substringBefore(' ') !in placeIds) it.delete() }
     }
 
     override fun get(placeId: String): String? = prefs.getString("accu_location_$placeId", null)
@@ -127,5 +150,6 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_FOLLOW = "follow_location"
         const val KEY_PLACE = "place"
         const val KEY_PLACES = "places"
+        const val KEY_HERE = "here_place"
     }
 }

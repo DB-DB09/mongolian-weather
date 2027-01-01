@@ -65,7 +65,7 @@ class WidgetPreviewActivity : ComponentActivity() {
             }
         setContentView(column)
         if (intent.getBooleanExtra("background_refresh", false)) {
-            deleteFile("last-weather.json")
+            filesDir.resolve("weather").deleteRecursively()
             sendBroadcast(
                 Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                     .setComponent(ComponentName(this, ClockWidget::class.java))

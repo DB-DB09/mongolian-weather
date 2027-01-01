@@ -22,3 +22,15 @@ val MyLocationIcon: ImageVector = ImageVector.Builder(
     ).toNodes(),
     fill = SolidColor(Color.Black),
 ).build()
+
+/** Material's drag handle (Apache 2.0), which isn't in the core icon set either. */
+val DragHandleIcon: ImageVector = ImageVector.Builder(
+    name = "DragHandle",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(
+    pathData = PathParser().parsePathString("M20,9H4v2h16V9zM4,15h16v-2H4v2z").toNodes(),
+    fill = SolidColor(Color.Black),
+).build()

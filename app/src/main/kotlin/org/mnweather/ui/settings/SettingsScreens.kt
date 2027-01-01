@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,7 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.mnweather.data.AirSourceId
@@ -44,10 +43,10 @@ import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import org.mnweather.ui.LocationProblem
+import org.mnweather.ui.DragHandleIcon
 import org.mnweather.ui.MyLocationIcon
 import org.mnweather.data.DesignStyle
 import org.mnweather.ui.theme.ButtonText
@@ -71,8 +70,13 @@ import org.mnweather.ui.scene.WeatherScene
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.animation.core.animate
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
+import kotlin.math.abs
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +99,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +127,9 @@ import org.mnweather.data.Places
 import org.mnweather.data.SourceId
 import org.mnweather.data.countryName
 import org.mnweather.data.displayName
-import org.mnweather.data.isNear
+import org.mnweather.data.Current
+import org.mnweather.data.isSameCity
+import org.mnweather.data.stops
 import org.mnweather.data.searchName
 import org.mnweather.i18n.LocalStrings
 import org.mnweather.ui.text.ScriptText
@@ -905,15 +910,14 @@ fun AboutScreen(onRestartSetup: () -> Unit, onBack: () -> Unit) {
 }
 
 /**
- * The saved cities, the way Breezy Weather's location screen does it: tap one to switch to it,
- * drag one by its handle to reorder, swipe it aside or press its delete button to remove it,
- * and search to add another. "Use my location" sits with the list, marked when following.
+ * The cities, as in Breezy Weather: tap one to switch to it, drag its handle to reorder, swipe
+ * it aside or press its button to remove it. The search bar adds another from anywhere in the
+ * world; below the saved cities, the built-in ones can be browsed by country.
  */
 @Composable
 fun PlacesScreen(
-    savedPlaces: List<Place>,
-    current: Place,
-    following: Boolean,
+    settings: AppSettings,
+    cityWeather: Map<String, Current>,
     query: String,
     results: List<Place>,
     locating: Boolean,
@@ -923,16 +927,49 @@ fun PlacesScreen(
     onQuery: (String) -> Unit,
     onSelect: (Place) -> Unit,
     onRemove: (Place) -> Unit,
+    onRemoveHere: () -> Unit,
     onMove: (Int, Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val s = LocalStrings.current
-    // Cities already saved are left out of the results: they're in the list above.
-    val fresh = results.filterNot { r -> savedPlaces.any { it.isNear(r) } }
-    val searchSections: List<Pair<String, List<Place>>> = when {
-        query.isBlank() -> emptyList()
-        fresh.isEmpty() -> listOf(s.noResults to emptyList())
-        else -> listOf(s.search to fresh)
+    val saved = settings.savedPlaces
+    val sections: List<Pair<String, List<Place>>> = when {
+        query.isBlank() -> Places.byCountry.map { (code, places) ->
+            when (code) {
+                "CN" -> s.citiesInChina
+                "RU" -> s.citiesInRussia
+                "KZ" -> s.citiesInKazakhstan
+                else -> s.mongoliaCities
+            } to places.filterNot { p -> saved.any { it.isSameCity(p) } }
+        }
+        results.isEmpty() -> listOf(s.noResults to emptyList())
+        else -> listOf(s.search to results)
+    }
+    // While searching, only the results show.
+    val cities: @Composable () -> Unit = {
+        if (query.isBlank()) {
+            MyLocationChoice(
+                settings.followLocation, locating, locationProblem, onUseLocation, onLocationDenied,
+                place = settings.herePlace,
+                weather = settings.herePlace?.let { cityWeather[it.id] },
+                onRemove = onRemoveHere.takeIf { settings.herePlace != null },
+            )
+            saved.forEachIndexed { index, place ->
+                key(place.id) {
+                    SavedCity(
+                        place = place,
+                        weather = cityWeather[place.id],
+                        index = index,
+                        count = saved.size,
+                        selected = !settings.followLocation && settings.place.isSameCity(place),
+                        onSwitch = { onSelect(place) },
+                        // The last city stays: there has to be one to show.
+                        onRemove = { onRemove(place) }.takeIf { settings.stops().size > 1 || settings.herePlace != null },
+                        onMove = onMove,
+                    )
+                }
+            }
+        }
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -940,7 +977,7 @@ fun PlacesScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, s.back) }
-            ScriptText(s.chooseLocation, style = MaterialTheme.typography.titleLarge)
+            CitySearchField(query, onQuery, Modifier.weight(1f).padding(end = 12.dp))
         }
         if (sideways()) {
             Row(
@@ -948,23 +985,12 @@ fun PlacesScreen(
                     .fillMaxSize()
                     .horizontalScroll(rememberScrollState())
                     .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(CITY_GAP),
             ) {
-                savedPlaces.forEachIndexed { index, place ->
-                    key(place.id) {
-                        SavedCityColumn(
-                            place, index, savedPlaces.size, current.isNear(place),
-                            onSwitch = { onSelect(place) }, onRemove = { onRemove(place) }, onMove = onMove,
-                        )
-                    }
-                }
-                MyLocationChoice(following, locating, locationProblem, onUseLocation, onLocationDenied)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CitySearchField(query, onQuery, Modifier.width(220.dp))
-                    searchSections.forEach { (heading, places) ->
-                        ScriptText(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        PlaceResults(places, onSelect)
-                    }
+                cities()
+                sections.forEach { (heading, places) ->
+                    ScriptText(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    PlaceResults(places, onSelect)
                 }
             }
         } else {
@@ -973,19 +999,10 @@ fun PlacesScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(CITY_GAP),
             ) {
-                savedPlaces.forEachIndexed { index, place ->
-                    key(place.id) {
-                        SavedCityRow(
-                            place, index, savedPlaces.size, current.isNear(place),
-                            onSwitch = { onSelect(place) }, onRemove = { onRemove(place) }, onMove = onMove,
-                        )
-                    }
-                }
-                MyLocationChoice(following, locating, locationProblem, onUseLocation, onLocationDenied)
-                CitySearchField(query, onQuery, Modifier.fillMaxWidth())
-                searchSections.forEach { (heading, places) ->
+                cities()
+                sections.forEach { (heading, places) ->
                     ScriptText(
                         heading,
                         style = MaterialTheme.typography.titleSmall,
@@ -1000,164 +1017,157 @@ fun PlacesScreen(
     }
 }
 
+/** The space between cities in the list, which dragging one past another has to cross. */
+private val CITY_GAP = 8.dp
+
 /**
- * One saved city as a row: tap to switch to it, swipe it aside to remove it, or drag it by its
- * handle to change its place. The check marks the city on screen.
+ * One saved city: a row, or a column in the sideways layout, where the list runs left to right
+ * and so does dragging. A row can also be swiped aside to remove the city.
  */
 @Composable
-private fun SavedCityRow(
+private fun SavedCity(
     place: Place,
+    weather: Current?,
     index: Int,
     count: Int,
     selected: Boolean,
     onSwitch: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     onMove: (Int, Int) -> Unit,
 ) {
     val s = LocalStrings.current
     val colors = MaterialTheme.colorScheme
-    // The swipe offset in pixels; the row follows the finger and springs back when released short.
-    var swipeX by remember { mutableFloatStateOf(0f) }
+    val design = LocalDesign.current
+    val along = if (sideways()) Orientation.Horizontal else Orientation.Vertical
+    val gap = with(LocalDensity.current) { CITY_GAP.toPx() }
     val scope = rememberCoroutineScope()
-    val swipeLimit = LocalDensity.current.run {
-        LocalConfiguration.current.screenWidthDp.dp.toPx() * 0.35f
-    }
-    var rowHeight by remember { mutableFloatStateOf(0f) }
-    val currentIndex by rememberUpdatedState(index)
+    val at by rememberUpdatedState(index)
+    val last by rememberUpdatedState(count - 1)
+    val remove by rememberUpdatedState(onRemove)
+    var size by remember { mutableStateOf(IntSize(1, 1)) }
+    var lifted by remember { mutableStateOf(false) }
+    var moved by remember { mutableFloatStateOf(0f) }
+    var aside by remember { mutableFloatStateOf(0f) }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                translationX = swipeX
-                alpha = (1f - kotlin.math.abs(swipeX) / swipeLimit).coerceIn(0.35f, 1f)
+    // The city follows the finger; past half of its neighbour the two change places.
+    val handle = Modifier.draggable(
+        state = rememberDraggableState { delta ->
+            moved += delta
+            val step = gap + if (along == Orientation.Horizontal) size.width else size.height
+            if (moved > step / 2 && at < last) {
+                moved -= step
+                onMove(at, at + 1)
+            } else if (moved < -step / 2 && at > 0) {
+                moved += step
+                onMove(at, at - 1)
             }
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
-            .onGloballyPositioned { rowHeight = it.size.height.toFloat() }
-            .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .width(32.dp)
-                .fillMaxHeight()
-                .dragToReorder(place.id, { rowHeight }, { currentIndex }, { count }, onMove),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.MoreVert, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-        }
-        Box(
-            Modifier
-                .weight(1f)
-                .pointerInput(place.id) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (kotlin.math.abs(swipeX) > swipeLimit) onRemove()
-                            else scope.launch {
-                                // Springs back when the swipe fell short of the edge.
-                                val from = swipeX
-                                for (step in 1..5) {
-                                    swipeX = from * (5 - step) / 5f
-                                    delay(20)
-                                }
-                                swipeX = 0f
-                            }
-                        },
-                        onDragCancel = { swipeX = 0f },
-                        onHorizontalDrag = { change, drag ->
-                            change.consume()
-                            swipeX += drag
-                        },
-                    )
-                }
-                .clickable(onClick = onSwitch)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-        ) {
-            Column {
-                ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
-                (place.region ?: place.countryName(s))?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-            }
-        }
-        if (selected) Icon(Icons.Filled.Check, null, Modifier.padding(horizontal = 4.dp), tint = colors.primary)
-        IconButton(onRemove) { Icon(Icons.Filled.Delete, null) }
-    }
-}
-
-/** One saved city as a column for vertical script: tap to switch, drag by its handle to reorder. */
-@Composable
-private fun SavedCityColumn(
-    place: Place,
-    index: Int,
-    count: Int,
-    selected: Boolean,
-    onSwitch: () -> Unit,
-    onRemove: () -> Unit,
-    onMove: (Int, Int) -> Unit,
-) {
-    val s = LocalStrings.current
-    val colors = MaterialTheme.colorScheme
-    var columnHeight by remember { mutableFloatStateOf(0f) }
-    val currentIndex by rememberUpdatedState(index)
-    Column(Modifier.onGloballyPositioned { columnHeight = it.size.height.toFloat() }) {
-        Option(selected, onSwitch, OptionModifier()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
-                (place.region ?: place.countryName(s))?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .dragToReorder(place.id, { columnHeight }, { currentIndex }, { count }, onMove),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.MoreVert, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-            }
-            IconButton(onRemove) { Icon(Icons.Filled.Delete, null) }
-        }
-    }
-}
-
-/**
- * Drag input for a saved city's handle: moving down or up by one row's height swaps the city
- * with its neighbour, so the drag follows the finger through the list.
- */
-private fun Modifier.dragToReorder(
-    itemId: String,
-    rowHeight: () -> Float,
-    currentIndex: () -> Int,
-    count: () -> Int,
-    onMove: (Int, Int) -> Unit,
-): Modifier = pointerInput(itemId) {
-    var carry = 0f
-    var live = currentIndex()
-    detectDragGestures(
-        onDragStart = { live = currentIndex() },
-        onDragEnd = {},
-        onDragCancel = {},
-        onDrag = { change, drag ->
-            change.consume()
-            carry += drag.y
-            val h = rowHeight()
-            if (h > 1f) {
-                while (carry >= h && live + 1 < count()) {
-                    carry -= h
-                    onMove(live, live + 1)
-                    live++
-                }
-                while (carry <= -h && live - 1 >= 0) {
-                    carry += h
-                    onMove(live, live - 1)
-                    live--
-                }
+        },
+        orientation = along,
+        startDragImmediately = true,
+        onDragStarted = { lifted = true },
+        onDragStopped = {
+            scope.launch {
+                animate(moved, 0f) { value, _ -> moved = value }
+                lifted = false
             }
         },
     )
+    val card = Modifier
+        .zIndex(if (lifted) 1f else 0f)
+        .onSizeChanged { size = it }
+        .graphicsLayer {
+            if (along == Orientation.Horizontal) translationX = moved else translationY = moved
+            translationX += aside
+            alpha = 1f - (abs(aside) / size.width).coerceAtMost(1f) * 0.7f
+        }
+        .designSurface(
+            color = if (selected) colors.primaryContainer else colors.surfaceContainer,
+            shape = design.option,
+            borderColor = if (selected) colors.primary else design.border,
+        )
+        .clickable(onClick = onSwitch)
+        .semantics { this.selected = selected }
+    val grip: @Composable () -> Unit = {
+        Box(handle.size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(DragHandleIcon, null, tint = colors.onSurfaceVariant)
+        }
+    }
+    val bin: @Composable () -> Unit = { onRemove?.let { RemoveButton(it) } }
+
+    if (along == Orientation.Horizontal) {
+        Column(
+            card.height(320.dp).padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            grip()
+            NowAt(weather)
+            ScriptText(
+                place.searchName(s),
+                Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            bin()
+        }
+        return
+    }
+    Row(
+        card
+            .draggable(
+                state = rememberDraggableState { aside += it },
+                orientation = Orientation.Horizontal,
+                enabled = onRemove != null,
+                onDragStopped = {
+                    if (abs(aside) > size.width * 0.35f) {
+                        remove?.invoke()
+                    } else {
+                        scope.launch { animate(aside, 0f) { value, _ -> aside = value } }
+                    }
+                },
+            )
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = if (onRemove == null) 16.dp else 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        grip()
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 6.dp)) {
+            ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
+            (place.region ?: place.countryName(s))?.takeIf { !s.vertical }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+        NowAt(weather)
+        bin()
+    }
+}
+
+/** A city's temperature and weather in the list, when there's a recent one saved. */
+@Composable
+private fun NowAt(weather: Current?) {
+    weather ?: return
+    val temp: @Composable () -> Unit = {
+        Text(LocalUnits.current.tempText(weather.tempC), style = MaterialTheme.typography.titleMedium)
+    }
+    if (sideways()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ConditionIcon(weather.condition, weather.isDay, Modifier.size(28.dp))
+            temp()
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConditionIcon(weather.condition, weather.isDay, Modifier.size(28.dp))
+            temp()
+        }
+    }
+}
+
+@Composable
+private fun RemoveButton(onRemove: () -> Unit) {
+    // Android's own word for "delete", in the phone's language, for screen readers.
+    val label = remember {
+        val system = android.content.res.Resources.getSystem()
+        system.getIdentifier("delete", "string", "android").takeIf { it != 0 }?.let(system::getString)
+    }
+    IconButton(onRemove) { Icon(Icons.Filled.Delete, label, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /**
@@ -1255,6 +1265,10 @@ private fun MyLocationChoice(
     problem: LocationProblem?,
     onUseLocation: () -> Unit,
     onDenied: () -> Unit,
+    /** Where the device was last found, its weather, and how to forget it: for the city list. */
+    place: Place? = null,
+    weather: Current? = null,
+    onRemove: (() -> Unit)? = null,
 ) {
     val s = LocalStrings.current
     val start = rememberLocationRequest(onUseLocation, onDenied)
@@ -1269,13 +1283,37 @@ private fun MyLocationChoice(
     }
     if (sideways()) {
         Option(following, { if (!locating) start() }, Modifier.heightIn(max = 320.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                content()
+                NowAt(weather)
+                onRemove?.let { RemoveButton(it) }
+            }
         }
         LocationProblemNote(problem, start)
     } else {
         OptionGroup {
             Option(following, { if (!locating) start() }, Modifier.fillMaxWidth(), showIndicator = false) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (place == null || s.vertical) {
+                        content()
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            content()
+                        }
+                        Text(
+                            place.searchName(s),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    NowAt(weather)
+                    onRemove?.let { RemoveButton(it) }
+                }
             }
         }
         LocationProblemNote(problem, start)

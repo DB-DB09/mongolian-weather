@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
 import org.mnweather.data.NowSourceId
@@ -32,8 +34,15 @@ import org.mnweather.data.SettingsStore
 import org.mnweather.data.SourceId
 import org.mnweather.data.WeatherData
 import org.mnweather.data.WeatherRepository
-import org.mnweather.data.withPlaceAdded
-import org.mnweather.data.withPlaceRemoved
+import org.mnweather.data.Current
+import org.mnweather.data.following
+import org.mnweather.data.isCurrentFor
+import org.mnweather.data.showing
+import org.mnweather.data.stops
+import org.mnweather.data.swipedBy
+import org.mnweather.data.withPlaceMoved
+import org.mnweather.data.without
+import org.mnweather.data.withoutHere
 import org.mnweather.source.FetchError
 import org.mnweather.source.FetchException
 import org.mnweather.widget.Widgets
@@ -47,6 +56,8 @@ data class UiState(
     val results: List<Place> = Places.all,
     val locating: Boolean = false,
     val locationProblem: LocationProblem? = null,
+    /** Saved present conditions by place id, for the city list. Only recent ones are here. */
+    val cityWeather: Map<String, Current> = emptyMap(),
 )
 
 /** Why "Use my location" failed: no permission, location switched off on the device, or no answer. */
@@ -65,6 +76,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var refreshJob: Job? = null
     private var searchJob: Job? = null
     private var locateJob: Job? = null
+
+    init {
+        forgetRemovedCities()
+    }
 
     /**
      * Called whenever the app comes to the foreground, including at launch, so data
@@ -94,7 +109,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 load(settings.place, settings)
                 val place = moved?.await() ?: return@launch
                 // Moved: switch to the new place, with its saved data if any, then fetch it.
-                edit { it.copy(place = place) }
+                edit { it.following(place) }
                 val s = state.value.settings
                 _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source), loading = true) }
                 load(place, s)
@@ -121,7 +136,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun movedPlace(): Place? {
         // Permission turned off in Android settings: stop claiming to follow, keep the last place.
         if (!locator.hasPermission()) {
-            edit { it.copy(followLocation = false) }
+            edit { it.withoutHere() }
             return null
         }
         val location = locator.locate() ?: return null
@@ -146,12 +161,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val place = locator.placeFor(location.latitude, location.longitude)
-            // The found city joins the saved list, so "Use my location" also leaves a city to return to.
-            edit { it.copy(place = place, followLocation = true, savedPlaces = it.savedPlaces.withPlaceAdded(place)) }
-            val s = state.value.settings
-            _state.update { it.copy(locating = false, weather = store.loadWeather(s.place.id, s.source)) }
+            _state.update { it.copy(locating = false) }
+            switchCity { it.following(place) }
             onFound()
-            refresh()
         }
     }
 
@@ -240,46 +252,84 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (state.value.settings.onboarded) refresh()
     }
 
+    /** Shows a city from the list or a search, saving it if it's new. */
     fun selectPlace(place: Place) {
         // A city picked while "use my location" is still searching wins over the search.
         locateJob?.cancel()
-        searchJob?.cancel()
-        // The search screen opens empty next time, not with the last city's name.
-        _state.update { it.copy(locating = false, query = "", results = Places.all) }
-        // Choosing a city saves it, so the location screen lists every city the user has chosen.
-        edit { it.copy(place = place, followLocation = false, savedPlaces = it.savedPlaces.withPlaceAdded(place)) }
+        clearSearch()
+        switchCity { it.showing(place) }
+    }
+
+    /** Home was swiped: shows the next (1) or previous (-1) city. */
+    fun swipeCity(offset: Int) {
+        locateJob?.cancel()
+        _state.update { it.copy(locating = false) }
+        switchCity { it.swipedBy(offset) }
+    }
+
+    /** Removes a saved city; if it's the one shown, another takes its place. */
+    fun removePlace(place: Place) = removeStop { it.without(place) }
+
+    /** Takes the device's location out of the cities. */
+    fun removeHere() {
+        locateJob?.cancel()
+        _state.update { it.copy(locating = false) }
+        removeStop { it.withoutHere() }
+    }
+
+    fun movePlace(from: Int, to: Int) = edit { it.withPlaceMoved(from, to) }
+
+    /** The city list opens with an empty search box and each city's saved weather. */
+    fun openPlaces() {
+        clearSearch()
+        clearLocationProblem()
         val s = state.value.settings
-        _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
-        refresh()
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val recent = withContext(Dispatchers.IO) {
+                s.stops().mapNotNull { place ->
+                    store.loadWeather(place.id, s.source)
+                        ?.takeIf { now - it.fetchedAtMillis < LIST_WEATHER_MILLIS }
+                        ?.let { place.id to it.current }
+                }.toMap()
+            }
+            _state.update { it.copy(cityWeather = recent) }
+        }
+    }
+
+    private fun clearSearch() {
+        searchJob?.cancel()
+        _state.update { it.copy(locating = false, query = "", results = Places.all) }
+    }
+
+    private fun removeStop(change: (AppSettings) -> AppSettings) {
+        val before = state.value.settings.place
+        if (change(state.value.settings).place == before) edit(change) else switchCity(change)
+        forgetRemovedCities()
+    }
+
+    private fun forgetRemovedCities() {
+        val s = state.value.settings
+        val ids = (s.savedPlaces + listOfNotNull(s.herePlace) + s.place).map { it.id }.toSet()
+        viewModelScope.launch { store.keepWeatherOnlyFor(ids) }
     }
 
     /**
-     * Removes a saved city from the list. When it's the city shown, the next saved city takes
-     * its place; with none left, the shown city stays on screen but is no longer saved.
+     * Shows another city: its saved weather at once, then new weather unless what's saved is
+     * still current. The download for the city being left is stopped first, so it can't
+     * land on the new city's screen.
      */
-    fun removePlace(place: Place) {
-        val remaining = state.value.settings.savedPlaces.withPlaceRemoved(place)
-        val shownGone = state.value.settings.place.isNear(place)
-        edit {
-            it.copy(
-                savedPlaces = remaining,
-                place = if (shownGone) remaining.firstOrNull() ?: it.place else it.place,
-                followLocation = if (shownGone && remaining.isNotEmpty()) false else it.followLocation,
-            )
-        }
-        if (shownGone && remaining.isNotEmpty()) {
-            val s = state.value.settings
-            _state.update { it.copy(weather = store.loadWeather(s.place.id, s.source)) }
+    private fun switchCity(change: (AppSettings) -> AppSettings) {
+        refreshJob?.cancel()
+        edit(change)
+        val s = state.value.settings
+        val saved = store.loadWeather(s.place.id, s.source)
+        _state.update { it.copy(weather = saved, loading = false, error = null) }
+        if (saved?.isCurrentFor(s, System.currentTimeMillis(), FRESH_MILLIS) == true) {
+            Widgets.update(getApplication())
+        } else {
             refresh()
         }
-    }
-
-    /** Moves a saved city to a new position in the list, by dragging it there. */
-    fun moveSavedPlace(from: Int, to: Int) {
-        val list = state.value.settings.savedPlaces.toMutableList()
-        if (from !in list.indices || to !in list.indices || from == to) return
-        list.add(to, list.removeAt(from))
-        edit { it.copy(savedPlaces = list) }
     }
 
     fun search(query: String) {
@@ -308,6 +358,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val FRESH_MILLIS = 30 * 60 * 1000L
+        const val LIST_WEATHER_MILLIS = 3 * 60 * 60 * 1000L
         const val SEARCH_DEBOUNCE_MILLIS = 350L
         const val FOLLOW_MOVE_KM = 2.0
     }

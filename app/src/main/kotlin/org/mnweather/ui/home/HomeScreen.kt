@@ -11,6 +11,30 @@ import org.mnweather.ui.LocalUnits
 import androidx.compose.ui.text.style.TextAlign
 import org.mnweather.data.NowSourceId
 import org.mnweather.data.SourceId
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.mnweather.data.shownStop
+import org.mnweather.data.stopAt
+import org.mnweather.data.stops
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.sign
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -145,6 +169,7 @@ fun HomeScreen(
     state: UiState,
     onRefresh: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onSwipeCity: (Int) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDetail: (Detail) -> Unit,
     onOpenDay: (Int) -> Unit,
@@ -153,7 +178,13 @@ fun HomeScreen(
     val s = LocalStrings.current
     val now = rememberMinuteClock()
     val weather = state.weather?.trimmedTo(now)
-    val placeName = state.settings.place.displayName(state.settings.lang)
+    val stops = state.settings.stops()
+    // While a swipe is far enough to switch, the title and dots already show where it leads.
+    var ahead by remember { mutableIntStateOf(0) }
+    val placeName = (state.settings.stopAt(ahead) ?: state.settings.place).displayName(state.settings.lang)
+    val dots: @Composable () -> Unit = {
+        if (stops.size > 1) CityDots(stops.size, (state.settings.shownStop() + ahead).mod(stops.size))
+    }
     // Ulaanbaatar's picture changes with the day, so the date is part of the key.
     val today = java.time.LocalDate.now()
     val landmark = remember(state.settings.place, today) { Landmarks.forPlace(state.settings.place, today) }
@@ -166,28 +197,35 @@ fun HomeScreen(
     ) {
     if (sideways()) {
         Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VerticalRail(placeName, state.settings.followLocation, state.loading, onRefresh, onOpenPlaces, onOpenSettings)
-            Box(Modifier.fillMaxHeight().weight(1f), contentAlignment = Alignment.Center) {
-                when {
-                    weather != null -> VerticalContent(weather, landmark, state.error)
-                    state.error != null -> ErrorBlock(state.error, onRefresh)
-                    else -> LoadingBlock()
+            VerticalRail(placeName, state.settings.followLocation, state.loading, dots, onRefresh, onOpenPlaces, onOpenSettings)
+            // These pages scroll sideways, so cities switch up and down.
+            CitySwipe(stops.size > 1, Orientation.Vertical, { ahead = it }, onSwipeCity, Modifier.fillMaxHeight().weight(1f)) {
+                key(state.settings.place.id) {
+                    when {
+                        weather != null -> VerticalContent(weather, landmark, state.error)
+                        state.error != null -> ErrorBlock(state.error, onRefresh)
+                        else -> LoadingBlock()
+                    }
                 }
             }
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TopBarSurface { TopRow(placeName, state.settings.followLocation, onOpenPlaces, onOpenSettings) }
+            TopBarSurface { TopRow(placeName, state.settings.followLocation, dots, onOpenPlaces, onOpenSettings) }
             PullToRefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                when {
-                    weather != null -> HorizontalContent(weather, landmark, state.error)
-                    state.error != null -> ErrorBlock(state.error, onRefresh)
-                    else -> LoadingBlock()
+                CitySwipe(stops.size > 1, Orientation.Horizontal, { ahead = it }, onSwipeCity, Modifier.fillMaxSize()) {
+                    key(state.settings.place.id) {
+                        when {
+                            weather != null -> HorizontalContent(weather, landmark, state.error)
+                            state.error != null -> ErrorBlock(state.error, onRefresh)
+                            else -> LoadingBlock()
+                        }
+                    }
                 }
             }
         }
@@ -197,10 +235,87 @@ fun HomeScreen(
 
 // ---- Shared pieces ----
 
+/**
+ * Switches cities by swiping the page, as Breezy Weather does: the page fades and drags behind
+ * the finger, past a fifth of the screen it switches on release, and short of that it springs
+ * back. Rows that scroll the same way, such as the hours, keep their own swipes.
+ * [onAhead] gets 1 or -1 while releasing would switch, and 0 otherwise.
+ */
+@Composable
+private fun CitySwipe(
+    enabled: Boolean,
+    orientation: Orientation,
+    onAhead: (Int) -> Unit,
+    onSwitch: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    var length by remember { mutableIntStateOf(1) }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val trigger = length / 5f
+    // Dragging left or up brings the next city.
+    fun direction() = if (abs(dragged) < trigger) 0 else if (dragged < 0) 1 else -1
+    Box(
+        modifier
+            .onSizeChanged { length = (if (orientation == Orientation.Horizontal) it.width else it.height).coerceAtLeast(1) }
+            .draggable(
+                state = rememberDraggableState {
+                    dragged += it
+                    onAhead(direction())
+                },
+                orientation = orientation,
+                enabled = enabled,
+                onDragStarted = { settling?.cancel() },
+                onDragStopped = {
+                    val to = direction()
+                    onAhead(0)
+                    if (to != 0) {
+                        onSwitch(to)
+                        // The new city comes in from the side it was waiting on.
+                        dragged = to * trigger
+                    }
+                    settling = scope.launch {
+                        animate(dragged, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> dragged = value }
+                    }
+                },
+            )
+            .graphicsLayer {
+                val part = abs(dragged) / trigger
+                // Moves less and less the further it's pulled.
+                val shift = sign(dragged) * trigger * 0.4f * log10(1 + 9 * part)
+                if (orientation == Orientation.Horizontal) translationX = shift else translationY = shift
+                alpha = 1f - part.coerceAtMost(1f) * 0.8f
+            },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** One dot for each city, the shown one wider, along the direction they switch in. */
+@Composable
+private fun CityDots(count: Int, shown: Int) {
+    val color = LocalContentColor.current
+    val dot: @Composable (Int) -> Unit = { i ->
+        val long = if (i == shown) 12.dp else 5.dp
+        Box(
+            Modifier
+                .size(width = if (sideways()) 5.dp else long, height = if (sideways()) long else 5.dp)
+                .background(color.copy(alpha = if (i == shown) 0.9f else 0.35f), CircleShape),
+        )
+    }
+    if (sideways()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { repeat(count) { dot(it) } }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(count) { dot(it) } }
+    }
+}
+
 @Composable
 private fun TopRow(
     placeName: String,
     following: Boolean,
+    dots: @Composable () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -219,12 +334,10 @@ private fun TopRow(
         ) {
             Icon(if (following) MyLocationIcon else Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            ScriptText(
-                placeName,
-                Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-            )
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ScriptText(placeName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                dots()
+            }
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = s.search, Modifier.size(20.dp))
         }
         Spacer(Modifier.width(8.dp))
@@ -237,6 +350,7 @@ private fun VerticalRail(
     placeName: String,
     following: Boolean,
     loading: Boolean,
+    dots: @Composable () -> Unit,
     onRefresh: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -258,6 +372,8 @@ private fun VerticalRail(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(if (following) MyLocationIcon else Icons.Filled.LocationOn, contentDescription = null, Modifier.size(20.dp))
+            Spacer(Modifier.height(6.dp))
+            dots()
             Spacer(Modifier.height(6.dp))
             ScriptText(placeName, style = MaterialTheme.typography.titleMedium)
         }

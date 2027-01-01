@@ -92,11 +92,19 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 var detail by rememberSaveable { mutableStateOf(Detail.AIR) }
                 var day by rememberSaveable { mutableIntStateOf(0) }
+                // The city list opens from home and from Settings; back returns to whichever it was.
+                var placesFrom by rememberSaveable { mutableStateOf(Screen.HOME) }
+                val openPlaces = {
+                    placesFrom = screen
+                    vm.openPlaces()
+                    screen = Screen.PLACES
+                }
                 val closeSettings = {
                     screen = Screen.HOME
                     vm.leaveSettings()
                 }
-                BackHandler(screen == Screen.PLACES || screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
+                BackHandler(screen == Screen.PLACES) { screen = placesFrom }
+                BackHandler(screen == Screen.DETAIL || screen == Screen.WEEK || screen == Screen.GUIDE) {
                     screen = Screen.HOME
                 }
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
@@ -120,7 +128,8 @@ class MainActivity : ComponentActivity() {
                         targetState = target,
                         transitionSpec = {
                             // Back to home, or from Units back to Settings, slides the other way.
-                            val back = targetState == Screen.HOME || (initialState == Screen.UNITS && targetState == Screen.SETTINGS)
+                            val back = targetState == Screen.HOME || 
+                                ((initialState == Screen.UNITS || initialState == Screen.PLACES) && targetState == Screen.SETTINGS)
                             val direction = if (back) -1 else 1
                             (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { direction * it / 8 }) togetherWith
                                 (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { -direction * it / 8 })
@@ -150,7 +159,7 @@ class MainActivity : ComponentActivity() {
                             onOpenTheme = { screen = Screen.THEME },
                             onOpenLanguage = { screen = Screen.LANGUAGE },
                             onOpenUnits = { screen = Screen.UNITS },
-                            onOpenPlaces = { screen = Screen.PLACES },
+                            onOpenPlaces = openPlaces,
                             onOpenSources = { screen = Screen.SOURCES },
                             onOpenAbout = { screen = Screen.ABOUT },
                             onBack = closeSettings,
@@ -201,9 +210,8 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = Screen.SETTINGS },
                         )
                         shown == Screen.PLACES -> PlacesScreen(
-                            savedPlaces = state.settings.savedPlaces,
-                            current = state.settings.place,
-                            following = state.settings.followLocation,
+                            settings = state.settings,
+                            cityWeather = state.cityWeather,
                             query = state.query,
                             results = state.results,
                             locating = state.locating,
@@ -211,23 +219,20 @@ class MainActivity : ComponentActivity() {
                             onUseLocation = { vm.useMyLocation { screen = Screen.HOME } },
                             onLocationDenied = vm::locationDenied,
                             onQuery = vm::search,
-                            // A city picked here is saved and becomes the one shown.
                             onSelect = {
                                 vm.selectPlace(it)
                                 screen = Screen.HOME
                             },
                             onRemove = vm::removePlace,
-                            onMove = vm::moveSavedPlace,
-                            onBack = { screen = Screen.HOME },
+                            onRemoveHere = vm::removeHere,
+                            onMove = vm::movePlace,
+                            onBack = { screen = placesFrom },
                         )
                         else -> HomeScreen(
                             state = state,
                             onRefresh = { vm.refresh() },
-                            // The city chip opens the location screen, where cities are saved and switched.
-                            onOpenPlaces = {
-                                vm.clearLocationProblem()
-                                screen = Screen.PLACES
-                            },
+                            onOpenPlaces = openPlaces,
+                            onSwipeCity = vm::swipeCity,
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onOpenDetail = {
                                 detail = it
