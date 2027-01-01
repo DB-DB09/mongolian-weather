@@ -20,11 +20,14 @@ import kotlinx.coroutines.Dispatchers
 import org.mnweather.data.AirSourceId
 import org.mnweather.data.AppLang
 import org.mnweather.data.NowSourceId
+import org.mnweather.data.HomeCard
 import org.mnweather.data.MapLayer
 import org.mnweather.data.MapState
 import org.mnweather.data.AppSettings
 import org.mnweather.data.AppTheme
 import org.mnweather.data.DesignStyle
+import org.mnweather.data.withCardMoved
+import org.mnweather.data.withCardShown
 import org.mnweather.data.withDesign
 import org.mnweather.data.withTheme
 import org.mnweather.data.LocationFinder
@@ -103,7 +106,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Without [force], recent data is kept, which saves AccuWeather's small daily quota. */
     fun refresh(force: Boolean = true) {
-        mapLayersShown.forEach { loadMapLayer(it, force) }
+        if (HomeCard.MAP !in state.value.settings.hiddenCards) mapLayersShown.forEach { loadMapLayer(it, force) }
         val s = state.value
         val age = s.weather?.let { System.currentTimeMillis() - it.fetchedAtMillis }
         if (!force && age != null && age < FRESH_MILLIS) return
@@ -345,7 +348,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun showMapLayer(layer: MapLayer) = _state.update { it.copy(map = it.map.copy(layer = layer)) }
+    fun showMapLayer(layer: MapLayer) = edit { it.copy(mapLayer = layer) }
+
+    fun moveCard(from: Int, to: Int) = edit { it.withCardMoved(from, to) }
+
+    fun showCard(card: HomeCard, shown: Boolean) = edit { it.withCardShown(card, shown) }
 
     /** The map asks for a layer when it shows it. After that, [refresh] keeps it current. */
     fun loadMapLayer(layer: MapLayer, force: Boolean = false) {

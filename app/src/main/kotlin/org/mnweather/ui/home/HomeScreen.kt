@@ -94,10 +94,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mnweather.data.Day
+import org.mnweather.data.HomeCard
 import org.mnweather.data.Hour
 import org.mnweather.data.Landmark
 import org.mnweather.ui.detail.Detail
@@ -108,6 +108,7 @@ import org.mnweather.data.TempBand
 import org.mnweather.data.WeatherData
 import org.mnweather.data.displayName
 import org.mnweather.data.isInMongolia
+import org.mnweather.data.shownCards
 import org.mnweather.data.trimmedTo
 import org.mnweather.data.zone
 import org.mnweather.data.nextHours
@@ -199,7 +200,7 @@ fun HomeScreen(
     // The map is of Mongolia, so it's only on Mongolian cities' pages.
     val inMongolia = remember(state.settings.place) { state.settings.place.isInMongolia() }
     val map: (@Composable (MapLayer?) -> Unit)? = if (!inMongolia) null else { only ->
-        val layer = only ?: state.map.layer
+        val layer = only ?: state.settings.mapLayer
         LaunchedEffect(layer) { onMapShown(layer) }
         MapPanel(state.map, state.settings.place, layer, onMapLayer.takeIf { only == null })
     }
@@ -217,7 +218,7 @@ fun HomeScreen(
             CitySwipe(stops.size > 1, Orientation.Vertical, { ahead = it }, onSwipeCity, Modifier.fillMaxHeight().weight(1f)) {
                 key(state.settings.place.id) {
                     when {
-                        weather != null -> VerticalContent(weather, landmark, map, state.error)
+                        weather != null -> VerticalContent(weather, landmark, state.settings.shownCards(), map, state.error)
                         state.error != null -> ErrorBlock(state.error, onRefresh)
                         else -> LoadingBlock()
                     }
@@ -236,7 +237,7 @@ fun HomeScreen(
                 CitySwipe(stops.size > 1, Orientation.Horizontal, { ahead = it }, onSwipeCity, Modifier.fillMaxSize()) {
                     key(state.settings.place.id) {
                         when {
-                            weather != null -> HorizontalContent(weather, landmark, map, state.error)
+                            weather != null -> HorizontalContent(weather, landmark, state.settings.shownCards(), map, state.error)
                             state.error != null -> ErrorBlock(state.error, onRefresh)
                             else -> LoadingBlock()
                         }
@@ -490,6 +491,7 @@ private fun updatedText(w: WeatherData, zone: ZoneId): String {
 private fun HorizontalContent(
     w: WeatherData,
     landmark: Landmark,
+    cards: List<HomeCard>,
     /** Null where there is no map. Given a layer, it shows only that one, without buttons. */
     map: (@Composable (MapLayer?) -> Unit)?,
     error: FetchError?,
@@ -504,40 +506,22 @@ private fun HorizontalContent(
     ) {
         error?.let { StaleBanner(it, Modifier.fillMaxWidth()) }
         Hero(w, landmark)
-        if (w.hourly.isNotEmpty()) {
-            Card {
-                ScriptText(s.hourly, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), w.zone()) }
-            }
-        }
-        if (w.daily.isNotEmpty()) {
-            Card {
-                ScriptText(s.daily, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(8.dp))
-                val zone = w.zone()
-                val lo = w.daily.minOf { it.minC }
-                val hi = w.daily.maxOf { it.maxC }
-                val anyRain = w.daily.any { (it.precipPct ?: 0) > 0 }
-                val open = LocalOpenDay.current
-                w.daily.forEachIndexed { i, day ->
-                    DayRow(day, zone, lo, hi, anyRain, Modifier.clickable { open(i) })
-                }
-            }
-        }
-        map?.let {
-            Card {
-                ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(12.dp))
-                it(null)
-            }
-        }
         val tiles = metricTiles(w)
-        tiles.chunked(2).forEach { pair ->
-            // Paired tiles share a height; an unpaired last tile takes the whole row.
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { tile -> MetricTile(tile, Modifier.weight(1f).fillMaxHeight()) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        HomeCard.blocks(cards.filter { it.hasContent(w, tiles, map != null) }).forEach { block ->
+            when (block.first()) {
+                HomeCard.HOURLY, HomeCard.DAILY -> block.forEach { if (it == HomeCard.HOURLY) HourlyCard(w) else DailyCard(w) }
+                HomeCard.MAP -> Card {
+                    ScriptText(s.map, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(12.dp))
+                    map?.invoke(null)
+                }
+                else -> block.chunked(2).forEach { pair ->
+                    // Paired tiles share a height; an unpaired last one keeps to its half.
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { MetricTile(tiles.getValue(it), Modifier.weight(1f).fillMaxHeight()) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
         GuideLink(LocalOpenGuide.current, Modifier.fillMaxWidth())
@@ -567,6 +551,35 @@ private fun HorizontalContent(
             )
         }
     }
+}
+
+@Composable
+private fun HourlyCard(w: WeatherData) = Card {
+    ScriptText(LocalStrings.current.hourly, style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), w.zone()) }
+}
+
+@Composable
+private fun DailyCard(w: WeatherData) = Card {
+    ScriptText(LocalStrings.current.daily, style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(8.dp))
+    val zone = w.zone()
+    val lo = w.daily.minOf { it.minC }
+    val hi = w.daily.maxOf { it.maxC }
+    val anyRain = w.daily.any { (it.precipPct ?: 0) > 0 }
+    val open = LocalOpenDay.current
+    w.daily.forEachIndexed { i, day ->
+        DayRow(day, zone, lo, hi, anyRain, Modifier.clickable { open(i) })
+    }
+}
+
+/** Whether there's anything to put in the card: a source may not give it, and the map is only of Mongolia. */
+private fun HomeCard.hasContent(w: WeatherData, tiles: Map<HomeCard, Metric>, hasMap: Boolean): Boolean = when (this) {
+    HomeCard.HOURLY -> w.hourly.isNotEmpty()
+    HomeCard.DAILY -> w.daily.isNotEmpty()
+    HomeCard.MAP -> hasMap
+    else -> this in tiles
 }
 
 /**
@@ -802,14 +815,14 @@ internal val AqiStops = listOf(
 )
 
 @Composable
-private fun metricTiles(w: WeatherData): List<Metric> {
+private fun metricTiles(w: WeatherData): Map<HomeCard, Metric> {
     val s = LocalStrings.current
     val zone = w.zone()
     val c = w.current
-    val tiles = mutableListOf<Metric>()
+    val tiles = mutableMapOf<HomeCard, Metric>()
     w.air?.let { a ->
         val level = aqiLevel(a.usAqi)
-        tiles += Metric(
+        tiles[HomeCard.AIR] = Metric(
             Detail.AIR,
             s.airQuality,
             a.usAqi.toString(),
@@ -818,13 +831,13 @@ private fun metricTiles(w: WeatherData): List<Metric> {
         ) { ScaleBar(a.usAqi / 350f, AqiStops, it) }
     }
     c.uvIndex?.let { uv ->
-        tiles += Metric(Detail.UV, s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {
+        tiles[HomeCard.UV] = Metric(Detail.UV, s.uv, uv.roundToInt().toString(), s.uvLevels[uvLevel(uv)]) {
             ScaleBar((uv / 12).toFloat(), UvStops, it)
         }
     }
     c.windMs?.let { wind ->
         val direction = c.windFromDeg
-        tiles += Metric(
+        tiles[HomeCard.WIND] = Metric(
             Detail.WIND,
             s.wind,
             LocalUnits.current.windText(wind, s),
@@ -832,19 +845,19 @@ private fun metricTiles(w: WeatherData): List<Metric> {
         ) { m -> direction?.let { WindCompass(it, m) } }
     }
     c.humidityPct?.let {
-        tiles += Metric(Detail.HUMIDITY, s.humidity, "${it.roundToInt()}%", null) { m -> ScaleBar((it / 100).toFloat(), listOf(MaterialTheme.colorScheme.primary), m) }
+        tiles[HomeCard.HUMIDITY] = Metric(Detail.HUMIDITY, s.humidity, "${it.roundToInt()}%", null) { m -> ScaleBar((it / 100).toFloat(), listOf(MaterialTheme.colorScheme.primary), m) }
     }
     val today = w.daily.firstOrNull()
     val rise = today?.sunriseSec
     val set = today?.sunsetSec
     if (rise != null && set != null) {
-        tiles += Metric(Detail.SUN, s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
+        tiles[HomeCard.SUN] = Metric(Detail.SUN, s.sunrise, clock(rise, zone), "${s.sunset} ${clock(set, zone)}") {
             SunArc(rise, set, LocalNowMillis.current / 1000, it)
         }
     }
     val units = LocalUnits.current
-    c.pressureHpa?.let { tiles += Metric(Detail.PRESSURE, s.pressure, units.pressureNumber(it), units.pressure.label(s)) {} }
-    c.visibilityKm?.let { tiles += Metric(Detail.VISIBILITY, s.visibility, units.distanceText(it, s), null) {} }
+    c.pressureHpa?.let { tiles[HomeCard.PRESSURE] = Metric(Detail.PRESSURE, s.pressure, units.pressureNumber(it), units.pressure.label(s)) {} }
+    c.visibilityKm?.let { tiles[HomeCard.VISIBILITY] = Metric(Detail.VISIBILITY, s.visibility, units.distanceText(it, s), null) {} }
     return tiles
 }
 
@@ -958,6 +971,7 @@ internal fun SunArc(rise: Long, set: Long, now: Long, modifier: Modifier) {
 private fun VerticalContent(
     w: WeatherData,
     landmark: Landmark,
+    cards: List<HomeCard>,
     /** Null where there is no map. Given a layer, it shows only that one, without buttons. */
     map: (@Composable (MapLayer?) -> Unit)?,
     error: FetchError?,
@@ -973,36 +987,40 @@ private fun VerticalContent(
         ) {
             error?.let { StaleBanner(it, Modifier.fillMaxHeight()) }
             VerticalHero(w, landmark, Modifier.width(heroWidth).fillMaxHeight())
-            // Forecasts stack to fill the tall screen; each scrolls sideways on its own.
-            Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (w.hourly.isNotEmpty()) {
-                    VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), zone) }
-                    }
-                }
-                if (w.daily.isNotEmpty()) {
-                    VerticalSection(s.daily, Modifier.fillMaxWidth().weight(1f)) {
-                        Row(Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
-                            val lo = w.daily.minOf { it.minC }
-                            val hi = w.daily.maxOf { it.maxC }
-                            val open = LocalOpenDay.current
-                            w.daily.forEachIndexed { i, day -> DayColumn(day, zone, lo, hi, Modifier.clickable { open(i) }) }
+            val tiles = metricTiles(w)
+            HomeCard.blocks(cards.filter { it.hasContent(w, tiles, map != null) }).forEach { block ->
+                when (block.first()) {
+                    // Forecasts stack to fill the tall screen; each scrolls sideways on its own.
+                    HomeCard.HOURLY, HomeCard.DAILY -> Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        block.forEach { card ->
+                            if (card == HomeCard.HOURLY) {
+                                VerticalSection(s.hourly, Modifier.fillMaxWidth()) {
+                                    Row(Modifier.horizontalScroll(rememberScrollState())) { HourCells(w.nextHours(), zone) }
+                                }
+                            } else {
+                                VerticalSection(s.daily, Modifier.fillMaxWidth().weight(1f)) {
+                                    Row(Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+                                        val lo = w.daily.minOf { it.minC }
+                                        val hi = w.daily.maxOf { it.maxC }
+                                        val open = LocalOpenDay.current
+                                        w.daily.forEachIndexed { i, day -> DayColumn(day, zone, lo, hi, Modifier.clickable { open(i) }) }
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-            }
-            map?.let {
-                // A tall screen has room for every layer at once, one under the other.
-                Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MapLayer.entries.forEach { layer ->
-                        VerticalSection(layer.label(s), Modifier.fillMaxWidth().weight(1f)) { it(layer) }
+                    // A tall screen has room for every layer at once, one under the other.
+                    HomeCard.MAP -> Column(Modifier.width(forecastWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MapLayer.entries.forEach { layer ->
+                            VerticalSection(layer.label(s), Modifier.fillMaxWidth().weight(1f)) { map?.invoke(layer) }
+                        }
                     }
-                }
-            }
-            metricTiles(w).chunked(3).forEach { group ->
-                Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    group.forEach { MetricTile(it, Modifier.weight(1f).widthIn(min = 150.dp)) }
-                    repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                    else -> block.chunked(3).forEach { group ->
+                        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            group.forEach { MetricTile(tiles.getValue(it), Modifier.weight(1f).widthIn(min = 150.dp)) }
+                            repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
             GuideLink(LocalOpenGuide.current, Modifier.fillMaxHeight())

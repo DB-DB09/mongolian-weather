@@ -8,7 +8,6 @@ enum class MapLayer { AIR, TEMPERATURE }
 
 /** Everything the home screen's map shows besides the country itself. */
 data class MapState(
-    val layer: MapLayer = MapLayer.AIR,
     val air: AirReport? = null,
     val temperature: TemperatureReport? = null,
     /** Layers whose last download failed, and why. What was downloaded before stays on the map. */

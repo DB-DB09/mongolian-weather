@@ -49,6 +49,7 @@ import org.mnweather.ui.detail.GuideScreen
 import org.mnweather.ui.detail.WeekScreen
 import org.mnweather.ui.home.HomeScreen
 import org.mnweather.ui.settings.AboutScreen
+import org.mnweather.ui.settings.HomeCardsScreen
 import org.mnweather.ui.settings.LanguageScreen
 import org.mnweather.ui.settings.OnboardingScreen
 import org.mnweather.ui.settings.PlacesScreen
@@ -110,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(screen == Screen.SETTINGS, closeSettings)
                 BackHandler(
                     screen == Screen.UNITS || screen == Screen.THEME || screen == Screen.LANGUAGE ||
-                        screen == Screen.SOURCES || screen == Screen.ABOUT,
+                        screen == Screen.SOURCES || screen == Screen.HOME_CARDS || screen == Screen.ABOUT,
                 ) { screen = Screen.SETTINGS }
 
                 Box(
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
                         )
                         shown == Screen.SETTINGS -> SettingsScreen(
                             settings = state.settings,
+                            onOpenHomeCards = { screen = Screen.HOME_CARDS },
                             onOpenTheme = { screen = Screen.THEME },
                             onOpenLanguage = { screen = Screen.LANGUAGE },
                             onOpenUnits = { screen = Screen.UNITS },
@@ -162,6 +164,12 @@ class MainActivity : ComponentActivity() {
                             onOpenSources = { screen = Screen.SOURCES },
                             onOpenAbout = { screen = Screen.ABOUT },
                             onBack = closeSettings,
+                        )
+                        shown == Screen.HOME_CARDS -> HomeCardsScreen(
+                            settings = state.settings,
+                            onMove = vm::moveCard,
+                            onShow = vm::showCard,
+                            onBack = { screen = Screen.SETTINGS },
                         )
                         shown == Screen.THEME -> ThemeScreen(
                             settings = state.settings,
@@ -253,5 +261,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private enum class Screen { SETUP, HOME, SETTINGS, PLACES, DETAIL, WEEK, GUIDE, UNITS, THEME, LANGUAGE, SOURCES, ABOUT }
+    private enum class Screen { SETUP, HOME, SETTINGS, PLACES, DETAIL, WEEK, GUIDE, UNITS, THEME, LANGUAGE, SOURCES, HOME_CARDS, ABOUT }
 }

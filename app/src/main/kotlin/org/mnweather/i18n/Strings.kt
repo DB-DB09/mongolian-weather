@@ -161,6 +161,8 @@ data class Strings(
     /** The Units section of Settings. */
     val units: String,
     val temperature: String,
+    /** The settings page for what home shows. */
+    val homePage: String,
     /** The map card on the home screen. */
     val map: String,
     /** agaar.mn's own names for its six levels, best first. */
@@ -390,6 +392,7 @@ val Cyrillic = Strings(
     inPlaceOf = "%1\$s, %2\$s-ын оронд",
     units = "Хэмжих нэгж",
     temperature = "Температур",
+    homePage = "Нүүр хуудас",
     map = "Газрын зураг",
     agaarLevels = listOf("Цэвэр", "Хэвийн", "Бага бохирдолтой", "Бохирдолтой", "Их бохирдолтой", "Маш их бохирдолтой"),
     celsius = "Цельсий (°C)",
@@ -621,6 +624,7 @@ val Traditional = Cyrillic.copy(
     // Drafts.
     units = "ᠬᠡᠮᠵᠢᠶᠡᠨ ᠦ ᠨᠢᠭᠡᠴᠡ",
     temperature = "ᠲᠧᠮᠫᠧᠷᠠᠲᠤᠷ",
+    homePage = "ᠨᠢᠭᠤᠷ ᠬᠠᠭᠤᠳᠠᠰᠤ",
     map = "ᠭᠠᠵᠠᠷ\u202Fᠤᠨ ᠵᠢᠷᠤᠭ",
     // Drafts: цэвэр, хэвийн, бага / - / их / маш их бохирдолтой.
     agaarLevels = listOf("ᠴᠡᠪᠡᠷ", "ᠬᠡᠪ\u202Fᠦᠨ", "ᠪᠠᠭ᠎ᠠ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠮᠠᠰᠢ ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ"),
@@ -855,6 +859,7 @@ val English = Strings(
     inPlaceOf = "%1\$s, in place of %2\$s",
     units = "Units",
     temperature = "Temperature",
+    homePage = "Home screen",
     map = "Map",
     agaarLevels = listOf("Clean", "Normal", "Slightly polluted", "Polluted", "Heavily polluted", "Very heavily polluted"),
     celsius = "Celsius (°C)",

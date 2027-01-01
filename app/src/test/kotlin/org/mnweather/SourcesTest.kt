@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mnweather.data.AppLang
 import org.mnweather.data.Condition
 import org.mnweather.data.Places
 import org.mnweather.data.TempBand

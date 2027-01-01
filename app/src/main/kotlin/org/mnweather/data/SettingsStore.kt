@@ -47,6 +47,10 @@ class SettingsStore(context: Context) : LocationKeyCache {
             nowSource = enumOr(prefs.getString(KEY_NOW_SOURCE, null), NowSourceId.FORECAST),
             scriptLayout = enumOr(prefs.getString(KEY_SCRIPT_LAYOUT, null), ScriptLayout.SIDEWAYS),
             airChart = enumOr(prefs.getString(KEY_AIR_CHART, null), AirChartStyle.LINE),
+            homeOrder = HomeCard.orderFrom(prefs.getString(KEY_HOME_ORDER, null).orEmpty().split(',')),
+            hiddenCards = prefs.getString(KEY_HIDDEN_CARDS, null).orEmpty().split(',')
+                .mapNotNull { name -> HomeCard.entries.firstOrNull { it.name == name } }.toSet(),
+            mapLayer = enumOr(prefs.getString(KEY_MAP_LAYER, null), MapLayer.AIR),
             units = Units(
                 temp = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS),
                 wind = enumOr(prefs.getString(KEY_WIND_UNIT, null), WindUnit.MS),
@@ -72,6 +76,9 @@ class SettingsStore(context: Context) : LocationKeyCache {
         putString(KEY_NOW_SOURCE, s.nowSource.name)
         putString(KEY_SCRIPT_LAYOUT, s.scriptLayout.name)
         putString(KEY_AIR_CHART, s.airChart.name)
+        putString(KEY_HOME_ORDER, s.homeOrder.joinToString(",") { it.name })
+        putString(KEY_HIDDEN_CARDS, s.hiddenCards.joinToString(",") { it.name })
+        putString(KEY_MAP_LAYER, s.mapLayer.name)
         putString(KEY_TEMP_UNIT, s.units.temp.name)
         putString(KEY_WIND_UNIT, s.units.wind.name)
         putString(KEY_PRESSURE_UNIT, s.units.pressure.name)
@@ -146,6 +153,9 @@ class SettingsStore(context: Context) : LocationKeyCache {
         const val KEY_NOW_SOURCE = "now_source"
         const val KEY_SCRIPT_LAYOUT = "script_layout"
         const val KEY_AIR_CHART = "air_chart"
+        const val KEY_HOME_ORDER = "home_order"
+        const val KEY_HIDDEN_CARDS = "hidden_cards"
+        const val KEY_MAP_LAYER = "map_layer"
         const val KEY_TEMP_UNIT = "temp_unit"
         const val KEY_WIND_UNIT = "wind_unit"
         const val KEY_PRESSURE_UNIT = "pressure_unit"

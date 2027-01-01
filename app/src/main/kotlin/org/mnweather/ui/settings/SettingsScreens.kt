@@ -2,13 +2,7 @@ package org.mnweather.ui.settings
 
 import org.mnweather.ui.text.sideways
 import org.mnweather.data.ScriptLayout
-import org.mnweather.data.PrecipUnit
-import org.mnweather.data.DistanceUnit
-import org.mnweather.data.PressureUnit
 import org.mnweather.ui.label
-import org.mnweather.data.WindUnit
-import org.mnweather.data.TempUnit
-import org.mnweather.data.Units
 import org.mnweather.ui.LocalUnits
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -45,9 +39,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import org.mnweather.ui.LocationProblem
-import org.mnweather.ui.DragHandleIcon
 import org.mnweather.ui.MyLocationIcon
 import org.mnweather.data.DesignStyle
 import org.mnweather.ui.theme.ButtonText
@@ -75,8 +67,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.animation.core.animate
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -774,6 +764,7 @@ internal fun ScreenFrame(title: String, onBack: () -> Unit, content: @Composable
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    onOpenHomeCards: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenUnits: () -> Unit,
@@ -793,6 +784,7 @@ fun SettingsScreen(
                 SettingsRow(s.source, settings.sourcesSummary(s), onOpenSources)
             }
             SettingsGroup {
+                SettingsRow(s.homePage, null, onOpenHomeCards)
                 SettingsRow(s.theme, "${settings.theme.label(s)} · ${settings.design.label(s)}", onOpenTheme)
                 SettingsRow(s.language, settings.lang.label(), onOpenLanguage)
                 SettingsRow(s.units, settings.units.summary(s), onOpenUnits)
@@ -1091,47 +1083,17 @@ private fun SavedCity(
     val s = LocalStrings.current
     val colors = MaterialTheme.colorScheme
     val design = LocalDesign.current
-    val along = if (sideways()) Orientation.Horizontal else Orientation.Vertical
-    val gap = with(LocalDensity.current) { CITY_GAP.toPx() }
     val scope = rememberCoroutineScope()
-    val at by rememberUpdatedState(index)
-    val last by rememberUpdatedState(count - 1)
     val remove by rememberUpdatedState(onRemove)
-    var size by remember { mutableStateOf(IntSize(1, 1)) }
-    var lifted by remember { mutableStateOf(false) }
-    var moved by remember { mutableFloatStateOf(0f) }
+    val reorder = rememberReorder(index, count, CITY_GAP, onMove)
+    var width by remember { mutableIntStateOf(1) }
     var aside by remember { mutableFloatStateOf(0f) }
 
-    // The city follows the finger; past half of its neighbour the two change places.
-    val handle = Modifier.draggable(
-        state = rememberDraggableState { delta ->
-            moved += delta
-            val step = gap + if (along == Orientation.Horizontal) size.width else size.height
-            if (moved > step / 2 && at < last) {
-                moved -= step
-                onMove(at, at + 1)
-            } else if (moved < -step / 2 && at > 0) {
-                moved += step
-                onMove(at, at - 1)
-            }
-        },
-        orientation = along,
-        startDragImmediately = true,
-        onDragStarted = { lifted = true },
-        onDragStopped = {
-            scope.launch {
-                animate(moved, 0f) { value, _ -> moved = value }
-                lifted = false
-            }
-        },
-    )
-    val card = Modifier
-        .zIndex(if (lifted) 1f else 0f)
-        .onSizeChanged { size = it }
+    val card = reorder.item
+        .onSizeChanged { width = it.width.coerceAtLeast(1) }
         .graphicsLayer {
-            if (along == Orientation.Horizontal) translationX = moved else translationY = moved
-            translationX += aside
-            alpha = 1f - (abs(aside) / size.width).coerceAtMost(1f) * 0.7f
+            translationX = aside
+            alpha = 1f - (abs(aside) / width).coerceAtMost(1f) * 0.7f
         }
         .designSurface(
             color = if (selected) colors.primaryContainer else colors.surfaceContainer,
@@ -1140,19 +1102,14 @@ private fun SavedCity(
         )
         .clickable(onClick = onSwitch)
         .semantics { this.selected = selected }
-    val grip: @Composable () -> Unit = {
-        Box(handle.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(DragHandleIcon, null, tint = colors.onSurfaceVariant)
-        }
-    }
     val bin: @Composable () -> Unit = { onRemove?.let { RemoveButton(it) } }
 
-    if (along == Orientation.Horizontal) {
+    if (sideways()) {
         Column(
             card.height(320.dp).padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            grip()
+            Grip(reorder)
             NowAt(weather)
             ScriptText(
                 place.searchName(s),
@@ -1170,7 +1127,7 @@ private fun SavedCity(
                 orientation = Orientation.Horizontal,
                 enabled = onRemove != null,
                 onDragStopped = {
-                    if (abs(aside) > size.width * 0.35f) {
+                    if (abs(aside) > width * 0.35f) {
                         remove?.invoke()
                     } else {
                         scope.launch { animate(aside, 0f) { value, _ -> aside = value } }
@@ -1181,7 +1138,7 @@ private fun SavedCity(
             .padding(start = 4.dp, end = if (onRemove == null) 16.dp else 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        grip()
+        Grip(reorder)
         Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 6.dp)) {
             ScriptText(place.searchName(s), style = MaterialTheme.typography.titleMedium)
             place.caption(s)?.takeIf { !s.vertical }?.let {

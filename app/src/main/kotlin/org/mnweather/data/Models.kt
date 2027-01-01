@@ -222,6 +222,11 @@ data class AppSettings(
     val units: Units = Units(),
     val scriptLayout: ScriptLayout = ScriptLayout.SIDEWAYS,
     val airChart: AirChartStyle = AirChartStyle.LINE,
+    /** Every home card in the chosen order, including [hiddenCards]. */
+    val homeOrder: List<HomeCard> = HomeCard.entries,
+    val hiddenCards: Set<HomeCard> = emptySet(),
+    /** The map layer last looked at. */
+    val mapLayer: MapLayer = MapLayer.AIR,
     val accuKey: String = "",
     val place: Place = Places.ULAANBAATAR,
     /** Cities the user has saved, in their own order. [place] is the one shown; see SavedPlaces.kt. */

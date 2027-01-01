@@ -1,6 +1,5 @@
 package org.mnweather.ui.scene
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -21,8 +20,6 @@ private fun Pen.white() = lit(0xFFF2EFE8, 0xFFDCD6C8)
 private fun Pen.whiteShade() = lit(0xFFD2CDC2, 0xFFB4AD9E)
 private fun Pen.sandstone() = lit(0xFFD9C49C, 0xFFE0BC80)
 private fun Pen.sandShade() = lit(0xFFB39C74, 0xFFB08C54)
-private fun Pen.greyStone() = lit(0xFFA9A59C, 0xFFC0A880)
-private fun Pen.greyShade() = lit(0xFF7D7A73, 0xFF8C7856)
 private fun Pen.hillside(darker: Float = 0.14f) = lerp(landColors(spec).second, Color.Black, darker)
 private fun Pen.mist(alpha: Float) = Color.White.copy(alpha = if (night) alpha * 0.35f else alpha)
 

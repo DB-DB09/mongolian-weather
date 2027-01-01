@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Цаг агаар</string>
+    <string name="app_name" translatable="false">Цаг агаар</string>
     <string name="widget_clock_name">Цаг ба цаг агаар</string>
     <string name="widget_clock_description">Цаг, огноо, өнөөдрийн цаг агаар</string>
     <string name="widget_today_name">Өнөөдөр</string>

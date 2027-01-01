@@ -206,13 +206,6 @@ internal fun DrawScope.wheel(p: Pen, x: Float, y: Float, r: Float, n: Int, rim: 
     circle(p, rim, x, y, 0.08f)
 }
 
-/** A slim round tower with balconies and a pointed or domed cap. */
-internal fun DrawScope.minaret(p: Pen, x: Float, h: Float, w: Float, c: Color, cap: Color, domed: Boolean = false) {
-    shape(p, c, x - w to 0f, x + w to 0f, x + w * 0.75f to h, x - w * 0.75f to h)
-    box(p, x - w * 1.35f, h * 0.82f, x + w * 1.35f, h * 0.82f + 0.05f, c)
-    if (domed) onion(p, cap, x, h, w * 1.1f) else cone(p, cap, x, h, w, w * 4.5f)
-}
-
 /** A square tower with a pointed roof. */
 internal fun DrawScope.steeple(p: Pen, x: Float, half: Float, y0: Float, y1: Float, tip: Float, wall: Color, roof: Color) {
     box(p, x - half, y0, x + half, y1, wall)
