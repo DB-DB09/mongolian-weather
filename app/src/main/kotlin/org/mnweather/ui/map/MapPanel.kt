@@ -152,17 +152,14 @@ private fun ChosenMarker(marker: Marker, source: String, cityButton: @Composable
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(marker.color, CircleShape))
-            Text(
-                listOfNotNull("${marker.name} ${marker.text}", marker.note).joinToString(" · "),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(source, style = small, color = quiet)
-        }
-        if (marker.note != null) Text(s.agaarIndexNote, style = small, color = quiet)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(marker.color, CircleShape))
+        Text(
+            listOfNotNull("${marker.name} ${marker.text}", marker.note).joinToString(" · "),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(source, style = small, color = quiet)
     }
 }
 

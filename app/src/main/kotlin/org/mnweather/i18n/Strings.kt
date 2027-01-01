@@ -165,8 +165,6 @@ data class Strings(
     val map: String,
     /** agaar.mn's own names for its six levels, best first. */
     val agaarLevels: List<String>,
-    /** Why the map's numbers differ from the US AQI on the tile below it. */
-    val agaarIndexNote: String,
     val celsius: String,
     val fahrenheit: String,
     /** Shown on guide pages that quote temperatures, when °F is chosen. */
@@ -394,7 +392,6 @@ val Cyrillic = Strings(
     temperature = "Температур",
     map = "Газрын зураг",
     agaarLevels = listOf("Цэвэр", "Хэвийн", "Бага бохирдолтой", "Бохирдолтой", "Их бохирдолтой", "Маш их бохирдолтой"),
-    agaarIndexNote = "agaar.mn-ийн индекс, АНУ-ын AQI-аас өөр",
     celsius = "Цельсий (°C)",
     fahrenheit = "Фаренгейт (°F)",
     guideInCelsius = "Энэ хуудасны температурууд °C-ээр.",
@@ -627,7 +624,6 @@ val Traditional = Cyrillic.copy(
     map = "ᠭᠠᠵᠠᠷ\u202Fᠤᠨ ᠵᠢᠷᠤᠭ",
     // Drafts: цэвэр, хэвийн, бага / - / их / маш их бохирдолтой.
     agaarLevels = listOf("ᠴᠡᠪᠡᠷ", "ᠬᠡᠪ\u202Fᠦᠨ", "ᠪᠠᠭ᠎ᠠ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ", "ᠮᠠᠰᠢ ᠶᠡᠬᠡ ᠪᠣᠬᠢᠷᠳᠤᠯᠲᠠᠢ"),
-    agaarIndexNote = "agaar.mn",
     celsius = "°C",
     fahrenheit = "°F",
     guideInCelsius = "°C",
@@ -861,7 +857,6 @@ val English = Strings(
     temperature = "Temperature",
     map = "Map",
     agaarLevels = listOf("Clean", "Normal", "Slightly polluted", "Polluted", "Heavily polluted", "Very heavily polluted"),
-    agaarIndexNote = "agaar.mn's own index, not the US AQI",
     celsius = "Celsius (°C)",
     fahrenheit = "Fahrenheit (°F)",
     guideInCelsius = "Temperatures on this page are in °C.",
