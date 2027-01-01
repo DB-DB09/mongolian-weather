@@ -243,6 +243,7 @@ data class Strings(
 private const val CREDITS =
     "Weather data: Open-Meteo.com (CC BY 4.0), AccuWeather, NAMEM (weather.gov.mn). " +
         "City names: GeoNames (CC BY 4.0), Mongolian Wikipedia, Wikidata, Unicode CLDR. " +
+        "Map: Natural Earth (public domain). " +
         "Source design informed by Breezy Weather (LGPL-3.0). " +
         "Font: Noto Sans Mongolian (SIL OFL 1.1). " +
         "Particle size picture: US EPA (public domain)."
